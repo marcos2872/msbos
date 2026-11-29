@@ -2,6 +2,7 @@
 #
 # O que vai aqui:
 #   - layout da barra ([bar.default])
+#   - dock desligado ([dock] enabled = false)
 #   - plugins habilitados ([plugins] — o código fica em plugins/)
 #   - ajustes de widgets ([widget.*]) e wallpaper padrão
 #
@@ -16,13 +17,19 @@
 #
 # Atenção: o ESTILO do tema (barra, dock, painéis, paleta) NÃO vai aqui — vai
 # em assets/noctalia/config.toml. Este arquivo é só o que a GUI reescreve.
-config_version = 15
+#
+# config_version acompanha o schema que o Noctalia em uso grava (hoje 20). Um
+# número menor obrigaria o shell a migrar o arquivo no primeiro boot.
+config_version = 20
 
 [bar.default]
-center = [ "clock", "media" ]
+# start: áreas de trabalho e a cápsula do System Monitor (CPU/GPU/RAM/disco/rede
+# num único widget — substituiu o antigo grupo capsule_group com cpu + ram).
+# center: mídia, relógio, control center e a taskbar (apps abertos e fixados).
+# end: bandeja e os indicadores de status, terminando na sessão.
+center = [ "media", "clock", "control-center", "taskbar" ]
 end = [
     "tray",
-    "group:g1",
     "notifications",
     "clipboard",
     "network",
@@ -32,22 +39,15 @@ end = [
     "battery",
     "session"
 ]
-# taskbar sai da barra: o dock (config.toml) assume os apps abertos.
-# cpu/ram ficam num grupo cápsula (g1) no end, depois do tray.
-# O control center fica no início; o launcher continua acessível por atalho
-# (Super+Space), mas não aparece como widget da barra (ver [widget.launcher]).
-start = [ "control-center", "workspaces" ]
+start = [ "workspaces", "summary" ]
+# A taskbar voltou para a barra, então o dock fica desligado (ver [dock]).
+# O launcher continua acessível por atalho (Super+Space), sem ocupar a barra
+# (ver [widget.launcher]).
 
-    [[bar.default.capsule_group]]
-    accordion = false
-    accordion_direction = "end"
-    border_width = 1.0
-    enabled = true
-    fill = "surface_variant"
-    id = "g1"
-    members = [ "cpu", "ram" ]
-    opacity = 0.60000002384185791
-    padding = 6.0
+[dock]
+# Desligado: os apps abertos aparecem na taskbar do centro da barra. O estilo
+# do dock continua em config.toml, caso você queira reativá-lo.
+enabled = false
 
 [plugins]
 enabled = [ "tmelik/system-monitor", "raycursive/niri-displays" ]
@@ -63,12 +63,6 @@ path = "/usr/share/msbos-walls/wp11280214-rx7-4k-wallpapers.jpg"
 [wallpaper.last]
 path = "/usr/share/msbos-walls/wp11280214-rx7-4k-wallpapers.jpg"
 
-[widget.cpu]
-# Dentro do grupo cápsula g1: medidor (gauge) com o valor numérico ao lado —
-# os defaults do sysmon no Noctalia 5.3, deixados explícitos aqui.
-show_value = true
-visualization = "gauge"
-
 [widget.launcher]
 # O launcher não ocupa a barra; continua no atalho Super+Space.
 enabled = false
@@ -81,7 +75,14 @@ rotate_album_art = true
 [widget.network]
 show_label = false
 
-[widget.ram]
-# Dentro do grupo cápsula g1: medidor (gauge) com o valor numérico ao lado.
-show_value = true
-visualization = "gauge"
+[widget.summary]
+# Cápsula do plugin tmelik/system-monitor no início da barra. Sem download e
+# upload (o widget de rede do end já cobre) e sem VRAM (a GPU é da radeon).
+capsule = true
+capsule_padding = 7
+capsule_radius = 4
+scale = 1.1000000000000001
+show_download = false
+show_gpu_vram = "off"
+show_upload = false
+type = "tmelik/system-monitor:summary"

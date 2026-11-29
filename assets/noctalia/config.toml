@@ -45,11 +45,15 @@ font_scale         = 0.95
 font_family        = "Noto Sans"   # instalado por 20-stack.sh
 
 # ─── Dock: metade do tamanho, auto-hide, indicador de apps abertos ──────────
+# DESLIGADO: os apps abertos ficam na taskbar do centro da barra
+# (settings.toml, [bar.default] center + [dock] enabled = false) — o estado de
+# runtime vence este arquivo. O bloco continua aqui inteiro para quem quiser
+# reativar: basta enabled = true nos dois arquivos.
 # icon_size 24 (metade do default 48) + magnification 1.9 = ícone pequeno que
 # cresce sob o mouse. auto_hide + reserve_space = false = some ao tirar o
 # mouse e fica como overlay, sem roubar espaço das janelas (como no macOS).
 [dock]
-enabled              = true
+enabled              = false
 position             = "bottom"
 icon_size            = 24
 magnification        = true

@@ -134,8 +134,9 @@ Supporting files in `~/.config/noctalia/`:
   `.msbos-bak` backup; to use another one, create a new palette in `palettes/` and point
   `custom_palette` in `config.toml` to it.
 
-Default plugins enabled in `settings.toml`: **tmelik/system-monitor** (CPU/RAM in the bar
-capsule) and **raycursive/niri-displays** (displays, on `Super+P`). Community plugins live in
+Default plugins enabled in `settings.toml`: **tmelik/system-monitor** (the capsule at the
+start of the bar, with CPU, GPU, RAM, disk and network in one widget; left click opens the
+System tab of the control center) and **raycursive/niri-displays** (displays, on `Super+P`). Community plugins live in
 `~/.local/state/noctalia/plugins/`; local plugins live in `~/.local/share/noctalia/plugins/`
 (the msbos one — `niri-displays` — is copied from
 `assets/noctalia/`). The installer only copies a plugin when it does not exist yet.

@@ -45,7 +45,7 @@
         <span class="eyebrow">msbos · Daily use</span>
         <h1>Daily use</h1>
         <p>niri shortcuts, Noctalia, theme, wallpapers and greeter.</p>
-        <div class="doc-meta"><span>9 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/uso.en.md" rel="noopener">View on GitHub</a></div>
+        <div class="doc-meta"><span>10 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/uso.en.md" rel="noopener">View on GitHub</a></div>
       </header>
       <div class="prose">
 
@@ -75,7 +75,7 @@
 <p><code>settings.toml</code> is read <strong>last</strong> and wins key by key. So if an appearance change “does not stick”, there is almost always a duplicate key there. <code>config.toml</code> holds style; <code>settings.toml</code> holds what the GUI rewrites. Avoid editing <code>settings.toml</code> by hand.</p>
 <p>Supporting files in <code>~/.config/noctalia/</code>:</p>
 <ul><li><code>90-greeter-sync.toml</code> — enables Auto-Sync of the appearance with the login screen (msbos updates this file).</li><li><code>91-widget-control-center.toml</code> — control-center icon in the bar (rendered with the user's home path).</li><li><code>palettes/macOS.json</code> — theme palette. msbos owns and updates it with an <code>.msbos-bak</code> backup; to use another one, create a new palette in <code>palettes/</code> and point <code>custom_palette</code> in <code>config.toml</code> to it.</li></ul>
-<p>Default plugins enabled in <code>settings.toml</code>: <strong>tmelik/system-monitor</strong> (CPU/RAM in the bar capsule) and <strong>raycursive/niri-displays</strong> (displays, on <code>Super+P</code>). Community plugins live in <code>~/.local/state/noctalia/plugins/</code>; local plugins live in <code>~/.local/share/noctalia/plugins/</code> (the msbos one — <code>niri-displays</code> — is copied from <code>assets/noctalia/</code>). The installer only copies a plugin when it does not exist yet.</p>
+<p>Default plugins enabled in <code>settings.toml</code>: <strong>tmelik/system-monitor</strong> (the capsule at the start of the bar, with CPU, GPU, RAM, disk and network in one widget; left click opens the System tab of the control center) and <strong>raycursive/niri-displays</strong> (displays, on <code>Super+P</code>). Community plugins live in <code>~/.local/state/noctalia/plugins/</code>; local plugins live in <code>~/.local/share/noctalia/plugins/</code> (the msbos one — <code>niri-displays</code> — is copied from <code>assets/noctalia/</code>). The installer only copies a plugin when it does not exist yet.</p>
 <h3 id="wallpaper">Wallpaper</h3>
 <p><strong>Noctalia owns the wallpaper.</strong> The default is <code>/usr/share/msbos-walls/wp11280214-rx7-4k-wallpapers.jpg</code>, set in <code>settings.toml</code>. Change it through Noctalia itself (Settings → Wallpaper) — the choice is persisted and Auto-Sync carries it to the login screen.</p>
 <p>The <code>msbos-wallpaper</code> helper is a <strong>fallback</strong> for sessions without Noctalia: it uses <code>swaybg</code> and looks for the first image in alphabetical order in:</p>

@@ -221,9 +221,23 @@ case "${AGENTS_CHOICE}" in
       ok "pi já instalado — pulando a instalação"
     else
       log "dev: pi (script oficial: https://pi.dev/install.sh; exige Node >= 22.19)"
+      # O instalador do pi escolhe onde criar o executável varrendo o PATH de
+      # quem roda: com o PATH do root (sem ~/.local/bin) ele cai no fallback
+      # ~/.pi/agent/bin, que não está no PATH do zsh do usuário — e `pi` vira
+      # "comando não encontrado". Com ~/.local/bin (já no .zshrc do msbos) na
+      # frente, ele instala lá.
       run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "SHELL=${TU_SHELL}" \
+        "PATH=${TU_HOME}/.local/bin:/usr/local/bin:/usr/bin:/bin" \
         bash -c 'curl -fsSL https://pi.dev/install.sh | sh' \
         || warn "dev: falha ao instalar o pi"
+    fi
+    # Instalação anterior deixou o binário só em ~/.pi/agent/bin: o symlink em
+    # ~/.local/bin (que está no PATH) o torna alcançável sem reinstalar.
+    if [[ -x ${TU_HOME}/.pi/agent/bin/pi && ! -e ${TU_HOME}/.local/bin/pi ]]; then
+      run_cmd runuser -u "${TU}" -- mkdir -p "${TU_HOME}/.local/bin"
+      run_cmd runuser -u "${TU}" -- ln -sfn "${TU_HOME}/.pi/agent/bin/pi" \
+        "${TU_HOME}/.local/bin/pi"
+      ok "dev: pi alcançável em ~/.local/bin/pi (symlink)"
     fi
     ;;
   opencode)

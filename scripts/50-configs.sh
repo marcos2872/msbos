@@ -762,7 +762,8 @@ cat <<EOF
    • Atalhos: Super+T terminal (alacritty) · Super+Space launcher · Super+S control center
               Super+B Brave · Super+E Zed · Super+P monitores · Alt+Tab switcher
               Print screenshot (o restante são os defaults oficiais do niri)
-   • Editor: Zed · Office: ONLYOFFICE (com --extras) · Agente de IA: --agents
+   • Apps opcionais: escolhidos na tela do instalador (ou por --with)
+     Agente de IA: --agents (pi | opencode | nenhum)
      Arquivos na LAN: LocalSend · VMs: virt-manager (libvirt no próximo login)
 
  Verificações pós-reboot:

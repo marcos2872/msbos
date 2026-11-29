@@ -359,14 +359,17 @@ else
   er 'Konsole ausente — ele não deve ser removido'
 fi
 
+# Só os apps KDE SEMPRE instalados (handlers de MIME + Configurações). Os
+# opcionais (Spectacle, Elisa, Dragon…) dependem da seleção do usuário: cobrar
+# a presença deles geraria aviso falso em quem não os marcou.
 kde_faltando=()
-for p in dolphin kwrite okular gwenview spectacle dragon elisa-player; do
+for p in dolphin kwrite okular gwenview ark plasma-systemsettings; do
   rpm_has "${p}" || kde_faltando+=("${p}")
 done
 if ((${#kde_faltando[@]} == 0)); then
-  ok 'apps KDE garantidos presentes (Dolphin, Kate/KWrite, Okular...)'
+  ok 'apps KDE essenciais presentes (Dolphin, KWrite, Okular, Gwenview, Ark, Configurações)'
 else
-  av "apps KDE ausentes: ${kde_faltando[*]}"
+  av "apps KDE essenciais ausentes: ${kde_faltando[*]}"
 fi
 
 # Sem applications.menu o kbuildsycoca6 gera um cache sem nenhum .desktop:

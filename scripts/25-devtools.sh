@@ -27,22 +27,27 @@ log "dev: usuário-alvo: ${TU} (${TU_HOME})"
 DNFOPT='--setopt=install_weak_deps=0'
 
 # ─── 1. Compiladores básicos ────────────────────────────────────────────────
+if selecao_contem gcc; then
 for p in gcc gcc-c++ make pkgconf-pkg-config; do
   run_cmd dnf -y "${DNFOPT}" install "${p}" || warn "dev: '${p}' indisponível — ignorado"
 done
+fi  # gcc
 
 # ─── 1b. GitHub CLI ─────────────────────────────────────────────────────────
 # Idempotente: se já existe, pula.
+if selecao_contem gh; then
 if command -v gh >/dev/null 2>&1; then
   ok "gh já instalado — pulando"
 else
   run_cmd dnf -y "${DNFOPT}" install gh || warn "dev: 'gh' indisponível — ignorado"
 fi
+fi  # gh
 
 # ─── 1c. Kernel Python para o REPL do Zed ───────────────────────────────────
 # O REPL do Zed roda Python via kernels Jupyter. O pacote do Fedora já traz o
 # kernelspec do sistema; o 50-configs.sh instala o kernelspec "zed-python"
 # (nome estável usado em ~/.config/zed/settings.json e nos notebooks).
+if selecao_contem python; then
 if rpm -q python3-ipykernel >/dev/null 2>&1; then
   ok "python3-ipykernel já instalado — pulando"
 else
@@ -58,14 +63,16 @@ else
   run_cmd dnf -y "${DNFOPT}" install python3-matplotlib \
     || warn "dev: python3-matplotlib indisponível — gráficos no REPL ficarão sem matplotlib"
 fi
+fi  # python
 
 # ─── 1d. Kit CLI do dia a dia ───────────────────────────────────────────────
 # O que se usa a cada 5 minutos programando. Pacote ausente no repo vira aviso
 # (lista no fim), não falha: nada aqui é indispensável para o desktop funcionar.
-# uv: gerenciador de Python (substitui pipx/venv na prática); toolbox: ambiente
-# Fedora isolado em contêiner, sem sujar o sistema.
+# toolbox: ambiente Fedora isolado em contêiner, sem sujar o sistema.
+# (uv fica no item "python"; pg_dump/pg_restore no item "postgres".)
+if selecao_contem kitcli; then
 DEV_CLI=(ripgrep fd-find bat jq git-delta btop direnv strace hyperfine
-  shellcheck tig tmux toolbox uv)
+  shellcheck tig tmux toolbox)
 DEV_FALHAS=()
 for p in "${DEV_CLI[@]}"; do
   if rpm -q "${p}" >/dev/null 2>&1; then
@@ -79,8 +86,10 @@ if ((${#DEV_FALHAS[@]} > 0)); then
 else
   ok "kit CLI pronto (rg, fd, bat, jq, delta, btop, direnv, strace, hyperfine, shellcheck, tig, tmux, toolbox, uv)"
 fi
+fi  # kitcli
 
 # ─── 2. Rust (rustup) ───────────────────────────────────────────────────────
+if selecao_contem rust; then
 if [[ -x ${TU_HOME}/.cargo/bin/cargo ]]; then
   ok "Rust já instalado (rustup) — pulando"
 else
@@ -89,8 +98,10 @@ else
     bash -c 'curl -fsSL --retry 2 https://sh.rustup.rs | sh -s -- -y' \
     || warn "dev: falha ao instalar o Rust"
 fi
+fi  # rust
 
 # ─── 3. nvm (Node Version Manager) ──────────────────────────────────────────
+if selecao_contem node; then
 if [[ -s ${TU_HOME}/.nvm/nvm.sh ]]; then
   ok "nvm já instalado — pulando"
 elif [[ ${DRY_RUN} == 1 ]]; then
@@ -125,6 +136,7 @@ EOS
     || warn "dev: falha ao preparar Node LTS/pnpm/yarn"
   rm -f "${SETUP}"
 fi
+fi  # node
 
 # ─── 5. Virtualização (KVM/QEMU + libvirt + virt-manager) ───────────────────
 # Fluxo clássico do Fedora: grupo @virtualization, daemon habilitado no boot e
@@ -132,8 +144,15 @@ fi
 # só passa a valer no PRÓXIMO login do usuário).
 # Sem --setopt de weak deps AQUI: parte do suporte a VMs (ex.: edk2-ovmf para
 # UEFI) pode chegar como weak dep do grupo.
+if selecao_contem virt; then
 run_cmd dnf -y install @virtualization \
   || warn "dev: falha ao instalar o grupo @virtualization — ignorado"
+# O grupo já traz o QEMU, mas nomear os pacotes deixa a intenção explícita e o
+# diagnóstico simples (`rpm -q qemu-kvm`).
+for p in qemu-kvm qemu-img virt-manager; do
+  rpm -q "${p}" >/dev/null 2>&1 && continue
+  run_cmd dnf -y "${DNFOPT}" install "${p}" || warn "dev: '${p}' indisponível — ignorado"
+done
 if rpm -q libvirt-daemon >/dev/null 2>&1; then
   run_cmd systemctl enable --now libvirtd \
     || warn "dev: falha ao habilitar/iniciar o libvirtd"
@@ -152,6 +171,7 @@ else
     warn "dev: falha ao adicionar ${TU} ao grupo libvirt"
   fi
 fi
+fi  # virt
 
 # ─── 6. Git: configuração base ──────────────────────────────────────────────
 # Só PREENCHE chaves ainda vazias — nunca sobrescreve escolha do usuário.
@@ -252,4 +272,124 @@ if [[ -n ${AGENTS_BRANCH} ]]; then
   fi
 fi
 
-ok "dev tools prontos (gcc, kit CLI, gh, Python, Rust, Node/nvm, pnpm, yarn, git, KVM/libvirt)"
+# ─── 8. Banco de dados: cliente PostgreSQL ──────────────────────────────────
+# pg_dump/pg_restore/psql vêm no pacote postgresql (não é o servidor). O
+# DataGrip usa esses binários para exportar/restaurar dumps.
+if selecao_contem postgres; then
+  if rpm -q postgresql >/dev/null 2>&1; then
+    ok "cliente PostgreSQL já instalado — pulando"
+  else
+    for p in postgresql postgresql-contrib; do
+      run_cmd dnf -y "${DNFOPT}" install "${p}" \
+        || warn "dev: '${p}' indisponível — pg_dump/pg_restore podem faltar"
+    done
+  fi
+fi  # postgres
+
+# ─── 9. CLIs de nuvem ───────────────────────────────────────────────────────
+if selecao_contem azcli; then
+  if command -v az >/dev/null 2>&1; then
+    ok "Azure CLI já instalada — pulando"
+  else
+    run_cmd dnf -y "${DNFOPT}" install azure-cli \
+      || warn "dev: azure-cli indisponível — instale depois com 'dnf install azure-cli'"
+  fi
+fi  # azcli
+
+# AWS CLI v2 não está nos repos do Fedora (o pacote 'aws' é outra coisa): vem do
+# zip oficial da AWS. Limite conhecido: a AWS não publica checksum do zip, então
+# a garantia é o HTTPS da origem (mesmo critério do instalador oficial).
+if selecao_contem awscli; then
+  if command -v aws >/dev/null 2>&1; then
+    ok "AWS CLI já instalada — pulando"
+  elif [[ ${DRY_RUN} == 1 ]]; then
+    log "dry-run: baixaria https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip e rodaria ./aws/install"
+  elif ! command -v unzip >/dev/null 2>&1; then
+    warn "AWS CLI: unzip ausente — instale 'unzip' e rode a etapa de novo"
+  else
+    AWS_TMP="$(mktemp -d)"
+    log "dev: AWS CLI v2 (instalador oficial da AWS)"
+    if curl -fsSL --retry 2 --max-time 300 \
+         https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o "${AWS_TMP}/awscli.zip" \
+       && unzip -q "${AWS_TMP}/awscli.zip" -d "${AWS_TMP}"; then
+      run_cmd "${AWS_TMP}/aws/install" --update \
+        || warn "AWS CLI: falha no instalador oficial"
+    else
+      warn "AWS CLI: falha no download do zip oficial"
+    fi
+    rm -rf "${AWS_TMP}"
+  fi
+fi  # awscli
+
+# ─── 10. DataGrip (JetBrains) ───────────────────────────────────────────────
+# Não há pacote do Fedora nem flatpak oficial: baixamos o tarball da release
+# atual em /opt/datagrip (o updater do próprio DataGrip cuida das próximas) e
+# registramos o .desktop. A licença é da conta JetBrains do usuário — o msbos só
+# instala o programa.
+if selecao_contem datagrip; then
+  DG_DIR='/opt/datagrip'
+  DG_URL='https://data.services.jetbrains.com/products/download?code=DG&platform=linux&type=release'
+  if [[ -x ${DG_DIR}/bin/datagrip.sh ]]; then
+    ok "DataGrip já instalado em ${DG_DIR} — pulando"
+  elif [[ ${DRY_RUN} == 1 ]]; then
+    log "dry-run: baixaria a release atual do DataGrip e extrairia em ${DG_DIR} (com .desktop)"
+  else
+    DG_TMP="$(mktemp -d)"
+    log "dev: DataGrip (tarball oficial do JetBrains)"
+    if curl -fsSL --retry 2 --max-time 900 "${DG_URL}" -o "${DG_TMP}/dg.tar.gz"; then
+      run_cmd install -d -m 0755 "${DG_DIR}"
+      if run_cmd tar -xzf "${DG_TMP}/dg.tar.gz" -C "${DG_DIR}" --strip-components=1; then
+        run_cmd ln -sf "${DG_DIR}/bin/datagrip.sh" /usr/local/bin/datagrip
+        install_file "applications/datagrip.desktop" "/usr/share/applications/datagrip.desktop"
+        ok "DataGrip instalado (licença via conta JetBrains)"
+      else
+        warn "DataGrip: falha ao extrair o tarball"
+      fi
+    else
+      warn "DataGrip: falha no download (data.services.jetbrains.com)"
+    fi
+    rm -rf "${DG_TMP}"
+  fi
+fi  # datagrip
+
+# ─── 11. Editores (itens "zed" e "vscode" da seleção) ───────────────────────
+# Nenhum editor gráfico é instalado sem escolha: o minimal traz o terminal e o
+# KWrite (MIME de texto). Quem quiser Zed ou VS Code marca na tela.
+if selecao_contem zed; then
+  ZED_BIN="${TU_HOME}/.local/bin/zed"
+  if [[ -x ${ZED_BIN} ]]; then
+    ok "Zed já instalado — pulando"
+  else
+    log "dev: Zed (script oficial: https://zed.dev/install.sh)"
+    # run_cmd com o script interno entre aspas simples: nada é interpolado pelo
+    # shell de fora (só as variáveis passadas via env).
+    run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "SHELL=${TU_SHELL}" \
+      bash -c 'curl -fsSL https://zed.dev/install.sh | sh' \
+      || warn "Zed: falha na instalação pelo script oficial"
+  fi
+  # O instalador oficial instala em ~/.local/bin, fora do PATH de sessões
+  # gráficas (niri); o symlink garante o comando no Super+E e em qualquer shell.
+  # Só cria se o binário existir: um link pendente em /usr/local/bin esconde a
+  # falha do instalador e confunde o diagnóstico.
+  if [[ ${DRY_RUN} == 1 ]]; then
+    log "dry-run: criaria o symlink /usr/local/bin/zed → ${ZED_BIN} (se o binário existir)"
+  elif [[ -x ${ZED_BIN} ]]; then
+    run_cmd ln -sf "${ZED_BIN}" /usr/local/bin/zed \
+      || warn "Zed: falha ao criar symlink em /usr/local/bin"
+  else
+    warn "Zed: binário ausente em ${ZED_BIN} — symlink /usr/local/bin/zed não criado"
+  fi
+fi  # zed
+
+if selecao_contem vscode; then
+  if rpm -q code >/dev/null 2>&1; then
+    ok "VS Code já instalado — pulando"
+  else
+    log "dev: VS Code (repo oficial da Microsoft)"
+    install_file "yum.repos.d/vscode.repo" "/etc/yum.repos.d/msbos-vscode.repo"
+    run_cmd dnf -y "${DNFOPT}" install code \
+      || warn "VS Code: falha na instalação (repo da Microsoft indisponível?)"
+  fi
+fi  # vscode
+
+ok "dev tools prontos (o que foi marcado na seleção: kit CLI, gcc, Rust, Node, Python, gh, contêineres, virtualização, editores)"

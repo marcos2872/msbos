@@ -1,0 +1,18 @@
+# msbos — repo oficial do Visual Studio Code (Microsoft)
+#
+# Só entra em uso quando o item "vscode" é marcado na seleção de apps do
+# install.sh (o 25-devtools.sh instala este arquivo e o pacote `code`).
+# A chave GPG vem por URL no próprio repo: o dnf a importa na primeira
+# instalação. O includepkgs limita o repo ao VS Code — o resto do sistema
+# continua vindo do Fedora, sem risco de o repo da Microsoft substituir algo.
+# Desinstalar: dnf remove code && rm /etc/yum.repos.d/msbos-vscode.repo
+[msbos-vscode]
+name=Visual Studio Code (msbos)
+baseurl=https://packages.microsoft.com/yumrepos/vscode
+enabled=1
+gpgcheck=1
+gpgkey=https://packages.microsoft.com/keys/microsoft.asc
+includepkgs=code
+skip_if_unavailable=1
+priority=200
+metadata_expire=4h

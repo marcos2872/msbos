@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=DataGrip
+GenericName=Banco de dados
+Comment=Cliente de bancos (JetBrains) — usa pg_dump/pg_restore do item "postgres"
+Exec=/opt/datagrip/bin/datagrip.sh %f
+Icon=/opt/datagrip/bin/datagrip.svg
+Terminal=false
+StartupWMClass=jetbrains-datagrip
+Categories=Development;IDE;Database;

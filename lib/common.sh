@@ -13,14 +13,135 @@
 #   EXTRAS      all|none|ask — apps opcionais (escritório, navegador, LocalSend,
 #               SSH_Orchestrator, Discover); ask pergunta quando há terminal
 #   AGENTS      pi|opencode|none|ask — agente de IA instalado (CLI + agents-config)
+#   MSBOS_WITH  lista csv dos itens opcionais escolhidos (tela de seleção), ou
+#               "none"; vazio = padrões do catálogo (MSBOS_CATALOGO)
 
 : "${DRY_RUN:=0}"
 : "${YES:=0}"
 : "${NO_GREETER:=0}"
 : "${GPU_PROFILE:=auto}"
 : "${WITH_NIRI_ZOOM:=0}"
-: "${EXTRAS:=ask}"
 : "${AGENTS:=ask}"
+: "${MSBOS_WITH:=}"
+
+# ─── catálogo de apps opcionais ─────────────────────────────────────────────
+# O msbos instala por padrão só o sistema (sessão, áudio, rede, portais, tema,
+# terminal) mais os handlers de MIME e as Configurações do KDE, que estão em
+# 20-stack.sh. Todo o resto está aqui e é perguntado na instalação.
+# Formato: id|grupo|padrão|rótulo   (padrão 1 = já vem marcado)
+MSBOS_CATALOGO=(
+  'spectacle|1|0|Captura de tela com anotação (Spectacle)'
+  'kcalc|1|0|Calculadora (KCalc)'
+  'filelight|1|0|Uso de disco (Filelight)'
+  'kinfocenter|1|0|Informações do sistema (KInfocenter)'
+  'sysmonitor|1|0|Monitor do sistema (Plasma System Monitor)'
+  'partitionmanager|1|0|Particionador (KDE Partition Manager)'
+  'elisa|1|0|Música (Elisa)'
+  'dragon|1|0|Vídeo (Dragon)'
+  'kwalletgui|1|0|Gerenciador do cofre (KWalletManager)'
+  'brave|2|0|Brave (vira o navegador padrão)'
+  'office|2|0|ONLYOFFICE (escritório)'
+  'localsend|2|0|LocalSend (arquivos na LAN, flatpak)'
+  'sshorch|2|0|SSH_Orchestrator (cliente SSH/SFTP)'
+  'discover|2|0|Discover + PackageKit (loja e atualizações)'
+  'kitcli|3|1|Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)'
+  'gcc|3|1|Compiladores C/C++ (gcc, g++, make)'
+  'rust|3|1|Rust (rustup)'
+  'node|3|1|Node LTS + pnpm/yarn (nvm)'
+  'python|3|1|Python: uv (gerenciador) + kernels do REPL (ipykernel, matplotlib)'
+  'gh|3|1|GitHub CLI (gh)'
+  'postgres|3|1|PostgreSQL cliente (psql, pg_dump, pg_restore)'
+  'azcli|3|1|Azure CLI (az)'
+  'awscli|3|1|AWS CLI v2 (aws)'
+  'containers|3|1|Contêineres (podman-docker, lazydocker)'
+  'virt|3|1|Virtualização (QEMU/KVM + libvirt + virt-manager)'
+  'zed|3|0|Editor Zed'
+  'vscode|3|0|Editor VS Code'
+  'datagrip|3|0|DataGrip (JetBrains; usa pg_dump/pg_restore)'
+)
+GRUPO_NOME=([1]='Apps do dia a dia (KDE)' [2]='Escritório, navegador e extras' [3]='Desenvolvimento')
+
+# selecao_contem <id> — o item foi escolhido? Sem MSBOS_WITH (execução avulsa
+# de uma etapa), vale o padrão do catálogo; MSBOS_WITH=none desliga tudo.
+selecao_contem() {
+  local id="$1" linha
+  if [[ ${MSBOS_WITH} == none ]]; then
+    return 1
+  fi
+  if [[ -n ${MSBOS_WITH} ]]; then
+    [[ ",${MSBOS_WITH}," == *",${id},"* ]]
+    return
+  fi
+  for linha in "${MSBOS_CATALOGO[@]}"; do
+    [[ ${linha%%|*} == "${id}" ]] || continue
+    [[ "$(printf '%s' "${linha}" | cut -d'|' -f3)" == 1 ]]
+    return
+  done
+  return 1
+}
+
+# tela_selecao — checklist numerado (bash puro: roda em SSH/serial/VT, sem
+# instalar nada). Enter aceita o que está marcado; 'a' marca tudo, 'n' desmarca
+# tudo, números alternam itens. Define MSBOS_WITH (csv) ou "none".
+# Lê de /dev/tty porque esta função roda antes do re-exec via sudo.
+tela_selecao() {
+  local -A sel=()
+  local linha id grupo padrao rotulo i ans n=0 num g
+  local -a ids=()
+  for linha in "${MSBOS_CATALOGO[@]}"; do
+    IFS='|' read -r id grupo padrao rotulo <<< "${linha}"
+    n=$((n + 1)); ids[n]="${id}"
+    [[ ${padrao} == 1 ]] && sel[${id}]=1
+  done
+  while :; do
+    printf '\n%s── Apps opcionais ──%s\n' "${C_INFO}" "${C_RST}"
+    printf 'O sistema e os apps essenciais (arquivos, terminal, editor simples, PDF,\n'
+    printf 'imagens, compactados e Configurações) já vêm sempre. Marque o resto:\n'
+    num=0
+    for g in 1 2 3; do
+      printf '\n  %s%s%s\n' "${C_INFO}" "${GRUPO_NOME[${g}]}" "${C_RST}"
+      for linha in "${MSBOS_CATALOGO[@]}"; do
+        IFS='|' read -r id grupo padrao rotulo <<< "${linha}"
+        [[ ${grupo} == "${g}" ]] || continue
+        num=$((num + 1))
+        printf '   %2d) [%s] %s\n' "${num}" "$([[ -n ${sel[${id}]:-} ]] && printf 'x' || printf ' ')" "${rotulo}"
+      done
+    done
+    # shellcheck disable=SC2059
+    read -r -p "${C_WARN}[? ]${C_RST} números para alternar · a=todos · n=nenhum · Enter=confirmar: " ans || ans=''
+    case "${ans}" in
+      '')
+        break
+        ;;
+      a|A)
+        for linha in "${MSBOS_CATALOGO[@]}"; do sel[${linha%%|*}]=1; done
+        ;;
+      n|N)
+        sel=()
+        ;;
+      *)
+        for num in ${ans//,/ }; do
+          if [[ ${num} =~ ^[0-9]+$ ]] && ((num >= 1 && num <= ${#ids[@]})); then
+            id="${ids[num]}"
+            if [[ -n ${sel[${id}]:-} ]]; then unset 'sel[${id}]'; else sel[${id}]=1; fi
+          else
+            warn "item inválido: '${num}' (use 1-${#ids[@]}, a ou n)"
+          fi
+        done
+        ;;
+    esac
+  done
+  local escolhidos=()
+  for id in "${ids[@]}"; do
+    [[ -n ${sel[${id}]:-} ]] && escolhidos+=("${id}")
+  done
+  if ((${#escolhidos[@]} == 0)); then
+    MSBOS_WITH='none'
+  else
+    MSBOS_WITH="$(IFS=,; printf '%s' "${escolhidos[*]}")"
+  fi
+  ok "apps opcionais: ${MSBOS_WITH}"
+}
 
 # Cores (apenas se stdout for tty)
 if [[ -t 1 ]]; then
@@ -63,25 +184,6 @@ exige_ok() {
   fi
   if [[ ${DRY_RUN} == 1 ]]; then
     log "ok: '${msg}' — bloqueado neste modo (use --yes para executar)"
-    return 1
-  fi
-  local ans=''
-  # shellcheck disable=SC2059
-  read -r -p "${C_WARN}[? ]${C_RST} ${msg} [s/N] " ans || ans=''
-  [[ ${ans} =~ ^[sSyY] ]]
-}
-
-# pergunta_sn <mensagem> — pergunta sim/não com padrão NÃO (o msbos é enxuto).
-# Sem terminal (CI, firstboot, --yes) não pergunta e responde "não".
-# EXTRAS=all responde "sim" a tudo; EXTRAS=none, "não".
-pergunta_sn() {
-  local msg="$1"
-  case "${EXTRAS}" in
-    all)  return 0 ;;
-    none) return 1 ;;
-  esac
-  if [[ ${YES} == 1 || ! -t 0 ]]; then
-    log "sem terminal interativo: '${msg}' fica de fora (use --extras=all)"
     return 1
   fi
   local ans=''

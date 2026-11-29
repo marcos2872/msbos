@@ -101,9 +101,18 @@ fi
 if command -v tuned-adm >/dev/null 2>&1; then
   if rpm -q tuned-ppd >/dev/null 2>&1; then
     if ((has_battery == 0)); then
-      run_cmd powerprofilesctl set performance >/dev/null 2>&1 \
-        || warn "tuned-ppd: não consegui fixar o perfil 'performance'"
-      ok "tuned-ppd: perfil de energia 'performance' (desktop sem bateria)"
+      # Com tuned-ppd NÃO existe `powerprofilesctl` (o binário é do pacote
+      # power-profiles-daemon, que conflita com ele). O caminho é a API D-Bus do
+      # PPD, que o tuned-ppd implementa.
+      PPD_DEST='org.freedesktop.UPower.PowerProfiles'
+      PPD_PATH='/org/freedesktop/UPower/PowerProfiles'
+      if run_cmd gdbus call --system --dest "${PPD_DEST}" --object-path "${PPD_PATH}" \
+           --method org.freedesktop.DBus.Properties.Set "${PPD_DEST}" ActiveProfile \
+           "<'performance'>" >/dev/null 2>&1; then
+        ok "tuned-ppd: perfil de energia 'performance' (desktop sem bateria)"
+      else
+        warn 'tuned-ppd: não consegui fixar o perfil de energia em performance'
+      fi
     else
       ok "tuned-ppd: perfil de energia segue a bateria (power-profiles-daemon)"
     fi

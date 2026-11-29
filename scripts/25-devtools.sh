@@ -255,7 +255,15 @@ esac
 # não tem os binários do usuário (o pi da branch `pi` mora em ~/.pi/agent/bin, e
 # o sync aborta com "comando 'pi' não encontrado no PATH"). Passamos um PATH
 # explícito com os diretórios que os instaladores oficiais usam.
-AGENTS_PATH="${TU_HOME}/.local/bin:${TU_HOME}/.pi/agent/bin:${TU_HOME}/.opencode/bin:${TU_HOME}/.cargo/bin:/usr/local/bin:/usr/bin:/bin"
+# O `pi` é um script node (shebang /usr/bin/env node): sem o binário do nvm no
+# PATH o sync falha com "env: 'node': Arquivo ou diretório inexistente".
+NODE_BIN=''
+for _d in "${TU_HOME}"/.nvm/versions/node/*/bin; do
+  [[ -d ${_d} ]] && NODE_BIN="${_d}"
+done
+AGENTS_PATH="${TU_HOME}/.local/bin:${TU_HOME}/.pi/agent/bin:${TU_HOME}/.opencode/bin:${TU_HOME}/.cargo/bin"
+[[ -n ${NODE_BIN} ]] && AGENTS_PATH="${NODE_BIN}:${AGENTS_PATH}"
+AGENTS_PATH="${AGENTS_PATH}:/usr/local/bin:/usr/bin:/bin"
 if [[ -n ${AGENTS_BRANCH} ]]; then
   log "dev: agents-config (branch ${AGENTS_BRANCH})"
   if [[ ${DRY_RUN} == 1 ]]; then

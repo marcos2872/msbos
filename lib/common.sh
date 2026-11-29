@@ -138,7 +138,9 @@ escolha_radio() {
         if ((cur > 0)); then cur=$((cur - 1)); fi
         ;;
     esac
-    printf '\033[%dA\033[J' "$((linhas_radio + 1))"
+    # Sobe exatamente as linhas do bloco. Com "+1" o bloco subia uma linha a
+    # cada tecla e ia comendo a linha de cima (o [OK ] anterior, a explicação).
+    printf '\033[%dA\033[J' "${linhas_radio}"
     desenha_radio
   done
   printf '\033[?25h'
@@ -199,7 +201,8 @@ tela_selecao() {
 
   # redesenha — sobe o cursor as linhas da última tela e apaga o excedente
   redesenha() {
-    printf '\033[%dA\033[J' "$((linhas + 1))"
+    # Mesmo cálculo do escolha_radio: exatamente as linhas desenhadas.
+    printf '\033[%dA\033[J' "${linhas}"
     desenha
   }
 
@@ -266,7 +269,9 @@ tela_selecao() {
   else
     MSBOS_WITH="$(IFS=,; printf '%s' "${escolhidos[*]}")"
   fi
-  ok "apps opcionais: ${MSBOS_WITH}"
+  # Resumo curto: a lista completa passa de 200 colunas e quebraria a linha (o
+  # redesenho conta linhas). Os ids ficam no log do 20-stack, que é onde importam.
+  ok "apps opcionais: $((${#escolhidos[@]})) de ${total} marcados"
 
   # ── agente de IA (escolha única) ─────────────────────────────────────────
   # Fica aqui, junto da seleção de apps, em vez de virar pergunta solta lá na
@@ -279,9 +284,9 @@ tela_selecao() {
     *) RADIO_DICA=2 ;;
   esac
   escolha_radio 'Agente de IA' \
-    'pi        — instala o Pi + agents-config (branch pi) e roda o sync' \
-    'opencode  — instala a CLI do OpenCode + agents-config (branch main) e o sync' \
-    'nenhum    — não instala agente de IA (dá para instalar depois com --agents)'
+    'pi        — Pi + agents-config (branch pi) + sync' \
+    'opencode  — CLI do OpenCode + agents-config (branch main) + sync' \
+    'nenhum    — não instala agente (depois: --agents)'
   case "${RADIO_ESCOLHA}" in
     0) AGENTS=pi ;;
     1) AGENTS=opencode ;;
@@ -313,7 +318,7 @@ EON
   RADIO_DICA=${WITH_NIRI_ZOOM}
   escolha_radio 'Niri' \
     'padrão    — pacote do Fedora, tiling rolável, sem zoom' \
-    'com zoom  — fork do msbos em /usr/local/bin/niri (compila em container)'
+    'com zoom  — fork do msbos em /usr/local/bin (compila em container)'
   WITH_NIRI_ZOOM=${RADIO_ESCOLHA}
   unset RADIO_DICA
   if [[ ${WITH_NIRI_ZOOM} == 1 ]]; then

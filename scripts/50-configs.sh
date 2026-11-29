@@ -91,10 +91,14 @@ if [[ -z ${NOCT_VER} ]] ||
 fi
 if [[ -f ${NOCT_STATE}/settings.toml ]]; then
   NOCT_ATUAL="$(sed -n 's/^config_version *= *//p' "${NOCT_STATE}/settings.toml" | head -n1)"
-  if [[ ${NOCT_ATUAL} =~ ^[0-9]+$ ]] && ((NOCT_ATUAL > NOCT_SCHEMA)); then
-    warn "noctalia: settings.toml declara config_version ${NOCT_ATUAL}, acima do schema" \
-      "${NOCT_SCHEMA} que o noctalia ${NOCT_VER:-"?"} suporta — o shell ignora o" \
-      "arquivo; reinstalando o defaults do msbos"
+  # `capsule_group` marca o layout de barra anterior à taskbar: um settings.toml
+  # assim (inclusive já migrado pelo próprio shell, que apaga os comentários e
+  # reescreve a versão) fica sem taskbar e sem a cápsula do system-monitor.
+  if { [[ ${NOCT_ATUAL} =~ ^[0-9]+$ ]] && ((NOCT_ATUAL > NOCT_SCHEMA)); } ||
+    grep -q 'capsule_group' "${NOCT_STATE}/settings.toml"; then
+    warn "noctalia: settings.toml com layout/schema antigo (config_version" \
+      "${NOCT_ATUAL:-?}, schema suportado ${NOCT_SCHEMA} pelo noctalia ${NOCT_VER:-"?"}) —" \
+      "o shell ignora ou não desenha a barra do msbos; reinstalando (backup .msbos-bak)"
     install_file "noctalia/settings.toml" "${NOCT_STATE}/settings.toml"
   else
     log "noctalia: settings.toml já existe — mantendo a personalização atual"

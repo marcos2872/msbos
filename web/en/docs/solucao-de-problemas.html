@@ -45,7 +45,7 @@
         <span class="eyebrow">msbos · Troubleshooting</span>
         <h1>Troubleshooting</h1>
         <p>dnf, VM/GPU, flatpak, Noctalia, greeter and recovery.</p>
-        <div class="doc-meta"><span>9 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/solucao-de-problemas.en.md" rel="noopener">View on GitHub</a></div>
+        <div class="doc-meta"><span>10 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/solucao-de-problemas.en.md" rel="noopener">View on GitHub</a></div>
       </header>
       <div class="prose">
 
@@ -93,6 +93,9 @@ sudo bash /tmp/msbos.sh</code></pre></div>
 <p><code>%post</code> runs in the chroot without systemd as PID 1. msbos needs a booted system (<code>systemctl daemon-reload</code>, <code>runuser</code>, dconf/gsettings). Use the bootstrap's <code>--firstboot</code> mode (see <a href="instalacao.html#unattended-install-kickstart--first-boot">Unattended install</a>) — it installs a service that runs the installation on the first boot. Running the bootstrap in a normal terminal after the first boot still works as a plan B.</p>
 <h2 id="black-screen-or-inverted-cursor-in-a-vm">Black screen or inverted cursor in a VM</h2>
 <p><strong>niri rejects software rendering</strong> (llvmpipe) by design. The VM needs <strong>virtio-gpu with 3D acceleration</strong> and <strong>GL on Spice</strong>. <code>qxl</code> does not work with niri.</p>
+<p>If the screen is black and the only visible text is:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span></div><pre><code>Calling import-environment without a list of variable names is deprecated.</code></pre></div>
+<p>…that is <strong>not the cause</strong>: it is a warning from the package's <code>/usr/bin/niri-session</code> (it calls <code>systemctl --user import-environment</code> without a name list, a deprecated form). <code>msbos-doctor</code> reports the real problem — no GPU render node (<code>/dev/dri/renderD*</code>). The fix is the one below.</p>
 <p>With the VM <strong>powered off</strong>, adjust it:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>virt-xml --connect qemu:///system VM_NAME --edit \
   --video model.type=virtio,model.acceleration.accel3d=yes

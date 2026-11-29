@@ -90,6 +90,16 @@ normal terminal after the first boot still works as a plan B.
 **niri rejects software rendering** (llvmpipe) by design. The VM needs **virtio-gpu with 3D
 acceleration** and **GL on Spice**. `qxl` does not work with niri.
 
+If the screen is black and the only visible text is:
+
+```
+Calling import-environment without a list of variable names is deprecated.
+```
+
+…that is **not the cause**: it is a warning from the package's `/usr/bin/niri-session` (it calls
+`systemctl --user import-environment` without a name list, a deprecated form). `msbos-doctor`
+reports the real problem — no GPU render node (`/dev/dri/renderD*`). The fix is the one below.
+
 With the VM **powered off**, adjust it:
 
 ```bash

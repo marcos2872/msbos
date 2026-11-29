@@ -93,6 +93,9 @@ sudo bash /tmp/msbos.sh</code></pre></div>
 <p>O <code>%post</code> roda no chroot, sem systemd como PID 1. O msbos precisa de um sistema já inicializado (<code>systemctl daemon-reload</code>, <code>runuser</code>, dconf/gsettings). Use o modo <code>--firstboot</code> do bootstrap (veja <a href="instalacao.html#instalação-desatendida-kickstart--primeiro-boot">Instalação desatendida</a>) — ele instala um serviço que roda a instalação no primeiro boot. Rodar o bootstrap num terminal normal, depois do primeiro boot, continua valendo como plano B.</p>
 <h2 id="vm-com-tela-preta-ou-cursor-invertido">VM com tela preta ou cursor invertido</h2>
 <p>O <strong>niri rejeita renderização por software</strong> (llvmpipe) por design. A VM precisa de <strong>virtio-gpu com aceleração 3D</strong> e <strong>GL no Spice</strong>. O <code>qxl</code> não funciona com o niri.</p>
+<p>Se a tela está preta e o único texto visível é:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span></div><pre><code>Calling import-environment without a list of variable names is deprecated.</code></pre></div>
+<p>…isso <strong>não é a causa</strong>: é um aviso do <code>/usr/bin/niri-session</code> do próprio pacote (ele chama <code>systemctl --user import-environment</code> sem lista de nomes, forma depreciada). O <code>msbos-doctor</code> reporta o problema real — falta de render node de GPU (<code>/dev/dri/renderD*</code>). O ajuste é o abaixo.</p>
 <p>Com a VM <strong>desligada</strong>, ajuste:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>virt-xml --connect qemu:///system NOME_DA_VM --edit \
   --video model.type=virtio,model.acceleration.accel3d=yes

@@ -260,6 +260,18 @@ else
   er 'niri não instalado'
 fi
 
+# O niri rejeita renderização por software: sem um render node de GPU a sessão
+# fica em tela preta (numa VM, é o virtio-gpu sem accel3d + GL). O único texto
+# que aparece no VT, nesse caso, é um aviso de deprecação do /usr/bin/niri-session
+# — que não é a causa e confunde quem está depurando.
+if compgen -G '/dev/dri/renderD*' >/dev/null 2>&1; then
+  ok 'GPU com render node (/dev/dri/renderD*) — o niri tem o que precisa'
+elif have systemd-detect-virt && [[ "$(systemd-detect-virt 2>/dev/null || true)" != none ]]; then
+  av "sem render node de GPU (VM \"$(systemd-detect-virt 2>/dev/null)\") — o niri rejeita software (llvmpipe) e a tela fica preta; use virtio-gpu com accel3d=yes + GL no Spice (docs/solucao-de-problemas.md)"
+else
+  av 'sem render node de GPU (/dev/dri/renderD*) — o niri exige aceleração; veja o driver da GPU'
+fi
+
 niri_cfg=''
 if [[ -f ${TU_HOME}/.config/niri/config.kdl ]]; then
   niri_cfg="${TU_HOME}/.config/niri/config.kdl"

@@ -82,7 +82,8 @@ NOCT_STATE="${TU_HOME}/.local/state/noctalia"
 # noctalia 5.4.1 do F44 aceita (o 5.6.0 do F45 migra para 20 no boot). Um
 # arquivo que peça schema acima do que o noctalia INSTALADO suporta é recusado
 # inteiro no boot ("version 20 is newer than supported version 16") e o shell
-# cai nos defaults: nesse caso (e só nele) reinstalamos, com backup .msbos-bak.
+# cai nos defaults: nesse caso (e no layout de barra antigo, abaixo) reinstalamos,
+# com backup .msbos-bak.
 NOCT_SCHEMA=16
 NOCT_VER="$(rpm -q --qf '%{VERSION}' noctalia 2>/dev/null || true)"
 if [[ -z ${NOCT_VER} ]] ||
@@ -91,14 +92,15 @@ if [[ -z ${NOCT_VER} ]] ||
 fi
 if [[ -f ${NOCT_STATE}/settings.toml ]]; then
   NOCT_ATUAL="$(sed -n 's/^config_version *= *//p' "${NOCT_STATE}/settings.toml" | head -n1)"
-  # `capsule_group` marca o layout de barra anterior à taskbar: um settings.toml
-  # assim (inclusive já migrado pelo próprio shell, que apaga os comentários e
-  # reescreve a versão) fica sem taskbar e sem a cápsula do system-monitor.
+  # A tabela `[[bar.default.capsule_group]]` marca o layout de barra anterior à
+  # taskbar (fica sem taskbar e sem a cápsula do system-monitor). A marca é a
+  # CHAVE, ancorada no início da linha: o asset cita o nome num comentário, e um
+  # grep pela palavra solta reinstalava o arquivo em toda execução, apagando a
+  # personalização da GUI. tests/noctalia-settings-guard.sh lê esta variável.
+  NOCT_MARCA_ANTIGA='^[[:space:]]*\[+bar\.default\.capsule_group'
   if { [[ ${NOCT_ATUAL} =~ ^[0-9]+$ ]] && ((NOCT_ATUAL > NOCT_SCHEMA)); } ||
-    grep -q 'capsule_group' "${NOCT_STATE}/settings.toml"; then
-    warn "noctalia: settings.toml com layout/schema antigo (config_version" \
-      "${NOCT_ATUAL:-?}, schema suportado ${NOCT_SCHEMA} pelo noctalia ${NOCT_VER:-"?"}) —" \
-      "o shell ignora ou não desenha a barra do msbos; reinstalando (backup .msbos-bak)"
+    { [[ -n ${NOCT_VER} ]] && grep -qE "${NOCT_MARCA_ANTIGA}" "${NOCT_STATE}/settings.toml"; }; then
+    warn "noctalia: settings.toml com layout/schema antigo (config_version ${NOCT_ATUAL:-?}, schema suportado ${NOCT_SCHEMA} pelo noctalia ${NOCT_VER:-?}) — reinstalando, backup em .msbos-bak"
     install_file "noctalia/settings.toml" "${NOCT_STATE}/settings.toml"
   else
     log "noctalia: settings.toml já existe — mantendo a personalização atual"

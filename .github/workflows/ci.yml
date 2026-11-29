@@ -34,6 +34,9 @@ jobs:
           done
           echo "sintaxe OK em ${#scripts[@]} arquivo(s) shell"
 
+      - name: guarda do settings.toml do Noctalia
+        run: ./tests/noctalia-settings-guard.sh
+
   lint:
     name: shellcheck
     runs-on: ubuntu-latest

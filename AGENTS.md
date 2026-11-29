@@ -24,8 +24,9 @@ e em `docs/` (PT), com versões em inglês `*.en.md`.
 Não existe `package.json` nem `Makefile`. O ponto de entrada é o `install.sh`, que descobre e roda
 `scripts/NN-*.sh` em ordem; o CI em `.github/workflows/ci.yml` roda seis jobs (bash -n,
 shellcheck, dry-run e a skill de agentes em `fedora:44`; rebranding e build do site no runner).
-Não há suíte de testes unitários — a verificação disponível é sintaxe, lint, `--dry-run`, o
-rename-guard, o build do site e os checks pós-instalação.
+Não há suíte de testes unitários — a verificação disponível é sintaxe, lint, `--dry-run`, os
+testes de `tests/` (rename-guard e a guarda do settings.toml do Noctalia), o build do site e os
+checks pós-instalação.
 
 ```bash
 ./install.sh --help        # ajuda (extraída do cabeçalho do próprio install.sh)
@@ -67,6 +68,7 @@ done
 # bash -n com vários arquivos só valida o PRIMEIRO (os demais virariam $1, $2...)
 for f in "${scripts[@]}"; do bash -n "$f" || exit 1; done
 shellcheck -S warning "${scripts[@]}"
+./tests/noctalia-settings-guard.sh   # o reparo do settings.toml só casa com o layout antigo
 ./install.sh --dry-run           # simula tudo, sem alterar nada
 ```
 

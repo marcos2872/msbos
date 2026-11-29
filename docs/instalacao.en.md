@@ -40,7 +40,8 @@ signature before installing.
 
 ## Testing in a VM
 
-**niri rejects software rendering** (llvmpipe) by design. A VM needs **virtio-gpu with 3D
+**niri rejects software rendering** (llvmpipe) by design. **Enable 3D before installing** — once
+the Plasma shell is gone, a VM without 3D is left with a text console only. A VM needs **virtio-gpu with 3D
 acceleration** and **GL on Spice**; otherwise the session stays black. The `qxl` adapter,
 common in VMs, does not work with niri.
 

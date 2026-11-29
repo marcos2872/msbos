@@ -459,6 +459,14 @@ fi  # LOCALSEND_OK
 # 50-configs desativa só a página de novidades pós-update do Welcome.
 if [[ ${SKIP_REMOVE:-0} == 1 ]]; then
   log "stack: remoções desativadas (--skip-remove)"
+elif ! tem_render_node; then
+  # Sem render node o niri não inicia (recusa software, por design). Numa VM isso
+  # é o virtio-gpu sem accel3d + GL — e remover o shell do Plasma deixaria a
+  # máquina sem NENHUMA interface gráfica, sem como voltar. Aqui o fallback fica
+  # instalado (só mascarado): dá para reativar de um TTY.
+  warn "shell do Plasma mantido: sem render node de GPU o niri não inicia"
+  warn "  numa VM, habilite virtio-gpu com accel3d=yes + GL no Spice e rode a etapa de novo"
+  warn "  para voltar à interface agora: sudo systemctl unmask plasmalogin && sudo systemctl disable greetd && sudo systemctl enable --now plasmalogin"
 else
   REMOVE_PKGS=()
   for heavy in plasma-desktop plasma-workspace plasma-login-manager plasma-setup; do

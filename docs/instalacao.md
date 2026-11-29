@@ -39,7 +39,8 @@ Fedora antes de instalar.
 
 ## Testar em uma VM
 
-O **niri rejeita renderização por software** (llvmpipe) por design. Uma VM precisa de
+O **niri rejeita renderização por software** (llvmpipe) por design. **Ative o 3D antes de
+instalar** — depois que o shell do Plasma sai, uma VM sem 3D fica só com console de texto. Uma VM precisa de
 **virtio-gpu com aceleração 3D** e **GL no Spice**; sem isso a sessão fica em tela preta.
 O `qxl`, muito comum em VMs, não funciona com o niri.
 

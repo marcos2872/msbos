@@ -45,7 +45,7 @@
         <span class="eyebrow">msbos · Troubleshooting</span>
         <h1>Troubleshooting</h1>
         <p>dnf, VM/GPU, flatpak, Noctalia, greeter and recovery.</p>
-        <div class="doc-meta"><span>10 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/solucao-de-problemas.en.md" rel="noopener">View on GitHub</a></div>
+        <div class="doc-meta"><span>11 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/solucao-de-problemas.en.md" rel="noopener">View on GitHub</a></div>
       </header>
       <div class="prose">
 
@@ -100,7 +100,35 @@ sudo bash /tmp/msbos.sh</code></pre></div>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>virt-xml --connect qemu:///system VM_NAME --edit \
   --video model.type=virtio,model.acceleration.accel3d=yes
 virt-xml --connect qemu:///system VM_NAME --edit --graphics gl.enable=yes</code></pre></div>
-<p>In virt-manager: <strong>Video → Virtio model + 3D acceleration</strong> and <strong>Spice display → GL enabled</strong>.</p>
+<p>In virt-manager: <strong>Video → Virtio model + 3D acceleration</strong> and <strong>Display Spice → GL enabled</strong>.</p>
+<h3 id="login-never-completes-and-the-screen-freezes">Login never completes and the screen freezes</h3>
+<p>If you type the password, the screen shows that deprecation warning and freezes, the session is dying: <code>greetd</code> authenticates, <code>niri</code> cannot start without a GPU and, since the Plasma shell is already gone, no interface is left. From the text console (<code>Ctrl+Alt+F2</code>):</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>ls /dev/dri/                    # no renderD128 = no usable GPU
+systemctl status greetd
+journalctl -u greetd -n 50 --no-pager</code></pre></div>
+<p>Two ways out:</p>
+<ol><li><strong>Fix 3D</strong> (the right one): power off the VM, apply the <code>virt-xml</code> commands above, power on.</li><li><strong>Get an interface now, without 3D</strong>: reinstall the Plasma shell and use its session — Plasma works on software rendering, niri does not.</li></ol>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo dnf install plasma-login-manager plasma-desktop
+sudo systemctl disable greetd
+sudo systemctl mask --runtime greetd
+sudo systemctl unmask plasmalogin
+sudo systemctl enable plasmalogin
+sudo reboot</code></pre></div>
+<p>The installer <strong>does not remove</strong> the Plasma shell when the machine has no render node — it warns and keeps <code>plasmalogin</code> installed (just masked), precisely so that way back exists.</p>
+<h3 id="login-never-completes-and-the-screen-freezes">Login never completes and the screen freezes</h3>
+<p>If you type the password, the screen shows that deprecation warning and freezes, the session is dying: <code>greetd</code> authenticates, <code>niri</code> cannot start without a GPU and, since the Plasma shell is already gone, no interface is left. From the text console (<code>Ctrl+Alt+F2</code>):</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>ls /dev/dri/                    # no renderD128 = no usable GPU
+systemctl status greetd
+journalctl -u greetd -n 50 --no-pager</code></pre></div>
+<p>Two ways out:</p>
+<ol><li><strong>Fix 3D</strong> (the right one): power off the VM, apply the <code>virt-xml</code> commands above, power on.</li><li><strong>Get an interface now, without 3D</strong>: reinstall the Plasma shell and use its session — Plasma works on software rendering, niri does not.</li></ol>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo dnf install plasma-login-manager plasma-desktop
+sudo systemctl disable greetd
+sudo systemctl mask --runtime greetd
+sudo systemctl unmask plasmalogin
+sudo systemctl enable plasmalogin
+sudo reboot</code></pre></div>
+<p>The installer <strong>does not remove</strong> the Plasma shell when the machine has no render node — it warns and keeps <code>plasmalogin</code> installed (just masked), precisely so that way back exists.</p>
 <p>If the session opens but you see <strong>screen artifacts</strong> or the <strong>cursor upside down</strong> (QEMU/virgl driver bugs — qemu#2315), uncomment the three lines in the VM block inside <code>debug { }</code> in <code>~/.config/niri/config.kdl</code>:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">kdl</span></div><pre><code>disable-cursor-plane
 disable-direct-scanout
@@ -229,7 +257,7 @@ free -h</code></pre></div>
       </div>
       <nav class="doc-pager" aria-label="Paginação"><a href="arquitetura.html" class="prev"><span>Previous</span>Architecture</a><a href="migracao-msbos.html" class="next"><span>Next</span>Migration</a></nav>
     </article>
-    <aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="depth-2"><a href="#quick-diagnosis">Quick diagnosis</a></li><li class="depth-2"><a href="#the-installation-failed">The installation failed</a></li><li class="depth-3"><a href="#dnf-checksum-doesnt-match-or-404-from-repodata">dnf: “checksum doesn't match” or 404 from repodata</a></li><li class="depth-3"><a href="#out-of-disk-space">Out of disk space</a></li><li class="depth-3"><a href="#no-prompt--non-interactive-install">No prompt / non-interactive install</a></li><li class="depth-3"><a href="#anacondakickstart-the-script-does-not-work-in-post">Anaconda/Kickstart: the script does not work in %post</a></li><li class="depth-2"><a href="#black-screen-or-inverted-cursor-in-a-vm">Black screen or inverted cursor in a VM</a></li><li class="depth-2"><a href="#login-does-not-appear-or-returns-to-the-greeter">Login does not appear or returns to the greeter</a></li><li class="depth-2"><a href="#the-plasma-shell-is-still-installed">The Plasma shell is still installed</a></li><li class="depth-2"><a href="#wallpaper-does-not-appear-on-the-login-screen">Wallpaper does not appear on the login screen</a></li><li class="depth-2"><a href="#a-noctalia-setting-does-not-stick">A Noctalia setting “does not stick”</a></li><li class="depth-2"><a href="#apps-look-light-or-lack-breeze-dark">Apps look light or lack Breeze Dark</a></li><li class="depth-2"><a href="#electrontauri-app-cannot-read-the-keychain-secret-service">Electron/Tauri app cannot read the keychain (Secret Service)</a></li><li class="depth-2"><a href="#opensave-dialogs-do-not-appear-portal-filechooser">Open/save dialogs do not appear (portal FileChooser)</a></li><li class="depth-2"><a href="#terminal-without-transparency-or-blur">Terminal without transparency or blur</a></li><li class="depth-2"><a href="#flatpak-not-allowed-to-query-parental-controls-data">Flatpak: “Not allowed to query parental controls data”</a></li><li class="depth-2"><a href="#ram-above-expectations">RAM above expectations</a></li><li class="depth-2"><a href="#zram-is-not-active">zram is not active</a></li><li class="depth-2"><a href="#monitors-scaling-and-rotation">Monitors, scaling and rotation</a></li><li class="depth-2"><a href="#nvidia-and-hybrid-setups">NVIDIA and hybrid setups</a></li><li class="depth-2"><a href="#recovering-files-and-going-back">Recovering files and going back</a></li><li class="depth-2"><a href="#collecting-information-for-help">Collecting information for help</a></li></ul></aside>
+    <aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="depth-2"><a href="#quick-diagnosis">Quick diagnosis</a></li><li class="depth-2"><a href="#the-installation-failed">The installation failed</a></li><li class="depth-3"><a href="#dnf-checksum-doesnt-match-or-404-from-repodata">dnf: “checksum doesn't match” or 404 from repodata</a></li><li class="depth-3"><a href="#out-of-disk-space">Out of disk space</a></li><li class="depth-3"><a href="#no-prompt--non-interactive-install">No prompt / non-interactive install</a></li><li class="depth-3"><a href="#anacondakickstart-the-script-does-not-work-in-post">Anaconda/Kickstart: the script does not work in %post</a></li><li class="depth-2"><a href="#black-screen-or-inverted-cursor-in-a-vm">Black screen or inverted cursor in a VM</a></li><li class="depth-3"><a href="#login-never-completes-and-the-screen-freezes">Login never completes and the screen freezes</a></li><li class="depth-3"><a href="#login-never-completes-and-the-screen-freezes">Login never completes and the screen freezes</a></li><li class="depth-2"><a href="#login-does-not-appear-or-returns-to-the-greeter">Login does not appear or returns to the greeter</a></li><li class="depth-2"><a href="#the-plasma-shell-is-still-installed">The Plasma shell is still installed</a></li><li class="depth-2"><a href="#wallpaper-does-not-appear-on-the-login-screen">Wallpaper does not appear on the login screen</a></li><li class="depth-2"><a href="#a-noctalia-setting-does-not-stick">A Noctalia setting “does not stick”</a></li><li class="depth-2"><a href="#apps-look-light-or-lack-breeze-dark">Apps look light or lack Breeze Dark</a></li><li class="depth-2"><a href="#electrontauri-app-cannot-read-the-keychain-secret-service">Electron/Tauri app cannot read the keychain (Secret Service)</a></li><li class="depth-2"><a href="#opensave-dialogs-do-not-appear-portal-filechooser">Open/save dialogs do not appear (portal FileChooser)</a></li><li class="depth-2"><a href="#terminal-without-transparency-or-blur">Terminal without transparency or blur</a></li><li class="depth-2"><a href="#flatpak-not-allowed-to-query-parental-controls-data">Flatpak: “Not allowed to query parental controls data”</a></li><li class="depth-2"><a href="#ram-above-expectations">RAM above expectations</a></li><li class="depth-2"><a href="#zram-is-not-active">zram is not active</a></li><li class="depth-2"><a href="#monitors-scaling-and-rotation">Monitors, scaling and rotation</a></li><li class="depth-2"><a href="#nvidia-and-hybrid-setups">NVIDIA and hybrid setups</a></li><li class="depth-2"><a href="#recovering-files-and-going-back">Recovering files and going back</a></li><li class="depth-2"><a href="#collecting-information-for-help">Collecting information for help</a></li></ul></aside>
   </div>
 </div>
 </main>

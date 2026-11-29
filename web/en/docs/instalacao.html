@@ -59,7 +59,7 @@
 <ul><li>KDE: <a href="https://download.fedoraproject.org/pub/fedora/linux/releases/44/KDE/x86_64/iso/" rel="noopener">https://download.fedoraproject.org/pub/fedora/linux/releases/44/KDE/x86_64/iso/</a></li><li>Everything: <a href="https://download.fedoraproject.org/pub/fedora/linux/releases/44/Everything/x86_64/iso/" rel="noopener">https://download.fedoraproject.org/pub/fedora/linux/releases/44/Everything/x86_64/iso/</a></li></ul>
 <p>Check the checksum against the <code>-CHECKSUM</code> files and, if possible, the Fedora OpenPGP signature before installing.</p>
 <h2 id="testing-in-a-vm">Testing in a VM</h2>
-<p><strong>niri rejects software rendering</strong> (llvmpipe) by design. A VM needs <strong>virtio-gpu with 3D acceleration</strong> and <strong>GL on Spice</strong>; otherwise the session stays black. The <code>qxl</code> adapter, common in VMs, does not work with niri.</p>
+<p><strong>niri rejects software rendering</strong> (llvmpipe) by design. <strong>Enable 3D before installing</strong> — once the Plasma shell is gone, a VM without 3D is left with a text console only. A VM needs <strong>virtio-gpu with 3D acceleration</strong> and <strong>GL on Spice</strong>; otherwise the session stays black. The <code>qxl</code> adapter, common in VMs, does not work with niri.</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>virt-install --name msbos --memory 4096 --vcpus 3 --disk size=25 \
   --cdrom /path/to/Fedora-KDE-Desktop-Live-44.x86_64.iso \
   --os-variant fedora-unknown \

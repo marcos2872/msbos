@@ -252,6 +252,9 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `DefaultMemoryPressureLimit` e `DefaultMemoryPressureDurationSec`. Com qualquer outra grafia
   (ex.: `[oomd]`/`SwapFull`) o systemd descarta o arquivo inteiro no boot com
   "Unknown section ... Ignoring." — e o tuning não vale sem nenhum aviso visível.
+- VM sem GPU: o `20-stack.sh` **não agenda a remoção do shell do Plasma** quando não existe render
+  node (`/dev/dri/renderD*`, ver `tem_render_node` em `lib/common.sh`) — sem GPU o niri não inicia e
+  a máquina ficaria só com o console de texto. O `msbos-doctor` reporta o mesmo cenário.
 - VM de teste: o niri **rejeita renderização por software** (`llvmpipe`) por design — a VM
   precisa de virtio-gpu com `accel3d=yes` + `gl=on` no Spice, senão a sessão fica em tela preta
   (só aparece o aviso de depreciação do `systemd` no VT). Com o GL ligado ainda podem surgir

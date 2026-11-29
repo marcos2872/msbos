@@ -110,6 +110,126 @@ virt-xml --connect qemu:///system NOME_DA_VM --edit --graphics gl.enable=yes
 
 No virt-manager: **Vídeo → modelo Virtio + Aceleração 3D** e **Display Spice → GL habilitado**.
 
+### O login não completa e a tela trava
+
+Se você digita a senha, a tela mostra aquele aviso de deprecação e trava, é a sessão morrendo: o
+`greetd` autentica, o `niri` não consegue iniciar por falta de GPU e, como o shell do Plasma já
+saiu de cena, não sobra interface. Do console de texto (`Ctrl+Alt+F2`):
+
+```bash
+ls /dev/dri/                    # sem renderD128 = sem GPU utilizável
+systemctl status greetd
+journalctl -u greetd -n 50 --no-pager
+```
+
+Duas saídas:
+
+1. **Corrigir o 3D** (o certo): desligue a VM, aplique os comandos `virt-xml` acima, religue.
+2. **Ter uma interface agora, sem 3D**: reinstale o shell do Plasma e use a sessão dele — o Plasma
+   funciona com renderização por software, o niri não.
+
+```bash
+sudo dnf install plasma-login-manager plasma-desktop
+sudo systemctl disable greetd
+sudo systemctl mask --runtime greetd
+sudo systemctl unmask plasmalogin
+sudo systemctl enable plasmalogin
+sudo reboot
+```
+
+O instalador **não remove** o shell do Plasma quando a máquina não tem render node — nesse caso
+ele avisa e mantém o `plasmalogin` instalado (só mascarado), justamente para essa volta existir.
+
+### O login não completa e a tela trava
+
+Se você digita a senha, a tela mostra aquele aviso de deprecação e trava, é a sessão morrendo: o
+`greetd` autentica, o `niri` não consegue iniciar por falta de GPU e, como o shell do Plasma já
+saiu de cena, não sobra interface. Do console de texto (`Ctrl+Alt+F2`):
+
+```bash
+ls /dev/dri/                    # sem renderD128 = sem GPU utilizável
+systemctl status greetd
+journalctl -u greetd -n 50 --no-pager
+```
+
+Duas saídas:
+
+1. **Corrigir o 3D** (o certo): desligue a VM, aplique os comandos `virt-xml` acima, religue.
+2. **Ter uma interface agora, sem 3D**: reinstale o shell do Plasma e use a sessão dele — o Plasma
+   funciona com renderização por software, o niri não.
+
+```bash
+sudo dnf install plasma-login-manager plasma-desktop
+sudo systemctl disable greetd
+sudo systemctl mask --runtime greetd
+sudo systemctl unmask plasmalogin
+sudo systemctl enable plasmalogin
+sudo reboot
+```
+
+O instalador **não remove** o shell do Plasma quando a máquina não tem render node — nesse caso
+ele avisa e mantém o `plasmalogin` instalado (só mascarado), justamente para essa volta existir.
+
+### O login não completa e a tela trava
+
+Se você digita a senha, a tela mostra aquele aviso de deprecação e trava, é a sessão morrendo: o
+`greetd` autentica, o `niri` não consegue iniciar por falta de GPU e, como o shell do Plasma já
+saiu de cena, não sobra interface. Do console de texto (`Ctrl+Alt+F2`):
+
+```bash
+ls /dev/dri/                    # sem renderD128 = sem GPU utilizável
+systemctl status greetd
+journalctl -u greetd -n 50 --no-pager
+```
+
+Duas saídas:
+
+1. **Corrigir o 3D** (o certo): desligue a VM, aplique os comandos `virt-xml` acima, religue.
+2. **Ter uma interface agora, sem 3D**: reinstale o shell do Plasma e use a sessão dele — o Plasma
+   funciona com renderização por software, o niri não.
+
+```bash
+sudo dnf install plasma-login-manager plasma-desktop
+sudo systemctl disable greetd
+sudo systemctl mask --runtime greetd
+sudo systemctl unmask plasmalogin
+sudo systemctl enable plasmalogin
+sudo reboot
+```
+
+O instalador **não remove** o shell do Plasma quando a máquina não tem render node — nesse caso
+ele avisa e mantém o `plasmalogin` instalado (só mascarado), justamente para essa volta existir.
+
+### O login não completa e a tela trava
+
+Se você digita a senha, a tela mostra aquele aviso de deprecação e trava, é a sessão morrendo: o
+`greetd` autentica, o `niri` não consegue iniciar por falta de GPU e, como o shell do Plasma já
+saiu de cena, não sobra interface. Do console de texto (`Ctrl+Alt+F2`):
+
+```bash
+ls /dev/dri/                    # sem renderD128 = sem GPU utilizável
+systemctl status greetd
+journalctl -u greetd -n 50 --no-pager
+```
+
+Duas saídas:
+
+1. **Corrigir o 3D** (o certo): desligue a VM, aplique os comandos `virt-xml` acima, religue.
+2. **Ter uma interface agora, sem 3D**: reinstale o shell do Plasma e use a sessão dele — o Plasma
+   funciona com renderização por software, o niri não.
+
+```bash
+sudo dnf install plasma-login-manager plasma-desktop
+sudo systemctl disable greetd
+sudo systemctl mask --runtime greetd
+sudo systemctl unmask plasmalogin
+sudo systemctl enable plasmalogin
+sudo reboot
+```
+
+O instalador **não remove** o shell do Plasma quando a máquina não tem render node — nesse caso
+ele avisa e mantém o `plasmalogin` instalado (só mascarado), justamente para essa volta existir.
+
 Se a sessão abrir, mas aparecerem **artefatos de tela** ou o **cursor de cabeça para baixo**
 (bugs de driver do QEMU/virgl — qemu#2315), descomente as três linhas do bloco de VM dentro do
 `debug { }` em `~/.config/niri/config.kdl`:

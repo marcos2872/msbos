@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Uso diário · msbos</title>
 <meta name="description" content="Atalhos do niri, Noctalia, tema, wallpapers e greeter.">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Uso diário · msbos">
 <meta property="og:description" content="Atalhos do niri, Noctalia, tema, wallpapers e greeter.">
@@ -16,26 +16,25 @@
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
-<header class="site-header" data-header>
-  <div class="container container--wide">
+<header class="site-header">
+  <div class="container">
     <div class="header-inner">
       <a class="brand" href="../index.html">
-        <img src="../assets/img/msbos-logo.png" alt="" width="30" height="30">
+        <img src="../assets/img/msbos-logo.png" alt="" width="24" height="24">
         <span class="brand-word">msbos<small>niri + Noctalia</small></span>
       </a>
-      <nav class="nav" id="menu" aria-label="Navegação principal">
+      <nav class="nav" aria-label="Navegação principal">
         <a href="../index.html">Início</a><a href="instalacao.html">Instalação</a><a href="uso.html" aria-current="page">Uso</a><a href="arquitetura.html">Arquitetura</a><a href="solucao-de-problemas.html">Problemas</a><a href="tecnico.html">Técnico</a>
       </nav>
       <div class="header-tools">
         <span class="lang-switch" role="group" aria-label="Idioma"><span aria-current="true">PT</span><a href="../en/docs/uso.html" hreflang="en" lang="en">EN</a></span>
         <a class="icon-link" href="https://github.com/marcos2872/msbos" rel="noopener" aria-label="Repositório no GitHub" title="Repositório no GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
-        <button class="menu-btn" type="button" data-menu aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </div>
   </div>
 </header>
 <main id="conteudo">
-<div class="container container--wide">
+<div class="container">
   <div class="doc-shell">
     <nav class="doc-side" aria-label="Documentação">
       <h2>Todos os documentos</h2>
@@ -43,7 +42,7 @@
     </nav>
     <article class="doc-main">
       <header class="doc-head">
-        <span class="eyebrow eyebrow--accent">msbos · Uso diário</span>
+        <span class="eyebrow">msbos · Uso diário</span>
         <h1>Uso diário</h1>
         <p>Atalhos do niri, Noctalia, tema, wallpapers e greeter.</p>
         <div class="doc-meta"><span>10 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/uso.md" rel="noopener">Ver no GitHub</a></div>
@@ -66,7 +65,7 @@
 <p>O viewport ancora no cursor e <strong>não</strong> segue o mouse sozinho. Segure <code>Super</code> e mova o mouse para fazer o pan; ao soltar, o zoom fica parado no último ponto. O <code>Super+Alt+scroll</code> também segura o <code>Super</code>, então o zoom acompanha o cursor durante o gesto e para quando você solta.</p>
 <p>O msbos configura <code>zoom-filter-threshold 4.0</code>: até 4× a ampliação é interpolada (suave, sem blocos) e só de 4× até o <code>max-zoom</code> de 6× o niri usa o pixel "crisp". O padrão do niri é 2.0, o que deixava a tela quadriculada já em 2×. Para mudar, edite <code>~/.config/niri/zoom.kdl</code>.</p>
 <p>Para remover o fork e voltar ao niri do pacote:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copiar</button></div><pre><code>sudo msbos-niri-zoom-remove</code></pre></div>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo msbos-niri-zoom-remove</code></pre></div>
 <h2 id="noctalia-v5">Noctalia v5</h2>
 <p>O Noctalia é o shell do desktop: barra, launcher, notificações, OSD, control center, lock screen e wallpaper. O visual padrão é o <strong>Liquid Glass</strong> com a paleta <code>macOS</code>: barra no topo translúcida, dock de meia altura com auto-hide, painéis em vidro e animações mais rápidas.</p>
 <h3 id="as-duas-camadas-de-configuração">As duas camadas de configuração</h3>
@@ -88,13 +87,13 @@
 <p>O instalador só <strong>preenche chaves ainda vazias</strong>. Se você trocar o tema pelo <strong>System Settings</strong>, essa escolha é sua para sempre: o msbos não regride. Os arquivos de tema que o projeto controla (GTK, dconf, <code>profile.d</code>) são atualizados com backup.</p>
 <h2 id="nome-do-sistema-msbos-em-todo-lugar">Nome do sistema (<code>msbos</code> em todo lugar)</h2>
 <p>O sistema se apresenta como <strong>msbos</strong> em qualquer lugar que leia a identidade da distro — o <code>hostnamectl</code>, o "Sobre o sistema" do KDE, o <code>fastfetch</code> e os relatórios de bug. Para isso, a etapa <code>50-configs.sh</code> gera um <code>/etc/os-release</code> a partir da base do Fedora trocando só <code>NAME</code> e <code>PRETTY_NAME</code>:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span><button type="button" class="codeblock__copy" data-copy>copiar</button></div><pre><code>NAME="msbos"
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span></div><pre><code>NAME="msbos"
 PRETTY_NAME="msbos (base Fedora Linux 45)"</code></pre></div>
 <p><code>ID</code>, <code>ID_LIKE</code>, <code>VERSION_ID</code>, <code>CPE_NAME</code> e as chaves <code>REDHAT_*</code> <strong>não</strong> mudam: o dnf, os repositórios e o próprio instalador continuam identificando a base como Fedora (é o que mantém as atualizações e os relatórios funcionando). Um <code>fastfetch</code> fica assim:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span><button type="button" class="codeblock__copy" data-copy>copiar</button></div><pre><code>marcos@msbos
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span></div><pre><code>marcos@msbos
 OS: msbos (base Fedora Linux 45) x86_64</code></pre></div>
 <p>O <code>msbos-doctor</code> avisa em dois casos: quando um upgrade do Fedora deixa a versão citada defasada, e quando um upgrade do pacote <code>fedora-release</code> restaura o symlink do sistema. Rodar a etapa de novo resolve os dois. Para voltar ao nome original:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copiar</button></div><pre><code>sudo rm /etc/os-release &amp;&amp; sudo ln -s ../usr/lib/os-release /etc/os-release</code></pre></div>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo rm /etc/os-release &amp;&amp; sudo ln -s ../usr/lib/os-release /etc/os-release</code></pre></div>
 <p>O conteúdo original fica em <code>/etc/os-release.msbos-bak</code>.</p>
 <h2 id="apps-padrão">Apps padrão</h2>
 <p>O instalador define, para o usuário-alvo:</p>
@@ -103,7 +102,7 @@ OS: msbos (base Fedora Linux 45) x86_64</code></pre></div>
 <h2 id="apps-opcionais-a-tela-de-seleção">Apps opcionais: a tela de seleção</h2>
 <p>O msbos instala por padrão <strong>só o sistema</strong>: sessão (niri + Noctalia), áudio, rede, portais, tema Breeze Dark, terminal, shell e os apps KDE que resolvem os arquivos do dia a dia — <strong>Dolphin</strong>, <strong>Konsole</strong>, <strong>KWrite</strong>, <strong>Okular</strong>, <strong>Gwenview</strong>, <strong>Ark</strong> e as <strong>Configurações do sistema</strong>. Sem eles o duplo-clique abriria "Abrir com" vazio.</p>
 <p>Todo o resto é escolhido na hora de instalar. Com terminal, o <code>install.sh</code> abre uma tela:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span><button type="button" class="codeblock__copy" data-copy>copiar</button></div><pre><code>── Apps opcionais ──
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span></div><pre><code>── Apps opcionais ──
   Apps do dia a dia (KDE)
     1) [ ] Captura de tela com anotação (Spectacle)
     ...
@@ -113,43 +112,43 @@ OS: msbos (base Fedora Linux 45) x86_64</code></pre></div>
 <ul><li><strong>números</strong> alternam o item (<code>15 17</code> liga/desliga dois);</li><li><strong>a</strong> marca tudo, <strong>n</strong> desmarca tudo;</li><li><strong>Enter</strong> confirma o que está marcado.</li></ul>
 <p>O que já vem marcado é o perfil de desenvolvedor: kit CLI, compiladores, Rust, Node, Python (com <code>uv</code>), GitHub CLI, cliente PostgreSQL (<code>psql</code>, <code>pg_dump</code>, <code>pg_restore</code>), Azure CLI, AWS CLI v2, contêineres (podman + lazydocker) e virtualização (QEMU/KVM + libvirt + virt-manager). <strong>Editores</strong> (Zed, VS Code) e <strong>DataGrip</strong> vêm desmarcados: são escolha sua.</p>
 <p>Sem terminal (CI, kickstart, <code>--yes</code>) a tela não aparece e valem esses mesmos padrões. Para escolher sem interação:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copiar</button></div><pre><code>sudo ./install.sh --with zed,vscode,datagrip,brave   # ids separados por vírgula
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo ./install.sh --with zed,vscode,datagrip,brave   # ids separados por vírgula
 sudo ./install.sh --with all                          # tudo
 sudo ./install.sh --with none                         # só o sistema</code></pre></div>
 <p>Os ids são: <code>spectacle</code>, <code>kcalc</code>, <code>filelight</code>, <code>kinfocenter</code>, <code>sysmonitor</code>, <code>partitionmanager</code>, <code>elisa</code>, <code>dragon</code>, <code>kwalletgui</code>, <code>brave</code>, <code>office</code>, <code>localsend</code>, <code>sshorch</code>, <code>discover</code>, <code>kitcli</code>, <code>gcc</code>, <code>rust</code>, <code>node</code>, <code>python</code>, <code>gh</code>, <code>postgres</code>, <code>azcli</code>, <code>awscli</code>, <code>containers</code>, <code>virt</code>, <code>zed</code>, <code>vscode</code>, <code>datagrip</code>. Um id errado é recusado antes de qualquer instalação.</p>
 <p>Para acrescentar um app depois, rode a etapa de dev com o que você quer (ela é idempotente):</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copiar</button></div><pre><code>sudo env MSBOS_WITH=zed,datagrip bash scripts/25-devtools.sh</code></pre></div>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo env MSBOS_WITH=zed,datagrip bash scripts/25-devtools.sh</code></pre></div>
 <p>A seleção só <strong>instala</strong> — nunca remove o que você já tem. A única exceção é o Discover/PackageKit: fora da seleção, ele é removido e as atualizações ficam com o DNF (use <code>--skip-remove</code> para manter).</p>
 <h2 id="configurações-pessoais">Configurações pessoais</h2>
 <p>Estes arquivos são instalados <strong>somente se ainda não existirem</strong> (<code>install_file_once</code>):</p>
 <ul><li><code>~/.config/niri/config.kdl</code></li><li><code>~/.config/noctalia/config.toml</code></li><li><code>~/.config/alacritty/alacritty.toml</code></li><li><code>~/.config/fastfetch/config.jsonc</code></li><li><code>~/.zshrc</code></li><li><code>~/.config/zed/settings.json</code> e demais arquivos de <code>assets/zed/</code></li><li><code>~/.face</code> (avatar padrão)</li><li><code>~/.config/autostart/sealertauto.desktop</code> e <code>org.kde.xwaylandvideobridge.desktop</code></li></ul>
 <p>Uma reexecução do instalador não sobrescreve esses arquivos. Para voltar ao padrão do msbos, apague o arquivo e rode a etapa responsável:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copiar</button></div><pre><code>rm ~/.config/niri/config.kdl
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>rm ~/.config/niri/config.kdl
 sudo bash scripts/50-configs.sh</code></pre></div>
 <p>Já os arquivos que o msbos controla — <code>/etc/xdg/niri/config.kdl</code>, os assets de tema, wallpapers, helpers, <code>90-greeter-sync.toml</code>, <code>91-widget-control-center.toml</code> e a paleta — são atualizados com backup <code>.msbos-bak</code>. O <code>settings.toml</code> e os plugins só são instalados se ausentes.</p>
 <h2 id="tela-de-login-greetd--noctalia-greeter">Tela de login (greetd + Noctalia Greeter)</h2>
 <p>O <code>greetd</code> substitui o Plasma Login Manager. O <strong>Noctalia Greeter</strong> vem do repositório comunitário <strong>Terra</strong>; com <code>--no-greeter</code>, o greetd usa o greeter padrão em texto e o Noctalia continua sendo o shell da sessão.</p>
 <p>O <code>90-greeter-sync.toml</code> liga o <strong>Auto-Sync</strong>: mudanças de wallpaper, paleta, tema e fonte são copiadas para a tela de login. O instalador habilita o sync sem prompt com uma regra Polkit restrita à ação do greeter. Numa <strong>reinstalação</strong> (com o Noctalia já rodando), ele dispara um <strong>Sync Now</strong> no fim; numa <strong>instalação limpa</strong>, o autostart <code>msbos-greeter-sync</code> faz o primeiro sync no login e grava o marcador <code>~/.local/state/msbos/greeter-sync.done</code>.</p>
 <p>Para repetir manualmente:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copiar</button></div><pre><code>noctalia msg greeter-sync</code></pre></div>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>noctalia msg greeter-sync</code></pre></div>
 <p>Se o wallpaper não aparecer no login, confira <code>/var/lib/noctalia-greeter/sync.toml</code> e o shell da sessão em <code>/etc/shells</code> (o <code>pkexec</code> exige o shell listado). Mais detalhes em <a href="solucao-de-problemas.html#wallpaper-nao-aparece-na-tela-de-login">Solução de problemas</a>.</p>
 <h2 id="remoção-do-shell-do-plasma">Remoção do shell do Plasma</h2>
 <p>No Fedora KDE, o instalador <strong>agenda</strong> a remoção do shell do Plasma para o próximo boot, antes do login, via <code>msbos-remove-plasma.service</code>. A remoção não acontece na sessão viva porque os scriptlets do plasmalogin/plasma-* mexem nos serviços systemd e derrubariam a sessão no meio da transação do dnf.</p>
 <p>O shell removido inclui <code>plasma-desktop</code>, <code>plasma-workspace</code>, <code>plasma-login-manager</code> e <code>plasma-setup</code>; <code>plasma-welcome</code>, se já instalado, permanece disponível para abertura manual. A configuração <code>/etc/xdg/plasma-welcomerc</code> desativa somente a página de novidades pós-update, sem desativar o app.</p>
 <p>A loja Discover, o notifier e os pacotes <code>plasma-discover*</code> só existem se o item <strong>Discover + PackageKit</strong> for marcado na tela de seleção: aí os pacotes já instalados são mantidos e marcados como user-installed, e notificações/atualizações via Discover continuam disponíveis. Fora da seleção, o msbos <strong>remove</strong> Discover e PackageKit e as atualizações ficam com o DNF. Os demais apps KDE selecionados (Dolphin, Konsole, Kate/KWrite, Okular, Gwenview, Spectacle, Dragon, Elisa…) e os pacotes que mantêm o visual e os portais do KDE funcionando (<code>plasma-integration</code>, <code>plasma-breeze</code>, <code>plasma-systemsettings</code>, <code>polkit-kde</code>, <code>xdg-desktop-portal-kde</code>, <code>pam-kwallet</code>, <code>kde-gtk-config</code>, <code>konsole</code>) são mantidos. A remoção usa <code>--no-autoremove</code> para manter as dependências do shell; em especial <code>plasma-workspace-libs</code>, que traz o módulo <strong>Usuários</strong> do System Settings (<code>kcm_users</code>). O msbos instala o atalho <strong>Usuários</strong> no launcher (<code>~/.local/share/applications/msbos-usuarios.desktop</code>) para abrir o módulo direto.</p>
 <p>Para acompanhar:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copiar</button></div><pre><code>systemctl status msbos-remove-plasma
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>systemctl status msbos-remove-plasma
 journalctl -u msbos-remove-plasma -n 50</code></pre></div>
 <p>Se a remoção falhar (por exemplo, sem rede no boot), o serviço continua habilitado e tenta de novo no próximo boot. Com <code>--skip-remove</code>, o shell do Plasma permanece instalado, mas o login já vai para o greetd/niri.</p>
 <h2 id="atualizações">Atualizações</h2>
 <p>O msbos não instala atualização automática; o <code>dnf-automatic</code> é desativado de propósito. A loja, o notifier e as notificações do Discover continuam disponíveis; atualize manualmente pelo Discover ou pelo DNF quando quiser:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copiar</button></div><pre><code>sudo dnf upgrade --refresh
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo dnf upgrade --refresh
 sudo reboot   # necessário para kernel, driver e initramfs</code></pre></div>
 <p>Atualizações de firmware também são manuais: se a loja Discover e o suporte do dispositivo estiverem disponíveis, use a área de firmware; alternativamente, pela linha de comando, <code>fwupdmgr</code>:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copiar</button></div><pre><code>sudo fwupdmgr refresh
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo fwupdmgr refresh
 sudo fwupdmgr update</code></pre></div>
 <p>Reexecutar o instalador também é seguro e idempotente:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copiar</button></div><pre><code>sudo ./install.sh</code></pre></div>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo ./install.sh</code></pre></div>
 <p>Ele reaplica o que falta, preserva suas configs pessoais e atualiza os arquivos que o projeto controla (com backup). Zed se auto-atualiza pelo instalador oficial e o agente de IA (Pi ou OpenCode, escolhido com <code>--agents</code>) também; o <code>lazydocker</code> pode ser reinstalado pela etapa <code>20-stack.sh</code>.</p>
 <h2 id="próximos-passos">Próximos passos</h2>
 <ul><li><a href="solucao-de-problemas.html">Solução de problemas</a> — se algo não funcionar.</li><li><a href="arquitetura.html">Arquitetura e etapas</a> — para entender o que cada script faz.</li><li><a href="creditos.html">Créditos</a> — os projetos por trás do msbos.</li></ul>
@@ -161,7 +160,7 @@ sudo fwupdmgr update</code></pre></div>
 </div>
 </main>
 <footer class="site-footer">
-  <div class="container container--wide">
+  <div class="container">
     <div class="footer-grid">
       <div class="footer-brand">
         <a class="brand" href="../index.html">
@@ -180,6 +179,5 @@ sudo fwupdmgr update</code></pre></div>
     </div>
   </div>
 </footer>
-<script src="../assets/js/site.js" defer></script>
 </body>
 </html>

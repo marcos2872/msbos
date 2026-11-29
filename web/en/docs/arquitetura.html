@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Architecture and steps · msbos</title>
 <meta name="description" content="Script flow, the steps, lib/common.sh and assets.">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Architecture and steps · msbos">
 <meta property="og:description" content="Script flow, the steps, lib/common.sh and assets.">
@@ -16,26 +16,25 @@
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Skip to content</a>
-<header class="site-header" data-header>
-  <div class="container container--wide">
+<header class="site-header">
+  <div class="container">
     <div class="header-inner">
       <a class="brand" href="../../index.html">
-        <img src="../../assets/img/msbos-logo.png" alt="" width="30" height="30">
+        <img src="../../assets/img/msbos-logo.png" alt="" width="24" height="24">
         <span class="brand-word">msbos<small>niri + Noctalia</small></span>
       </a>
-      <nav class="nav" id="menu" aria-label="Main navigation">
+      <nav class="nav" aria-label="Main navigation">
         <a href="../index.html">Home</a><a href="instalacao.html">Install</a><a href="uso.html">Usage</a><a href="arquitetura.html" aria-current="page">Architecture</a><a href="solucao-de-problemas.html">Troubleshoot</a><a href="../../docs/tecnico.html">Technical</a>
       </nav>
       <div class="header-tools">
         <span class="lang-switch" role="group" aria-label="Language"><a href="../../docs/arquitetura.html" hreflang="pt-BR" lang="pt-BR">PT</a><span aria-current="true">EN</span></span>
         <a class="icon-link" href="https://github.com/marcos2872/msbos" rel="noopener" aria-label="GitHub repository" title="GitHub repository"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
-        <button class="menu-btn" type="button" data-menu aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </div>
   </div>
 </header>
 <main id="conteudo">
-<div class="container container--wide">
+<div class="container">
   <div class="doc-shell">
     <nav class="doc-side" aria-label="Documentation">
       <h2>All documents</h2>
@@ -43,7 +42,7 @@
     </nav>
     <article class="doc-main">
       <header class="doc-head">
-        <span class="eyebrow eyebrow--accent">msbos · Architecture</span>
+        <span class="eyebrow">msbos · Architecture</span>
         <h1>Architecture and steps</h1>
         <p>Script flow, the steps, lib/common.sh and assets.</p>
         <div class="doc-meta"><span>13 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/arquitetura.en.md" rel="noopener">View on GitHub</a></div>
@@ -56,7 +55,7 @@
 <p><code>install.sh</code> runs the steps in lexicographic order. To add a step, just create <code>scripts/60-foo.sh</code>; it enters the flow automatically.</p>
 <figure class="mermaid"><svg viewBox="0 0 786 216" role="img" aria-label="Diagrama de fluxo" preserveAspectRatio="xMidYMid meet"><path d="M 183.0 53.0 L 198.0 53.0 L 198.0 53.0 L 205.0 53.0" fill="none" stroke="rgba(163,161,248,.55)" stroke-width="1.4"/><path d="M 205.0 48.5 L 205.0 57.5 L 213.0 53.0 Z" fill="rgba(163,161,248,.85)"/><path d="M 378.0 53.0 L 393.0 53.0 L 393.0 53.0 L 400.0 53.0" fill="none" stroke="rgba(163,161,248,.55)" stroke-width="1.4"/><path d="M 400.0 48.5 L 400.0 57.5 L 408.0 53.0 Z" fill="rgba(163,161,248,.85)"/><path d="M 573.0 53.0 L 588.0 53.0 L 588.0 53.0 L 595.0 53.0" fill="none" stroke="rgba(163,161,248,.55)" stroke-width="1.4"/><path d="M 595.0 48.5 L 595.0 57.5 L 603.0 53.0 Z" fill="rgba(163,161,248,.85)"/><path d="M 685.5 88.0 L 685.5 108.0 L 100.5 108.0 L 100.5 120.0" fill="none" stroke="rgba(163,161,248,.55)" stroke-width="1.4"/><path d="M 96.0 120.0 L 105.0 120.0 L 100.5 128.0 Z" fill="rgba(163,161,248,.85)"/><path d="M 183.0 163.0 L 198.0 163.0 L 198.0 163.0 L 205.0 163.0" fill="none" stroke="rgba(163,161,248,.55)" stroke-width="1.4"/><path d="M 205.0 158.5 L 205.0 167.5 L 213.0 163.0 Z" fill="rgba(163,161,248,.85)"/><path d="M 378.0 163.0 L 393.0 163.0 L 393.0 163.0 L 400.0 163.0" fill="none" stroke="rgba(163,161,248,.55)" stroke-width="1.4"/><path d="M 400.0 158.5 L 400.0 167.5 L 408.0 163.0 Z" fill="rgba(163,161,248,.85)"/><rect x="18.0" y="18.0" width="165" height="70" rx="10" fill="rgba(124,122,242,.13)" stroke="rgba(124,122,242,.55)" stroke-width="1.2"/><text x="100.5" y="54.0" text-anchor="middle" class="mm-node-label">10-gpu</text><rect x="213.0" y="18.0" width="165" height="70" rx="10" fill="rgba(124,122,242,.13)" stroke="rgba(124,122,242,.55)" stroke-width="1.2"/><text x="295.5" y="54.0" text-anchor="middle" class="mm-node-label">20-stack</text><rect x="408.0" y="18.0" width="165" height="70" rx="10" fill="rgba(124,122,242,.13)" stroke="rgba(124,122,242,.55)" stroke-width="1.2"/><text x="490.5" y="54.0" text-anchor="middle" class="mm-node-label">25-devtools</text><rect x="603.0" y="18.0" width="165" height="70" rx="10" fill="rgba(124,122,242,.13)" stroke="rgba(124,122,242,.55)" stroke-width="1.2"/><text x="685.5" y="54.0" text-anchor="middle" class="mm-node-label">30-services</text><rect x="18.0" y="128.0" width="165" height="70" rx="10" fill="rgba(124,122,242,.13)" stroke="rgba(124,122,242,.55)" stroke-width="1.2"/><text x="100.5" y="164.0" text-anchor="middle" class="mm-node-label">40-tuning</text><rect x="213.0" y="128.0" width="165" height="70" rx="10" fill="rgba(124,122,242,.13)" stroke="rgba(124,122,242,.55)" stroke-width="1.2"/><text x="295.5" y="164.0" text-anchor="middle" class="mm-node-label">50-configs</text><rect x="408.0" y="128.0" width="165" height="70" rx="10" fill="rgba(124,122,242,.13)" stroke="rgba(124,122,242,.55)" stroke-width="1.2"/><text x="490.5" y="164.0" text-anchor="middle" class="mm-node-label">60-agent-skill</text></svg></figure>
 <h2 id="repository-structure">Repository structure</h2>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>install.sh              # orchestrator: flags, sudo, step order, state
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span></div><pre><code>install.sh              # orchestrator: flags, sudo, step order, state
 bootstrap.sh            # downloads the repository (.tar.gz) and calls install.sh
 lib/common.sh           # logs, dry-run, backups, target user, file helpers
 scripts/10-gpu.sh       # GPU detection + drivers
@@ -110,7 +109,7 @@ pessoal-pc.sh           # personal script (monitor layout + Chrome), outside ins
 <div class="table-wrap"><table><thead><tr><th>Decision</th><th>Reason</th></tr></thead><tbody><tr><td><strong>Route C</strong> (script over an existing Fedora)</td><td>No ISO, no build infrastructure; uses the already-installed base and hardware</td></tr><tr><td><strong>Keep KDE apps</strong></td><td>The user gets a lean desktop without losing Dolphin, Konsole, Kate, Okular, etc.</td></tr><tr><td><strong>Breeze Dark</strong></td><td>It is KDE's default dark theme; apps stay consistent with the ecosystem</td></tr><tr><td><strong>Noctalia in two layers</strong></td><td>Style in <code>config.toml</code>, GUI state in <code>settings.toml</code>; GUI customization survives</td></tr><tr><td><strong>Personal configs only once</strong></td><td>Re-running the installer does not eat shortcuts, themes and user tweaks</td></tr><tr><td><strong>Nothing is stopped in the live session</strong></td><td>Avoids killing the installer and the session in the middle of a dnf transaction</td></tr><tr><td><strong>No automatic updates</strong></td><td>The user controls when to update (<code>dnf-automatic</code> is disabled)</td></tr></tbody></table></div>
 <h2 id="verification-and-ci">Verification and CI</h2>
 <p>There is no <code>package.json</code>, <code>Makefile</code> or automated test suite in the repo. Local verification is:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code># "bash -n f1 f2 f3" only validates the FIRST file (the others become $1, $2...).
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code># "bash -n f1 f2 f3" only validates the FIRST file (the others become $1, $2...).
 # Hence the loop and the shebang filter (assets/bin/msbos-seapplet is Python).
 scripts=()
 for f in install.sh bootstrap.sh pessoal-pc.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
@@ -127,12 +126,12 @@ shellcheck -S warning "${scripts[@]}"
 <ol><li><strong>syntax</strong> — <code>bash -n</code> on every file with a shell shebang (one file at a time).</li><li><strong>lint</strong> — <code>shellcheck -S warning</code>.</li><li><strong>dry-run</strong> — creates a <code>ci</code> user (UID 1000) and runs <code>./install.sh --dry-run --user ci</code>, also with <code>--with-niri-zoom</code> (step <code>55</code> validates the assets without network or builds).</li><li><strong>rebranding</strong> — <code>tests/rename-guard.sh</code>: blocks the old names outside the migration/detection scripts and the historical documentation.</li><li><strong>agent-skill</strong> — phase 1 of <code>tests/agent-skill/run.sh</code>: validates the privileged helper assets and the <code>msbos-priv</code> argument matrix, without root.</li><li><strong>site</strong> — runs <code>python3 web/build.py</code> (checks links and anchors in the generated pages) and fails if the committed <code>.html</code> in <code>web/</code> is out of date with the <code>.md</code>.</li></ol>
 <h2 id="development-adding-a-step">Development: adding a step</h2>
 <ol><li><p>Create <code>scripts/60-foo.sh</code> with <code>#!/usr/bin/env bash</code>, <code>set -euo pipefail</code> and the <code>lib/common.sh</code> source:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>#!/usr/bin/env bash
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>#!/usr/bin/env bash
 # 60-foo.sh — what the step does.
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." &amp;&amp; pwd)/lib/common.sh"
 require_fedora</code></pre></div></li><li>Use <code>run_cmd</code>/<code>run_sh</code> for anything that changes the system and <code>install_file</code>/ <code>install_file_once</code>/<code>render_file</code> for files. Never <code>cp</code> directly.</li><li>Respect <code>DRY_RUN</code>, <code>YES</code>, <code>SKIP_REMOVE</code>, <code>TARGET_USER</code> and <code>GPU_PROFILE</code> when relevant.</li><li>End with <code>ok "..."</code>; essential failures use <code>err ...; exit 1</code>; optional packages use <code>|| warn ...</code>.</li><li><p>Test:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>DRY_RUN=1 bash scripts/60-foo.sh
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>DRY_RUN=1 bash scripts/60-foo.sh
 bash -n scripts/60-foo.sh
 shellcheck -S warning scripts/60-foo.sh
 ./install.sh --dry-run</code></pre></div></li></ol>
@@ -145,7 +144,7 @@ shellcheck -S warning scripts/60-foo.sh
 </div>
 </main>
 <footer class="site-footer">
-  <div class="container container--wide">
+  <div class="container">
     <div class="footer-grid">
       <div class="footer-brand">
         <a class="brand" href="../../index.html">
@@ -164,6 +163,5 @@ shellcheck -S warning scripts/60-foo.sh
     </div>
   </div>
 </footer>
-<script src="../../assets/js/site.js" defer></script>
 </body>
 </html>

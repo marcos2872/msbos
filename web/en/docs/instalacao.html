@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Installation · msbos</title>
 <meta name="description" content="Base, ISOs, VM with 3D, bootstrap, options and kickstart.">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Installation · msbos">
 <meta property="og:description" content="Base, ISOs, VM with 3D, bootstrap, options and kickstart.">
@@ -16,26 +16,25 @@
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Skip to content</a>
-<header class="site-header" data-header>
-  <div class="container container--wide">
+<header class="site-header">
+  <div class="container">
     <div class="header-inner">
       <a class="brand" href="../../index.html">
-        <img src="../../assets/img/msbos-logo.png" alt="" width="30" height="30">
+        <img src="../../assets/img/msbos-logo.png" alt="" width="24" height="24">
         <span class="brand-word">msbos<small>niri + Noctalia</small></span>
       </a>
-      <nav class="nav" id="menu" aria-label="Main navigation">
+      <nav class="nav" aria-label="Main navigation">
         <a href="../index.html">Home</a><a href="instalacao.html" aria-current="page">Install</a><a href="uso.html">Usage</a><a href="arquitetura.html">Architecture</a><a href="solucao-de-problemas.html">Troubleshoot</a><a href="../../docs/tecnico.html">Technical</a>
       </nav>
       <div class="header-tools">
         <span class="lang-switch" role="group" aria-label="Language"><a href="../../docs/instalacao.html" hreflang="pt-BR" lang="pt-BR">PT</a><span aria-current="true">EN</span></span>
         <a class="icon-link" href="https://github.com/marcos2872/msbos" rel="noopener" aria-label="GitHub repository" title="GitHub repository"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
-        <button class="menu-btn" type="button" data-menu aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </div>
   </div>
 </header>
 <main id="conteudo">
-<div class="container container--wide">
+<div class="container">
   <div class="doc-shell">
     <nav class="doc-side" aria-label="Documentation">
       <h2>All documents</h2>
@@ -43,7 +42,7 @@
     </nav>
     <article class="doc-main">
       <header class="doc-head">
-        <span class="eyebrow eyebrow--accent">msbos · Installation</span>
+        <span class="eyebrow">msbos · Installation</span>
         <h1>Installation</h1>
         <p>Base, ISOs, VM with 3D, bootstrap, options and kickstart.</p>
         <div class="doc-meta"><span>7 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/instalacao.en.md" rel="noopener">View on GitHub</a></div>
@@ -61,7 +60,7 @@
 <p>Check the checksum against the <code>-CHECKSUM</code> files and, if possible, the Fedora OpenPGP signature before installing.</p>
 <h2 id="testing-in-a-vm">Testing in a VM</h2>
 <p><strong>niri rejects software rendering</strong> (llvmpipe) by design. A VM needs <strong>virtio-gpu with 3D acceleration</strong> and <strong>GL on Spice</strong>; otherwise the session stays black. The <code>qxl</code> adapter, common in VMs, does not work with niri.</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>virt-install --name msbos --memory 4096 --vcpus 3 --disk size=25 \
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>virt-install --name msbos --memory 4096 --vcpus 3 --disk size=25 \
   --cdrom /path/to/Fedora-KDE-Desktop-Live-44.x86_64.iso \
   --os-variant fedora-unknown \
   --graphics spice,gl=on --video virtio,accel3d=yes</code></pre></div>
@@ -69,20 +68,20 @@
 <h2 id="install-without-cloning-the-repository">Install without cloning the repository</h2>
 <p><code>bootstrap.sh</code> downloads the repository as a <code>.tar.gz</code>, extracts it to a temporary directory and calls <code>install.sh</code>. No <code>git</code> required.</p>
 <p>Save the bootstrap to a file before running it: that way the interactive <code>install.sh</code> prompts keep reading from the terminal.</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>curl -fsSL https://raw.githubusercontent.com/marcos2872/msbos/main/bootstrap.sh -o /tmp/msbos.sh
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>curl -fsSL https://raw.githubusercontent.com/marcos2872/msbos/main/bootstrap.sh -o /tmp/msbos.sh
 
 sudo bash /tmp/msbos.sh --dry-run   # simulate everything (recommended first)
 sudo bash /tmp/msbos.sh             # install for real</code></pre></div>
 <p>Pin a branch, tag or commit:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>sudo env MSBOS_REF=YOUR_TAG_OR_COMMIT bash /tmp/msbos.sh --yes</code></pre></div>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo env MSBOS_REF=YOUR_TAG_OR_COMMIT bash /tmp/msbos.sh --yes</code></pre></div>
 <p>Non-interactive install (throwaway VM/CI):</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>curl -fsSL https://raw.githubusercontent.com/marcos2872/msbos/main/bootstrap.sh \
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>curl -fsSL https://raw.githubusercontent.com/marcos2872/msbos/main/bootstrap.sh \
   | sudo bash -s -- --yes</code></pre></div>
 <p>Variables accepted by the bootstrap:</p>
 <div class="table-wrap"><table><thead><tr><th>Variable</th><th>Default</th><th>Effect</th></tr></thead><tbody><tr><td><code>MSBOS_REF</code></td><td><code>main</code></td><td>Branch, tag or commit to download</td></tr><tr><td><code>MSBOS_REPO</code></td><td><code>marcos2872/msbos</code></td><td>Alternative repository (<code>owner/repo</code>)</td></tr><tr><td><code>MSBOS_URL</code></td><td>—</td><td>Full <code>.tar.gz</code> URL; overrides <code>REPO</code>/<code>REF</code></td></tr><tr><td><code>MSBOS_KEEP</code></td><td><code>0</code></td><td><code>1</code> keeps the temporary directory for debugging</td></tr></tbody></table></div>
 <p>The bootstrap accepts every <code>install.sh</code> option and forwards the arguments.</p>
 <h2 id="install-with-a-clone-development">Install with a clone (development)</h2>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>git clone https://github.com/marcos2872/msbos.git
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>git clone https://github.com/marcos2872/msbos.git
 cd msbos
 
 ./install.sh --dry-run   # simulate everything, change nothing
@@ -99,49 +98,49 @@ cd msbos
 <p>Each completed step leaves a marker in <code>/var/lib/msbos/steps/</code>. If a step fails, the installer prints the error code, the history and how to resume.</p>
 <h2 id="niri-zoom-optional">Niri zoom (optional)</h2>
 <p>The Fedora niri has no zoom. msbos ships an optional fork with per-output accessibility zoom, <strong>off by default</strong>: the <code>55-niri-zoom.sh</code> step only runs when the install is called with <code>--with-niri-zoom</code>.</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>sudo bash /tmp/msbos.sh --with-niri-zoom   # installing through the bootstrap
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo bash /tmp/msbos.sh --with-niri-zoom   # installing through the bootstrap
 ./install.sh --with-niri-zoom              # installing from a clone</code></pre></div>
 <p>On a system that already runs msbos you can run just this step, without repeating the others:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>sudo env WITH_NIRI_ZOOM=1 bash scripts/55-niri-zoom.sh</code></pre></div>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo env WITH_NIRI_ZOOM=1 bash scripts/55-niri-zoom.sh</code></pre></div>
 <p>The step:</p>
 <ul><li>builds the pinned commit of PR <a href="https://github.com/niri-wm/niri/pull/3246">niri#3246</a> + the local msbos patch in a Fedora 44 container — it needs <code>podman</code> and network, and takes a few minutes;</li><li>installs the binary at <code>/usr/local/bin/niri</code>; the package's <code>/usr/bin/niri</code> stays untouched;</li><li>creates <code>~/.config/niri/zoom.kdl</code> and appends <code>include "zoom.kdl"</code> to the user's <code>config.kdl</code>, with a backup and validation (if the config becomes invalid, the backup is restored);</li><li>installs the <code>msbos-zoom-reset</code> and <code>msbos-niri-zoom-remove</code> helpers.</li></ul>
 <p>The step is idempotent: the <code>/usr/local/share/msbos/niri-zoom.commit</code> marker records the commit, the patch and the binary sha256, so re-running the install with the same commit does not rebuild. Under <code>--dry-run</code> none of that happens — the step simulates without network, podman or compilation.</p>
 <p><strong>It takes effect on the next login.</strong> The running session stays on the old niri; log out and back in (or reboot). To confirm the new binary is in place:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>command -v niri                 # should print /usr/local/bin/niri
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>command -v niri                 # should print /usr/local/bin/niri
 cat /usr/local/share/msbos/niri-zoom.commit</code></pre></div>
 <p>The shortcuts are in <a href="uso.html#niri-zoom-optional">Daily use</a>. To remove the fork and go back to the package's niri:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>sudo msbos-niri-zoom-remove</code></pre></div>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo msbos-niri-zoom-remove</code></pre></div>
 <h2 id="unattended-install-kickstart--first-boot">Unattended install (kickstart + first boot)</h2>
 <p><strong>Do not run <code>install.sh</code> directly from <code>%post</code>.</strong> <code>%post</code> runs inside the installed system's chroot without systemd as PID 1, and msbos needs a booted system (<code>systemctl daemon-reload</code>, <code>runuser</code>, dconf/gsettings). The right approach is a first-boot service that runs the bootstrap once the system is up — which is what the <code>--firstboot</code> mode sets up (inside <code>%post</code>, as root):</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>bash bootstrap.sh --firstboot --user NAME</code></pre></div>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>bash bootstrap.sh --firstboot --user NAME</code></pre></div>
 <p>That command installs three files and does <strong>not</strong> install the desktop right away:</p>
 <div class="table-wrap"><table><thead><tr><th>File</th><th>Role</th></tr></thead><tbody><tr><td><code>/usr/local/libexec/msbos-firstboot</code></td><td>helper that runs the bootstrap with <code>--yes --user NAME</code></td></tr><tr><td><code>/etc/systemd/system/msbos-firstboot.service</code></td><td>oneshot enabled for the first boot</td></tr><tr><td><code>/etc/msbos/firstboot.conf</code></td><td><code>TARGET_USER</code> (required), <code>MSBOS_REF</code> and <code>MSBOS_REPO</code> (optional)</td></tr></tbody></table></div>
 <p>On the first boot the unit downloads and runs <code>install.sh</code> (capped at 2 h). On success it writes the <code>/var/lib/msbos/firstboot.done</code> marker and disables itself — the next login is already the msbos desktop, with the Plasma shell removal scheduled as usual. On failure it retries on the following boots and gives up after 3 attempts (counter in <code>/var/lib/msbos/firstboot.attempts</code>). It <strong>never reboots</strong> the machine.</p>
 <p>Follow and inspect:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>journalctl -u msbos-firstboot -b        # this attempt
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>journalctl -u msbos-firstboot -b        # this attempt
 journalctl -u msbos-firstboot -b -1     # previous attempt, if the current one failed
 ls /var/lib/msbos/steps/                # steps completed by install.sh</code></pre></div>
 <p><code>kickstart/msbos-firstboot.ks</code> has a ready-to-paste <code>%post</code> (adjust the user). On a normal install, with the system already up, do not use <code>--firstboot</code>: run the bootstrap with <code>--yes</code> as usual.</p>
 <h2 id="after-installation">After installation</h2>
 <p>Reboot:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>sudo reboot</code></pre></div>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo reboot</code></pre></div>
 <p>On the next boot, the <strong>greetd</strong> screen should appear with the <strong>niri</strong> session available. On the first login, the <code>msbos-greeter-sync</code> autostart syncs the appearance with the login screen; the wallpaper shows up on the next logout/reboot.</p>
 <p>Useful checks on the installed system:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>msbos-doctor                 # full diagnosis (read-only)
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>msbos-doctor                 # full diagnosis (read-only)
 systemctl status greetd          # display manager
 journalctl -u greetd -n 30       # login log
 free -h ; zramctl                # compressed swap active
 ps aux --sort=-rss | head -12    # top RAM consumers</code></pre></div>
 <p>The default shell becomes <strong>zsh</strong>; the <code>libvirt</code> group only applies on the next login. To repeat the appearance sync with the login screen after logging in:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>noctalia msg greeter-sync</code></pre></div>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>noctalia msg greeter-sync</code></pre></div>
 <p>Wallpapers, shortcuts, default apps and customization: <a href="uso.html">Daily use</a>.</p>
 <h2 id="re-running-or-resuming">Re-running or resuming</h2>
 <p>The steps are idempotent; running them again is safe:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>sudo ./install.sh                # everything, from the start
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo ./install.sh                # everything, from the start
 sudo bash scripts/50-configs.sh  # a single step
 DRY_RUN=1 bash scripts/40-tuning.sh  # simulate one step without root</code></pre></div>
 <p>The history lives in:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>ls /var/lib/msbos/steps/</code></pre></div>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>ls /var/lib/msbos/steps/</code></pre></div>
 <p>To restore an overwritten file, look for the <code>.msbos-bak</code> backup next to the original. Personal configurations installed with <code>install_file_once</code> are not overwritten on a re-run; to return to the default, delete the file and run the corresponding step.</p>
 <h2 id="next-steps">Next steps</h2>
 <ul><li><a href="uso.html">Daily use</a> — shortcuts, Noctalia, theme and configs.</li><li><a href="arquitetura.html">Architecture and steps</a> — how the installer works internally.</li><li><a href="solucao-de-problemas.html">Troubleshooting</a> — if something fails.</li></ul>
@@ -153,7 +152,7 @@ DRY_RUN=1 bash scripts/40-tuning.sh  # simulate one step without root</code></pr
 </div>
 </main>
 <footer class="site-footer">
-  <div class="container container--wide">
+  <div class="container">
     <div class="footer-grid">
       <div class="footer-brand">
         <a class="brand" href="../../index.html">
@@ -172,6 +171,5 @@ DRY_RUN=1 bash scripts/40-tuning.sh  # simulate one step without root</code></pr
     </div>
   </div>
 </footer>
-<script src="../../assets/js/site.js" defer></script>
 </body>
 </html>

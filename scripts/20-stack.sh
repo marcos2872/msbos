@@ -115,8 +115,17 @@ install_lazydocker_verified() {
 
 # ─── 1. Núcleo (obrigatório) ────────────────────────────────────────────────
 # O Hyprland vem do COPR: o repo precisa existir ANTES do dnf resolver o
-# núcleo. O includepkgs do asset limita o COPR ao ecossistema hypr* + o portal
-# (o quickshell é oficial do Fedora e não pode ser substituído pelo do COPR).
+# núcleo. O excludepkgs do asset impede que o COPR substitua o quickshell
+# (oficial do Fedora); as libs do ecossistema (aquamarine, hyprtoolkit...) vêm
+# dele, porque é a versão que casa com o compositor.
+# O repo Terra era do msbos e só existia pelo noctalia-greeter: numa instalação
+# anterior ele continua em /etc/yum.repos.d e o dnf seguiria baixando metadados
+# de um repo sem uso. É um arquivo nosso (prefixo msbos-), então a remoção é
+# segura e idempotente.
+if [[ -f /etc/yum.repos.d/msbos-terra.repo ]]; then
+  run_cmd rm -f /etc/yum.repos.d/msbos-terra.repo
+  log "stack: repo Terra (noctalia-greeter) removido — o greeter agora é o tuigreet"
+fi
 install_file "yum.repos.d/hyprland-copr.repo" "/etc/yum.repos.d/msbos-hyprland.repo"
 warn "COPR nett00n/hyprland habilitado (Hyprland + ecossistema hypr*)"
 

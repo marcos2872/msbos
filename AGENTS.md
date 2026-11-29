@@ -237,8 +237,11 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `/etc/os-release.msbos-bak`).
 - Hyprland **não está nos repositórios do Fedora** (nem no 44 nem no 45): o compositor e o
   ecossistema `hypr*` vêm do COPR `nett00n/hyprland`, habilitado por
-  `assets/yum.repos.d/hyprland-copr.repo` com `includepkgs=hypr*,xdg-desktop-portal-hyprland*`.
-  O `includepkgs` existe para o COPR **não** substituir o `quickshell`, que é oficial do Fedora.
+  `assets/yum.repos.d/hyprland-copr.repo` com `excludepkgs=quickshell*`.
+  Não use `includepkgs` com prefixo `hypr*`: o Hyprland depende de libs com nome fora do
+  prefixo (`aquamarine`), e o filtro bloqueia justamente elas — o dnf aborta com
+  "libaquamarine.so.N, mas nenhum dos provedores pode ser instalado". O `excludepkgs` só
+  barra o `quickshell`, que é oficial do Fedora.
   Se o COPR mudar de dono/URL, é esse arquivo (e só ele) que muda.
 - `assets/oomd.conf` só vale em `[OOM]`: as chaves são `SwapUsedLimit`,
   `DefaultMemoryPressureLimit` e `DefaultMemoryPressureDurationSec`. Com qualquer outra grafia

@@ -282,7 +282,7 @@ CIL instalados via `semodule`, não arquivos copiados.
 |---|---|---|
 | Config pessoal | `hypr/hyprland.conf`, `hypr/hypridle.conf`, `hypr/hyprlock.conf`, `.zshrc`, `alacritty.toml`, `zed/*` | `install_file_once` — nunca sobrescreve |
 | Config do projeto | `quickshell/*.qml`, `/etc/xdg/plasma-welcomerc`, tema GTK/dconf, `profile.d`, wallpapers, helpers, `applications/msbos-usuarios.desktop`, `xdg-desktop-portal/hyprland-portals.conf` | `install_file` — atualiza com backup |
-| Repositório de terceiro | `yum.repos.d/hyprland-copr.repo` (COPR `nett00n/hyprland`, com `includepkgs`) | `install_file` |
+| Repositório de terceiro | `yum.repos.d/hyprland-copr.repo` (COPR `nett00n/hyprland`, com `excludepkgs=quickshell*`) | `install_file` |
 | Módulos SELinux | `assets/selinux/*.cil` | Instalados via `semodule` |
 | Helper e skills de agentes | `assets/libexec/msbos-priv`, `assets/polkit/*.policy`, `assets/agents/skills/msbos/*` | `install_file` (helper 755 root com `bin_t`, política 644); `references/local.md` uma vez |
 
@@ -323,7 +323,7 @@ CIL instalados via `semodule`, não arquivos copiados.
 | **Rota C** (script sobre Fedora existente) | Sem ISO, sem infraestrutura de build; usa a base e o hardware já instalados |
 | **Manter apps KDE** | O usuário ganha o desktop enxuto sem perder Dolphin, Konsole, Kate, Okular etc. |
 | **Breeze Dark** | É o dark padrão do KDE; os apps continuam consistentes com o ecossistema |
-| **Hyprland via COPR** | É o único jeito de ter o compositor no Fedora 44/45 (o Fedora não o empacota); `includepkgs` impede que o COPR sobreponha pacotes oficiais |
+| **Hyprland via COPR** | É o único jeito de ter o compositor no Fedora 44/45 (o Fedora não o empacota); `excludepkgs=quickshell*` protege o único pacote oficial que o COPR também publica |
 | **Shell escrito no repo (quickshell)** | A barra/launcher/dock são `.qml` versionados: o visual é do projeto e atualiza com ele, sem depender de um app de terceiro |
 | **Configs pessoais uma vez** | Uma reexecução do instalador não come atalhos, temas e ajustes do usuário |
 | **Nada é parado na sessão viva** | Evita derrubar o instalador e a sessão no meio de uma transação dnf |

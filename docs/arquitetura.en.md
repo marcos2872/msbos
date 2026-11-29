@@ -286,7 +286,7 @@ CIL modules installed through `semodule`, not copied files.
 |---|---|---|
 | Personal config | `hypr/hyprland.conf`, `hypr/hypridle.conf`, `hypr/hyprlock.conf`, `.zshrc`, `alacritty.toml`, `zed/*` | `install_file_once` — never overwrites |
 | Project config | `quickshell/*.qml`, `/etc/xdg/plasma-welcomerc`, GTK/dconf theme, `profile.d`, wallpapers, helpers, `applications/msbos-usuarios.desktop`, `xdg-desktop-portal/hyprland-portals.conf` | `install_file` — updates with backup |
-| Third-party repo | `yum.repos.d/hyprland-copr.repo` (the `nett00n/hyprland` COPR, with `includepkgs`) | `install_file` |
+| Third-party repo | `yum.repos.d/hyprland-copr.repo` (the `nett00n/hyprland` COPR, with `excludepkgs=quickshell*`) | `install_file` |
 | SELinux modules | `assets/selinux/*.cil` | Installed through `semodule` |
 | Agent helper and skill | `assets/libexec/msbos-priv`, `assets/polkit/*.policy`, `assets/agents/skills/msbos/*` | `install_file` (helper 755 root with `bin_t`, policy 644); `references/local.md` once |
 
@@ -327,7 +327,7 @@ CIL modules installed through `semodule`, not copied files.
 | **Route C** (script over an existing Fedora) | No ISO, no build infrastructure; uses the already-installed base and hardware |
 | **Keep KDE apps** | The user gets a lean desktop without losing Dolphin, Konsole, Kate, Okular, etc. |
 | **Breeze Dark** | It is KDE's default dark theme; apps stay consistent with the ecosystem |
-| **Hyprland via COPR** | The only way to get the compositor on Fedora 44/45 (Fedora does not package it); `includepkgs` keeps the COPR from overriding official packages |
+| **Hyprland via COPR** | The only way to get the compositor on Fedora 44/45 (Fedora does not package it); `excludepkgs=quickshell*` protects the only official package the COPR also publishes |
 | **Shell written in the repo (quickshell)** | Bar, launcher and dock are versioned `.qml` files: the look belongs to the project and ships with it, with no third-party app in the middle |
 | **Personal configs only once** | Re-running the installer does not eat shortcuts, themes and user tweaks |
 | **Nothing is stopped in the live session** | Avoids killing the installer and the session in the middle of a dnf transaction |

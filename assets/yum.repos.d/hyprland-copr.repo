@@ -1,13 +1,18 @@
 # msbos — COPR comunitário do Hyprland (nett00n/hyprland)
 # O Hyprland NÃO está nos repos oficiais do Fedora (nem no F44/F45): o
-# compositor e o ecossistema hypr* (hyprutils, hyprlang, hyprgraphics...) vivem
-# num COPR comunitário. Este é o único com build para fedora-44/45 no momento —
-# o solopasha/hyprland citado na wiki do Hyprland não responde mais.
+# compositor e o ecossistema hypr* (hyprutils, hyprlang, hyprgraphics,
+# hyprtoolkit, aquamarine...) vivem num COPR comunitário. Este é o único com
+# build para fedora-44/45 no momento — o solopasha/hyprland citado na wiki do
+# Hyprland não responde mais.
 # Procedência: https://copr.fedorainfracloud.org/coprs/nett00n/hyprland/
-# O includepkgs impede que o COPR substitua pacotes do Fedora (em especial o
-# quickshell, que É oficial e precisa vencer): só o que casa com hypr* e o
-# portal entram daqui.
-# Config alinhada com o .repo oficial gerado pelo COPR (gpgcheck + pubkey).
+#
+# O excludepkgs impede que o COPR substitua o quickshell, que É oficial do
+# Fedora e precisa vencer. Nada de includepkgs aqui: o Hyprland puxa
+# dependências com nomes fora do prefixo hypr* (aquamarine, por exemplo), e um
+# filtro por prefixo bloqueava justamente as libs que ele exige — o dnf então
+# aborta com "libaquamarine.so.15, mas nenhum dos provedores pode ser
+# instalado". Deixar o COPR vencer nas libs do ecossistema é o que ele espera:
+# as versões dele são as que casam com o compositor.
 [msbos-hyprland]
 name=COPR nett00n/hyprland (msbos — Hyprland)
 baseurl=https://download.copr.fedorainfracloud.org/results/nett00n/hyprland/fedora-$releasever-$basearch/
@@ -16,6 +21,6 @@ enabled=1
 gpgcheck=1
 repo_gpgcheck=0
 gpgkey=https://download.copr.fedorainfracloud.org/results/nett00n/hyprland/pubkey.gpg
-includepkgs=hypr*,xdg-desktop-portal-hyprland*
+excludepkgs=quickshell*
 skip_if_unavailable=1
 metadata_expire=4h

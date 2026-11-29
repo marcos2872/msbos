@@ -152,7 +152,7 @@ boot. A exceção controlada é `systemctl try-restart accounts-daemon` (etapa `
 | Agente de IA | `pkexec /usr/local/libexec/msbos-priv <subcomando>` — 7 ações polkit, `allow_any=no`, `allow_inactive=no`, `allow_active=auth_admin` (simulação com `auth_admin_keep`) |
 | Limites do `msbos-priv` | regex `^[A-Za-z0-9][A-Za-z0-9._+-]{0,99}$`, máx. 20 pacotes por instalação, máx. 25 remoções por chamada, `--no-autoremove`, recusa de pacotes/unidades fora das listas, `flock -n` em `/run/msbos-priv.lock`, log em `/var/log/msbos/actions.log` |
 | SELinux | helper em `/usr/local/libexec` recebe `bin_t` via `semanage fcontext` (fallback `chcon`); módulo `msbos-loadkeys-dontaudit` só suprime um AVC benigno do `loadkeys` |
-| Repositórios de terceiros | COPR `nett00n/hyprland` com `includepkgs=hypr*,xdg-desktop-portal-hyprland*` (o Fedora não empacota o compositor); RPM Fusion para NVIDIA; repos oficiais de Brave e ONLYOFFICE; Flathub para LocalSend |
+| Repositórios de terceiros | COPR `nett00n/hyprland` com `excludepkgs=quickshell*` (o Fedora não empacota o compositor; o filtro protege só o `quickshell`, que é oficial); RPM Fusion para NVIDIA; repos oficiais de Brave e ONLYOFFICE; Flathub para LocalSend |
 | Downloads verificados | lazydocker: `checksums.txt` da mesma release + `sha256sum -c`; SSH_Orchestrator: RPM da release oficial |
 | Scripts remotos | `zed.dev/install.sh`, `sh.rustup.rs`, instalador do nvm, instalador do agente de IA (`pi.dev/install.sh` ou OpenCode) e clone do `agents-config` executam código de terceiros — decisão consciente do projeto, fora do dry-run; o agente só entra com `--agents` |
 

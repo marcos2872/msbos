@@ -2,207 +2,85 @@
 
 [Português](uso.md) · [English](uso.en.md)
 
-After rebooting, **greetd** presents the **niri** session. Noctalia v5 draws the bar, launcher,
-notifications, OSD and lock screen; KDE apps remain available and use **Breeze Dark**.
+After rebooting, **greetd** (tuigreet) asks for your user and password and starts the
+**Hyprland** session. **quickshell** draws the msbos top bar, launcher and dock; the KDE apps
+stay available and use **Breeze Dark**.
 
 ## Shortcuts
 
-The shortcuts below are the defaults installed in `~/.config/niri/config.kdl`. If you edit the
-file, your choices are preserved when the installer runs again.
-
-### Noctalia and apps
+The shortcuts below are the defaults installed in `~/.config/hypr/hyprland.conf`. That file is
+installed **once**: your choices survive re-runs of the installer.
 
 | Shortcut | Action |
 |---|---|
-| `Super+Space` or `Super+D` | Noctalia launcher |
-| `Super+S` | Control center |
-| `Super+Shift+Comma` | Noctalia settings |
-| `Super+P` | Display manager (Niri Displays plugin) |
-| `Alt+Tab` | Window switcher (hold to navigate) |
-| `Super+Alt+L` | Lock the session |
-| `Super+T` / `Super+Shift+T` | Terminal (alacritty) |
+| `Super+Space` | Launcher (Spotlight) |
+| `Super+Return` | Terminal (alacritty) |
 | `Super+B` | Brave |
 | `Super+E` | Zed |
-| `Print` | Screenshot (niri UI) |
-| `Ctrl+Print` | Full-screen screenshot |
-| `Alt+Print` | Focused-window screenshot |
-| `Super+Shift+D` | Toggles the normal-desktop mode (everything floating) |
-
-### Windows and columns (niri)
-
-| Shortcut | Action |
-|---|---|
-| `Super+O` | Overview |
+| `Super+F` | Dolphin |
 | `Super+Q` | Close the window |
-| `Super+Arrows` or `Super+H/J/K/L` | Focus column/window |
-| `Super+Ctrl+Arrows` or `Super+Ctrl+H/J/K/L` | Move column/window |
-| `Super+Shift+Arrows` or `Super+Shift+H/J/K/L` | Focus the neighboring monitor |
-| `Super+Shift+Ctrl+Arrows` or `Super+Shift+Ctrl+H/J/K/L` | Move the column to another monitor |
-| `Super+R` / `Super+Shift+R` | Cycle preset column width (forward/backward) |
-| `Super+Ctrl+Shift+R` | Cycle preset window height |
-| `Super+Ctrl+R` | Reset window height |
-| `Super+Minus` / `Super+Equal` | Decrease/increase column width |
-| `Super+Shift+Minus` / `Super+Shift+Equal` | Decrease/increase window height |
-| `Super+F` | Maximize the column |
-| `Super+Shift+F` | Fullscreen |
-| `Super+M` | Maximize the window to the edges |
-| `Super+Ctrl+F` | Expand the column to the available width |
-| `Super+C` / `Super+Ctrl+C` | Center the column / visible columns |
-| `Super+V` | Toggle floating window |
-| `Super+Shift+V` | Switch focus between floating and tiling |
-| `Super+W` | Toggle column tabbed display |
-| `Super+Comma` / `Super+Period` | Consume window into column / expel from column |
-| `Super+BracketLeft` / `Super+BracketRight` | Consume or expel to the left/right |
-| `Super+Shift+Slash` | Hotkey overlay |
-| `Super+Shift+P` | Power off monitors |
-| `Super+Shift+E` or `Ctrl+Alt+Delete` | Quit niri |
-| `Super+Escape` | Inhibit compositor shortcuts |
+| `Super+W` | Toggle tiling/floating for the window |
+| `Super+J` | Split the group |
+| `Super+Arrows` | Focus the window in that direction |
+| `Super+Shift+Arrows` | Move the window in that direction |
+| `Super+1`…`Super+5` | Go to workspace 1…5 |
+| `Super+Shift+1`…`Super+Shift+5` | Move the window to workspace 1…5 |
+| `Super` + left / right button | Drag / resize the window |
+| `Print` | Region screenshot (to the clipboard) |
+| `Super+Shift+Print` | Full-screen screenshot |
+| `Super+L` | Lock the session |
+| `Super+Shift+M` | Leave the session |
+| `Super+Shift+R` | Reload the compositor config |
+| `XF86Audio*` / `XF86MonBrightness*` | Volume, media and brightness |
 
-### Workspaces
+The full compositor reference is at <https://wiki.hyprland.org>. Anything not listed above does
+not exist: to add it, edit `hyprland.conf` and press `Super+Shift+R`.
 
-| Shortcut | Action |
+## The shell: quickshell
+
+The desktop shell is **quickshell** running the `.qml` files in `~/.config/quickshell/`:
+
+| File | Role |
 |---|---|
-| `Super+1`…`Super+9` | Go to workspace 1…9 |
-| `Super+Ctrl+1`…`Super+Ctrl+9` | Move the column to workspace 1…9 |
-| `Super+U` / `Super+I` or `Super+Page_Down` / `Super+Page_Up` | Workspace down/up |
-| `Super+Ctrl+U` / `Super+Ctrl+I` | Move the column to the workspace down/up |
-| `Super+Shift+U` / `Super+Shift+I` | Move the workspace down/up |
-| `Super+Home` / `Super+End` | First/last column |
-| `Super+Ctrl+Home` / `Super+Ctrl+End` | Move the column to the first/last position |
+| `shell.qml` | entry point: loads the bar, the launcher and the dock |
+| `Bar.qml` | top bar: workspaces (1…5), focused window title, tray and clock |
+| `Launcher.qml` | app search, opened with `Super+Space` |
+| `Dock.qml` | floating bottom dock with pinned apps and hover magnification |
+| `Theme.qml` | palette and measurements (background `#0B0B0D`, blue accent, 4/8/12 spacing) |
 
-Everything else (mouse wheel with `Super`, resizing, etc.) follows niri's defaults. The full
-compositor reference is at <https://github.com/YaLTeR/niri/wiki>.
+The five files belong to the project: the installer updates them on every run, with a
+`.msbos-bak` backup. To customise for real, change the `.qml` in the repository
+(`assets/quickshell/`) and run it again — or edit the file in your home knowing the next install
+overwrites it.
 
-## Niri zoom (optional)
-
-With the installation done with `--with-niri-zoom`, the compositor gains per-monitor
-accessibility zoom. To install it later on a system that already runs msbos, the step-by-step is
-in [installation](instalacao.en.md#niri-zoom-optional).
-
-The installer's selection screen asks this at the end: **standard niri** (the Fedora package,
-already selected) or **niri with zoom** (the msbos fork in `/usr/local/bin/niri`, with the system
-package untouched). Without a terminal the standard applies; the non-interactive path is
-`--with-niri-zoom`.
-
-| Shortcut | Action |
-|---|---|
-| `Super+Alt+scroll` | Adjusts zoom on the focused monitor |
-| `Super+Alt+=` / `Super+Alt+-` | Zoom in/out with the keyboard |
-| `Super+Alt+0` | Unlocks and resets to 1.0 |
-| `Super+Alt+Z` | Locks/unlocks the focal point |
-
-The viewport anchors at the cursor and does **not** follow the mouse by itself. Hold `Super`
-and move the mouse to pan; when you release it, the zoom stays at the last point. Since
-`Super+Alt+scroll` also holds `Super`, the zoom follows the cursor during the gesture and
-stops when you let go.
-
-msbos sets `zoom-filter-threshold 4.0`: up to 4× the magnification is interpolated (smooth, no
-blocks) and only from 4× up to the 6× `max-zoom` does niri use crisp pixels. niri's default is
-2.0, which made the screen blocky as early as 2×. To change it, edit `~/.config/niri/zoom.kdl`.
-
-To remove the fork and return to the package's niri:
+quickshell **hot-reloads**: saving any `.qml` restarts the shell by itself. The launcher also
+answers IPC, which is what the shortcuts call:
 
 ```bash
-sudo msbos-niri-zoom-remove
+quickshell ipc call launcher toggle   # open/close (Super+Space)
+quickshell ipc call launcher close
 ```
 
-## Normal-desktop mode (everything floating)
-
-niri is a **scrollable-tiling** compositor: windows become columns and the workspace scrolls
-horizontally. There is no "turn tiling off" — but you can make the desktop behave like a regular
-one, with every window **floating** (in niri, a floating window lives on a plain 2D space: no
-columns, no scrolling).
-
-msbos ships this as a switch rather than a fixed config:
-
-```bash
-msbos-niri-float on       # everything floating (normal desktop)
-msbos-niri-float off      # back to scrollable tiling
-msbos-niri-float          # toggle
-msbos-niri-float status   # show the current mode
-```
-
-Or with the **`Super+Shift+D`** shortcut. The change is immediate: the helper rewrites the
-`~/.config/niri/float-all.kdl` fragment (included by `config.kdl`) and niri reloads by itself —
-no window is closed and the state survives logins.
-
-Windows that are **already open** switch too: the window rule only reaches the next ones, so the
-helper converts the existing ones one by one over IPC (on `off` they go back to tiling). It is
-idempotent: running `on` again changes nothing when everything is already floating.
-
-With the mode on:
-
-| Shortcut | Action |
-|---|---|
-| `Super` + left button | Drag the window |
-| `Super` + right button | Resize |
-| `Super+M` | Maximize to the screen edges |
-| `Super+V` | Send the focused window back to tiling (just that one) |
-| `Super+Shift+V` | Switch focus between floating and tiling |
-
-What you lose: there is no half-screen snap shortcut (as in KDE) — two apps side by side become
-manual mouse work. Workspaces, `Alt+Tab`, the `Super+P` display manager, the bar and the lock
-screen stay the same.
-
-## Noctalia v5
-
-Noctalia is the desktop shell: bar, launcher, notifications, OSD, control center, lock screen
-and wallpaper. The default look is a **translucent bar at the top** with Noctalia's builtin
-palette (`Noctalia`, the same one the shell uses unmodified): icon-less items, the System Monitor
-capsule at the start, the taskbar in the centre, glass panels and faster animations. The dock is
-off — open apps show up in the taskbar.
-
-### The two configuration layers
-
-Noctalia v5 assembles its configuration in layers. Two matter in msbos:
-
-| Layer | File | Contents | Written by |
-|---|---|---|---|
-| Style | `~/.config/noctalia/config.toml` | Theme, palette, bar, dock, panels, animations | msbos (installed once; you may edit) |
-| State/GUI | `~/.local/state/noctalia/settings.toml` | Widget lists, wallpaper, plugins, lock-screen geometry, persisted `[dock]` | The Noctalia GUI |
-
-`settings.toml` is read **last** and wins key by key. So if an appearance change “does not
-stick”, there is almost always a duplicate key there. `config.toml` holds style;
-`settings.toml` holds what the GUI rewrites. Avoid editing `settings.toml` by hand.
-
-Supporting files in `~/.config/noctalia/`:
-
-- `90-greeter-sync.toml` — enables Auto-Sync of the appearance with the login screen (msbos
-  updates this file).
-- `91-widget-control-center.toml` — control-center icon in the bar (rendered with the user's
-  home path).
-- Palette: msbos ships **none**. The theme uses Noctalia's builtin palette, and a palette
-  picked in the GUI (Settings → Appearance) lives in `settings.toml`, which wins over
-  `config.toml` — so it survives installer re-runs.
-
-Default plugins enabled in `settings.toml`: **tmelik/system-monitor** (the capsule at the
-start of the bar, with CPU, GPU, RAM, disk and network in one widget; left click opens the
-System tab of the control center) and **raycursive/niri-displays** (displays, on `Super+P`). Community plugins live in
-`~/.local/state/noctalia/plugins/`; local plugins live in `~/.local/share/noctalia/plugins/`
-(the msbos one — `niri-displays` — is copied from
-`assets/noctalia/`). The installer only copies a plugin when it does not exist yet.
+The bar tray shows app icons (left click activates, right click opens the menu at the click
+point). Notifications, a volume OSD and a control center are **not** part of the msbos shell
+yet: notifications come from the app that sends them and volume is adjusted with the media keys.
 
 ### Wallpaper
 
-**Noctalia owns the wallpaper.** The default is
-`/usr/share/msbos-walls/wp11280214-rx7-4k-wallpapers.jpg`, set in `settings.toml`. Change
-it through Noctalia itself (Settings → Wallpaper) — the choice is persisted and Auto-Sync
-carries it to the login screen.
-
-The `msbos-wallpaper` helper is a **fallback** for sessions without Noctalia: it uses
-`swaybg` and looks for the first image in alphabetical order in:
+The session wallpaper belongs to **`msbos-wallpaper`**, which the Hyprland `exec-once` calls at
+login. It uses `swaybg` and looks for the first image, alphabetically, in:
 
 1. `~/.config/msbos-walls/` (user, takes precedence)
-2. `/usr/share/msbos-walls/` (system)
+2. `/usr/share/msbos-walls/` (system — the repo wallpaper is the default)
 
-Accepted formats: PNG, JPG/JPEG and WebP. With no images, it uses the solid color `#0B0B0D`.
-The helper's `spawn-at-startup` is commented out in `config.kdl` precisely because Noctalia
-already handles the wallpaper.
+Accepted formats: PNG, JPG/JPEG and WebP. With no images it uses the solid colour `#0B0B0D`.
+To change it, drop your image in `~/.config/msbos-walls/` and run `msbos-wallpaper`; to have it
+at login, just log out and back in.
 
 ## App theme: Breeze Dark
 
 msbos does not install a theme of its own. Apps use **Breeze Dark**, KDE's default dark
-theme, while Noctalia keeps its own look (it is not Qt/GTK).
+theme, while the shell (quickshell) has its own palette — it is not Qt Widgets/GTK.
 
 - **Qt/KDE**: `~/.config/kdeglobals` gets `ColorScheme=BreezeDark`, `widgetStyle=Breeze`,
   `breeze-dark` icons and `breeze_cursors`; `plasma-integration` provides the Qt platform theme
@@ -267,7 +145,7 @@ defaults and reapplies them when you run the `50-configs.sh` step (or `install.s
 
 ## Optional apps: the selection screen
 
-By default the msbos installs **only the system**: session (niri + Noctalia), audio, network,
+By default the msbos installs **only the system**: session (Hyprland + quickshell), audio, network,
 portals, Breeze Dark theme, terminal, shell and the KDE apps that handle everyday files —
 **Dolphin**, **Konsole**, **KWrite**, **Okular**, **Gwenview**, **Ark** and the system
 **Settings**. Without them a double-click would open an empty "Open with".
@@ -303,8 +181,6 @@ After the 28 apps the same screen makes two single choices, also with `↑↓` a
   `agents-config` checkout registered in pi (say `~/Projetos/agents-config`), the installer uses
   that one — it does not create a second copy — and only runs `sync` when it is already on the
   right branch: your working branch is never switched.
-- **Niri**: **standard** (the Fedora package, already selected) or **with zoom** (the msbos fork
-  in `/usr/local/bin/niri`, built in a container — see [niri zoom](#optional-niri-zoom)).
 
 What comes checked is the developer profile: CLI kit, compilers, Rust, Node, Python (with `uv`),
 GitHub CLI, PostgreSQL client (`psql`, `pg_dump`, `pg_restore`), Azure CLI, AWS CLI v2,
@@ -339,8 +215,7 @@ Discover/PackageKit: outside the selection it is removed and updates stay with D
 
 These files are installed **only when they do not exist yet** (`install_file_once`):
 
-- `~/.config/niri/config.kdl`
-- `~/.config/noctalia/config.toml`
+- `~/.config/hypr/hyprland.conf`, `hypridle.conf` and `hyprlock.conf`
 - `~/.config/alacritty/alacritty.toml`
 - `~/.config/fastfetch/config.jsonc`
 - `~/.zshrc`
@@ -352,36 +227,33 @@ Re-running the installer does not overwrite these files. To return to the msbos 
 delete the file and run the responsible step:
 
 ```bash
-rm ~/.config/niri/config.kdl
+rm ~/.config/hypr/hyprland.conf
 sudo bash scripts/50-configs.sh
 ```
 
-Files owned by msbos — `/etc/xdg/niri/config.kdl`, theme assets, wallpapers, helpers,
-`90-greeter-sync.toml`, `91-widget-control-center.toml` and the palette — are updated with an
-`.msbos-bak` backup. `settings.toml` and plugins are only installed when absent.
+Files owned by msbos — the shell `.qml` files in `~/.config/quickshell/`, the
+`hyprland-portals.conf`, theme assets, wallpapers and helpers — are updated with an `.msbos-bak`
+backup.
 
-## Login screen (greetd + Noctalia Greeter)
+## Login screen (greetd + tuigreet)
 
-`greetd` replaces Plasma Login Manager. **Noctalia Greeter** comes from the community **Terra**
-repository; with `--no-greeter`, greetd uses its default text greeter and Noctalia remains the
-session shell.
+`greetd` replaces Plasma Login Manager and the msbos greeter is **tuigreet**: a text menu on the
+VT, with a clock and the user remembered between sessions. There is no graphical greeter — no
+toolkit to break when the compositor changes, and a lighter boot.
 
-`90-greeter-sync.toml` enables **Auto-Sync**: changes to wallpaper, palette, theme and font are
-copied to the login screen. The installer enables passwordless sync through a Polkit rule
-restricted to the greeter action. On a **reinstall** (with Noctalia already running) it
-triggers a **Sync Now** at the end; on a **clean install**, the `msbos-greeter-sync`
-autostart does the first sync at login and writes the
-`~/.local/state/msbos/greeter-sync.done` marker.
+The command comes from `/etc/greetd/config.toml`:
 
-To repeat it manually:
-
-```bash
-noctalia msg greeter-sync
+```toml
+command = "tuigreet --time --remember --remember-user-session --asterisks --cmd Hyprland"
 ```
 
-If the wallpaper does not appear at login, check `/var/lib/noctalia-greeter/sync.toml` and the
-session shell in `/etc/shells` (`pkexec` requires the shell to be listed). More details in
-[Troubleshooting](solucao-de-problemas.en.md#wallpaper-does-not-appear-on-the-login-screen).
+`--cmd Hyprland` skips session selection: login goes straight to the compositor. There is no
+appearance sync with the login screen (tuigreet is text), so wallpaper and theme stay inside the
+session.
+
+If the login does not show up, check `systemctl status greetd` and `journalctl -u greetd -n 50`
+— the walkthrough is in
+[Troubleshooting](solucao-de-problemas.en.md#login-does-not-appear-or-returns-to-the-greeter).
 
 ## Plasma shell removal
 
@@ -415,7 +287,7 @@ journalctl -u msbos-remove-plasma -n 50
 
 If removal fails (for example, no network at boot), the service stays enabled and tries again
 on the next boot. With `--skip-remove`, the Plasma shell remains installed, but login already
-goes to greetd/niri.
+goes to greetd/Hyprland.
 
 ## Updates
 

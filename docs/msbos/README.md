@@ -5,7 +5,7 @@ etapas, assets, contratos e garantias). Não substitui a documentação de uso �
 desktop ou resolver problemas, veja [docs/index.md](../index.md).
 
 > **Não é um backend.** O msbos não compila nada e não expõe API: é uma suíte de scripts bash
-> idempotentes que transforma um Fedora 44/45 já instalado em um desktop niri + Noctalia v5. Por
+> idempotentes que transforma um Fedora 44/45 já instalado em um desktop Hyprland + quickshell. Por
 > isso este documento adapta a estrutura de documentação técnica: no lugar do catálogo de
 > endpoints/DTOs, há o catálogo de **etapas**, **assets**, **units** e **variáveis**. O inventário
 > completo de arquivos instalados está no anexo
@@ -16,9 +16,9 @@ desktop ou resolver problemas, veja [docs/index.md](../index.md).
 | Item | Valor |
 |---|---|
 | Alvo | Fedora 44/45 KDE já instalado (rota C, sem ISO própria) |
-| Resultado | boot pelo `greetd` → sessão `niri` + shell `Noctalia v5`, apps KDE mantidos com Breeze Dark |
+| Resultado | boot pelo `greetd` (tuigreet) → sessão `Hyprland` + shell `quickshell`, apps KDE mantidos com Breeze Dark |
 | Stack de execução | bash 5 (`set -euo pipefail`), dnf/dnf5, systemd, polkit, SELinux |
-| Código compilado | nenhum — exceto o niri com zoom (opt-in), compilado em podman e instalado em `/usr/local/bin/niri` |
+| Código compilado | nenhum — o Hyprland vem pronto do COPR `nett00n/hyprland` e o shell é QML interpretado |
 | Entradas | `install.sh` (local), `bootstrap.sh` (sem git), `bootstrap.sh --firstboot` (kickstart) |
 | Ordem das etapas | `scripts/[0-9][0-9]-*.sh` em ordem lexicográfica |
 | Estado de execução | `/var/lib/msbos/steps/<etapa>` (só em modo real) |
@@ -52,11 +52,9 @@ install.sh  ──exporta flags──►  scripts/NN-*.sh  ──usa──►  l
 |---|---|---|
 | `--dry-run` | `DRY_RUN=1` | Simula tudo; não reexecuta com sudo; não grava estado |
 | `--yes`, `-y` | `YES=1` | Autoriza operações destrutivas sem perguntar (`exige_ok`) |
-| `--no-greeter` | `NO_GREETER=1` | Não adiciona o repo Terra nem instala `noctalia-greeter` |
 | `--user NOME` | `TARGET_USER=NOME` | Usuário-alvo (padrão: quem chamou o sudo) |
 | `--gpu-profile P` | `GPU_PROFILE=P` | `auto\|intel\|amd\|nvidia\|hybrid\|none` |
 | `--skip-remove` | `SKIP_REMOVE=1` | Nunca remove pacotes (nem agenda a remoção do Plasma) |
-| `--with-niri-zoom` | `WITH_NIRI_ZOOM=1` | Habilita a etapa opt-in `55-niri-zoom.sh` |
 | `-h`, `--help` | — | `usage()` extrai o cabeçalho de comentários do próprio script |
 
 ### 2.2 `bootstrap.sh`
@@ -74,7 +72,7 @@ dentro do diretório temporário — o `MSBOS_ROOT` efetivo passa a ser esse tem
 
 Pré-checagens: `/etc/fedora-release` legível, `curl` e `tar` no PATH; avisa se `stdin` não é TTY
 (sem `--yes` o `install.sh` pergunta antes de remover o Plasma). As flags são repassadas, com
-tratamento especial para `--user` e `--with-niri-zoom`.
+tratamento especial para `--user`.
 
 ### 2.3 `bootstrap.sh --firstboot` (kickstart)
 
@@ -100,13 +98,12 @@ instalação com `--yes`.
 |---|---|---|
 | `00-migrate-names.sh` | migra instalação antiga (nomes/paths/estado) | move diretórios, desabilita units antigas, faz backup; no-op em instalação nova |
 | `10-gpu.sh` | detecta GPU e instala driver | RPM Fusion, `akmod-nvidia` + `nvidia-drm.modeset=1`, microcode, `profile.d/msbos-nvidia.sh` |
-| `20-stack.sh` | stack base, apps, curadoria | núcleo niri/Noctalia/greetd/áudio/portais, apps KDE essenciais, apps opcionais da tela de seleção (Brave/ONLYOFFICE/LocalSend/SSH_Orchestrator/Discover/KDE extras), remoção de jogos/PIM/LibreOffice, agendamento da remoção do Plasma |
+| `20-stack.sh` | stack base, apps, curadoria | núcleo Hyprland/quickshell/greetd/áudio/portais (COPR do Hyprland habilitado antes do dnf), apps KDE essenciais, apps opcionais da tela de seleção (Brave/ONLYOFFICE/LocalSend/SSH_Orchestrator/Discover/KDE extras), remoção de jogos/PIM/LibreOffice, agendamento da remoção do Plasma |
 | `25-devtools.sh` | ferramentas de desenvolvimento | gcc/make, `gh`, ipykernel/matplotlib, Rust (rustup), Node (nvm), pnpm/yarn, `@virtualization` + libvirtd |
 | `30-services.sh` | serviços do systemd | greetd assume o boot, DMs mascarados, daemons dispensáveis desligados, `tuned`/`oomd`, socket podman, módulo SELinux |
 | `40-tuning.sh` | memória e desempenho | zram zstd, sysctl, `compress=zstd:1` no btrfs, governor `performance` (sem bateria), oomd, perfil tuned |
-| `50-configs.sh` | configurações finais | niri, Noctalia, Breeze Dark/GTK/dconf, Plymouth/branding, greetd/PAM, wallpapers, apps padrão, zsh/alacritty, autostart, KWallet, Zed, skills |
-| `55-niri-zoom.sh` | **opt-in** (`--with-niri-zoom`) | compila niri patchado em podman e instala `/usr/local/bin/niri` + `zoom.kdl` |
-| `60-agent-skill.sh` | privilégio para agentes | `msbos-priv` + política polkit + listas em `/etc/msbos` + skills `msbos` e `noctalia-plugin` |
+| `50-configs.sh` | configurações finais | Hyprland, shell quickshell, Breeze Dark/GTK/dconf, Plymouth/branding, greetd/PAM, wallpapers, apps padrão, zsh/alacritty, autostart, KWallet, Zed, skills |
+| `60-agent-skill.sh` | privilégio para agentes | `msbos-priv` + política polkit + listas em `/etc/msbos` + skill `msbos` |
 | `99-cleanup-legacy.sh` | remove artefatos antigos | só remove quando o equivalente novo existe; arquiva backups; exige `--yes` |
 
 ## 4. Modelo de execução e garantias
@@ -118,14 +115,13 @@ sobrescreve config pessoal; `install_file` sobrescreve o que o msbos é dono, se
 
 **Dry-run.** `DRY_RUN=1` faz `run_cmd`/`run_sh` apenas logarem o que fariam, bloqueia
 `_backup_dst`/`install_file`, impede escrita de estado e impede acessos de rede (consulta de versão
-do agente de IA (Pi/OpenCode), download de lazydocker/SSH_Orchestrator, compilação do niri).
+do agente de IA (Pi/OpenCode), download de lazydocker/SSH_Orchestrator).
 
 **Fail-fast.** `set -euo pipefail` em todos os scripts; o orquestrador para na primeira etapa que
 falhar e informa como repetir. Etapas são idempotentes, então repetir é seguro.
 
 **Dependências de ordem.** `00` prepara o terreno antes das demais; `99` só roda depois que os
-arquivos novos existem; `50` depende de pacotes instalados em `20`/`25`; `55` depende do config do
-niri criado em `50`.
+arquivos novos existem; `50` depende de pacotes instalados em `20`/`25`.
 
 **Operações destrutivas.** Passam por `exige_ok`: sem `YES=1`, a operação é bloqueada (e em
 dry-run retorna 1 sem perguntar). Remoções em massa nunca são feitas ao vivo.
@@ -139,11 +135,9 @@ boot. A exceção controlada é `systemctl try-restart accounts-daemon` (etapa `
 |---|---|---|---|---|
 | `DRY_RUN` | `install.sh`; default em `lib/common.sh` | orquestrador, helpers e todas as etapas | `0\|1` | `1` simula tudo, sem sudo, sem estado e sem rede |
 | `YES` | `install.sh` | `exige_ok` (`20`, `99`) | `0\|1` | autoriza remoções sem perguntar |
-| `NO_GREETER` | `install.sh` | `20`, `50` | `0\|1` | não instala repo Terra/`noctalia-greeter`; usa o greeter padrão |
 | `TARGET_USER` | `install.sh` | `resolve_target_user` (`00`, `20`, `25`, `30`, `50`, `55`, `60`, `99`) | nome de usuário | dono da configuração; vazio → `SUDO_USER` → primeiro UID 1000–64999 |
 | `GPU_PROFILE` | `install.sh` | `10` | `auto\|intel\|amd\|nvidia\|hybrid\|none` | força o perfil de GPU |
 | `SKIP_REMOVE` | `install.sh` | `20` | `0\|1` | desliga curadoria e agendamento da remoção do Plasma |
-| `WITH_NIRI_ZOOM` | `install.sh`, `bootstrap.sh`, `firstboot.conf` | `55`, `lib/common.sh`, `msbos-firstboot` | `0\|1` | habilita o niri com zoom |
 | `MSBOS_ROOT` | `install.sh`, recalculado em `lib/common.sh` | todas as etapas | path absoluto | raiz do repositório |
 | `FEDORA_VERSION` | `require_fedora` | `10` | `VERSION_ID` | monta as URLs do RPM Fusion |
 | `SUDO_USER` | ambiente | `resolve_target_user` | usuário | fallback do usuário-alvo |
@@ -158,8 +152,8 @@ boot. A exceção controlada é `systemctl try-restart accounts-daemon` (etapa `
 | Agente de IA | `pkexec /usr/local/libexec/msbos-priv <subcomando>` — 7 ações polkit, `allow_any=no`, `allow_inactive=no`, `allow_active=auth_admin` (simulação com `auth_admin_keep`) |
 | Limites do `msbos-priv` | regex `^[A-Za-z0-9][A-Za-z0-9._+-]{0,99}$`, máx. 20 pacotes por instalação, máx. 25 remoções por chamada, `--no-autoremove`, recusa de pacotes/unidades fora das listas, `flock -n` em `/run/msbos-priv.lock`, log em `/var/log/msbos/actions.log` |
 | SELinux | helper em `/usr/local/libexec` recebe `bin_t` via `semanage fcontext` (fallback `chcon`); módulo `msbos-loadkeys-dontaudit` só suprime um AVC benigno do `loadkeys` |
-| Repositórios de terceiros | Terra com `includepkgs=noctalia-greeter*` + `priority=200`; RPM Fusion para NVIDIA; repos oficiais de Brave e ONLYOFFICE; Flathub para LocalSend |
-| Downloads verificados | lazydocker: `checksums.txt` da mesma release + `sha256sum -c`; niri-zoom: commit e patch fixados com SHA-256 conferido |
+| Repositórios de terceiros | COPR `nett00n/hyprland` com `includepkgs=hypr*,xdg-desktop-portal-hyprland*` (o Fedora não empacota o compositor); RPM Fusion para NVIDIA; repos oficiais de Brave e ONLYOFFICE; Flathub para LocalSend |
+| Downloads verificados | lazydocker: `checksums.txt` da mesma release + `sha256sum -c`; SSH_Orchestrator: RPM da release oficial |
 | Scripts remotos | `zed.dev/install.sh`, `sh.rustup.rs`, instalador do nvm, instalador do agente de IA (`pi.dev/install.sh` ou OpenCode) e clone do `agents-config` executam código de terceiros — decisão consciente do projeto, fora do dry-run; o agente só entra com `--agents` |
 
 ## 7. Catálogo das etapas
@@ -184,9 +178,12 @@ Instala `/etc/profile.d/msbos-nvidia.sh` no perfil NVIDIA/híbrido e avisa sobre
 
 A etapa mais extensa (~600 linhas) e a única que altera a composição de pacotes do sistema:
 
-- **Núcleo obrigatório** (`greetd niri noctalia jemalloc pipewire… portais polkit udisks2 gvfs
-  NetworkManager tuned curl git xdg-utils`, fontes Noto, `breeze-icon-theme`/`breeze-cursor-theme`),
-  com uma retentativa após `dnf clean all`.
+- **Repositório do compositor** antes de tudo: `install_file` do COPR `nett00n/hyprland` em
+  `/etc/yum.repos.d/msbos-hyprland.repo` (o dnf precisa dele para resolver o núcleo).
+- **Núcleo obrigatório** (`greetd tuigreet hyprland hypridle hyprlock hyprpolkitagent hyprshot
+  quickshell xdg-desktop-portal-hyprland jemalloc pipewire… portais polkit udisks2 gvfs
+  NetworkManager tuned curl git xdg-utils grim slurp wl-clipboard`, fontes Noto,
+  `breeze-icon-theme`/`breeze-cursor-theme`), com uma retentativa após `dnf clean all`.
 - **Utilitários/opcionais** instalados um a um; falha vira aviso.
 - **Apps KDE** (`dolphin konsole kwrite okular gwenview ark kcalc kamoso spectacle skanpage krdc
   krfb kolourpaint kde-connect kfind keditbookmarks kwalletmanager5 kjournald dragon elisa-player
@@ -221,8 +218,8 @@ Coloca o `greetd` no boot: desabilita **e mascara** `plasmalogin`/`gdm`/`sddm` (
 instalados), desabilita `avahi-daemon`, `cups` (mantendo `cups.socket`), `sssd`, `fprintd`,
 `dnf-automatic(.timer)`, `systemd-pstore`, `plasma-setup` e `bluetooth` sem hardware; habilita
 `greetd`, `tuned` (+ `tuned-ppd` ou `power-profiles-daemon`), `podman.socket` e `systemd-oomd`.
-Cria o usuário `greeter` e `/var/lib/noctalia-greeter` com contexto `xdm_var_lib_t`, instala o
-módulo SELinux `msbos-loadkeys-dontaudit`, cria o symlink `/var/run/docker.sock` →
+Não cria usuário de greeter: o `greetd` já traz o usuário `greeter` pelo `sysusers.d` do pacote.
+Instala o módulo SELinux `msbos-loadkeys-dontaudit`, cria o symlink `/var/run/docker.sock` →
 `/run/podman/podman.sock` e habilita o socket podman do usuário. **PackageKit não é desativado.**
 
 ### 7.6 `40-tuning.sh`
@@ -237,49 +234,32 @@ erro visível no boot.
 ### 7.7 `50-configs.sh`
 
 Configura o ambiente do usuário e do sistema: `plasma-welcomerc` (só a página de novidades),
-config do niri (uma vez no home; sempre em `/etc/xdg/niri/config.kdl` como fallback), portais,
-Noctalia (`config.toml` uma vez; `90-greeter-sync.toml` e `91-widget-control-center.toml` sempre;
-`settings.toml` e plugins só se ausentes), Breeze Dark (kdeglobals/kcminputrc só com chaves
+config do Hyprland (`hyprland.conf`/`hypridle.conf`/`hyprlock.conf`, uma vez no home), o shell do
+quickshell (os cinco `.qml` sempre atualizados — é o shell do projeto), o portal do Hyprland,
+Breeze Dark (kdeglobals/kcminputrc só com chaves
 vazias, GTK3/4, dconf, gsettings), Plymouth/branding, wallpapers, apps padrão via `xdg-mime`/
 `xdg-settings`, zsh (`chsh`, `/etc/shells`), alacritty, autostart, Secret Service do KWallet,
-jupyter/zed, `msbos-wallpaper`, `msbos-doctor`, `msbos-seapplet` e o sync do greeter.
+jupyter/zed, `msbos-wallpaper`, `msbos-doctor` e `msbos-seapplet`.
 
 Decisões relevantes:
 
 - **PAM do greetd não é sobrescrito**: o pacote do Fedora já traz `pam_selinux`; sem ele o SELinux
-  em enforcing bloqueia o `systemctl --user` da sessão e o niri volta ao login. Só restaura backup
+  em enforcing bloqueia o `systemctl --user` da sessão e a sessão volta ao login. Só restaura backup
   ou instala o asset quando o arquivo falta/perdeu `pam_selinux`.
-- **Sync do greeter**: `noctalia-greeter passwordless-sync enable <user>` cria a regra polkit
-  restrita; o `noctalia msg greeter-sync` só roda se essa regra foi habilitada na execução (sem
-  ela o `pkexec` abriria diálogo e o script ficaria preso). Numa instalação limpa, o primeiro sync
-  é feito pelo autostart `msbos-greeter-sync`.
-- **Bundle do greeter**: `/usr/share/msbos/greeter-assets` com symlink para as fontes do pacote e
-  `noctalia.svg` próprio; `NOCTALIA_GREETER_ASSETS_DIR` só é apontado se `tabler.ttf`,
-  `tabler.json` e o SVG existirem.
 - **`XwaylandVideoBridge`** é desligado (`Hidden=true`) porque, sem tray do Plasma, virava janela
   que não fechava; **`seapplet`** é substituído por `msbos-seapplet` (patch do `GLib.GError`).
-- Configs pessoais (`niri`, `noctalia/config.toml`, `zed`, `alacritty`, `.zshrc`, autostart,
+- Configs pessoais (`hypr/*.conf`, `zed`, `alacritty`, `.zshrc`, autostart,
   `~/.face`) usam `install_file_once`: apagar o arquivo restaura o padrão.
 
-### 7.8 `55-niri-zoom.sh` (opt-in)
-
-Sem `--with-niri-zoom` é no-op (apenas avisa se detectar instalação anterior). Com a flag: instala
-`podman`/`jq` se faltarem, baixa o commit fixado de `Atan-D-RP4/niri` e o patch local, confere os
-SHA-256, compila no container (`build-in-container.sh`, `cargo build --release`), valida `ldd` e
-`--version`, instala em `/usr/local/bin/niri` e grava `/usr/local/share/msbos/niri-zoom.commit`.
-O `/usr/bin/niri` do pacote permanece intacto. `msbos-niri-zoom-remove` faz o rollback; o zoom
-(`movement-mode "anchored"`, `pan-modifier "super"`) fica em `~/.config/niri/zoom.kdl`, incluído no
-config do usuário, e `msbos-zoom-reset` restaura 1.0.
-
-### 7.9 `60-agent-skill.sh`
+### 7.8 `60-agent-skill.sh`
 
 Instala `/usr/local/libexec/msbos-priv` (root:root 0755, contexto `bin_t`), a política
 `org.msbos.priv.policy`, as listas `/etc/msbos/allowed-units.list` e `/etc/msbos/protected.list`
-(só na primeira vez) e as skills `msbos` (referências sempre atualizadas, `local.md` só uma vez) e
-`noctalia-plugin` (árvore sempre atualizada) em `~/.agents/skills/`. Cria `/var/log/msbos` (0750)
+(só na primeira vez) e a skill `msbos` (referências sempre atualizadas, `local.md` só uma vez) em
+`~/.agents/skills/`. Cria `/var/log/msbos` (0750)
 e valida a política com `pkaction` em modo real.
 
-### 7.10 `99-cleanup-legacy.sh`
+### 7.9 `99-cleanup-legacy.sh`
 
 Remove units, binários, política, temas, ícones, diretórios e arquivos de `omyfedora`/`myos` — cada
 remoção condicionada à existência do equivalente novo. Arquiva backups antigos em
@@ -317,11 +297,11 @@ apps.
 | `msbos-firstboot.service` | oneshot, `RemainAfterExit` | instalação desatendida no primeiro boot (só via kickstart) | `bootstrap.sh --firstboot` |
 | `msbos-remove-plasma.service` | oneshot, `Before=graphical.target` | remove o shell do Plasma antes do login | `20-stack.sh` (após preflight + `--yes`) |
 | `msbos-cpu-governor.service` | oneshot, `RemainAfterExit` | fixa o governor em `performance` a cada boot | `40-tuning.sh` (só sem bateria) |
-| `greetd.service` | system | tela de login (Noctalia Greeter ou padrão) | `30-services.sh` |
+| `greetd.service` | system | tela de login (tuigreet) | `30-services.sh` |
 
-Sequência de boot: `firstboot` (se configurado) → `msbos-remove-plasma` → `greetd` → sessão niri →
-`spawn-at-startup` (noctalia, agente polkit) → autostarts do usuário (`msbos-greeter-sync`,
-`sealertauto`, XwaylandVideoBridge desligado).
+Sequência de boot: `firstboot` (se configurado) → `msbos-remove-plasma` → `greetd` (tuigreet) →
+sessão Hyprland → `exec-once` (quickshell, `msbos-wallpaper`, `hypridle`, `hyprpolkitagent`) →
+autostarts do usuário (`sealertauto`, XwaylandVideoBridge desligado).
 
 ## 10. Estado, logs e recuperação
 
@@ -332,15 +312,12 @@ Sequência de boot: `firstboot` (se configurado) → `msbos-remove-plasma` → `
 | `/etc/msbos/firstboot.conf` | parâmetros da instalação desatendida |
 | `/etc/msbos/{allowed-units.list,protected.list}` | extensões locais das listas do `msbos-priv` |
 | `/var/log/msbos/` | diretório 0750 com `actions.log`: toda ação e recusa do helper privilegiado |
-| `/var/log/msbos/niri-zoom-build.log` | log da compilação do niri patchado |
-| `/usr/local/share/msbos/niri-zoom.commit` | commit/patch/hash do niri instalado (opt-in) |
 | `<arquivo>.msbos-bak` | backup do primeiro arquivo sobrescrito por `install_file` |
 | `/var/backups/msbos-migration/<ts>` e `~/.local/state/msbos/migration-backups/` | backups da migração e dos artefatos legados |
-| `~/.local/state/msbos/greeter-sync.done` | marcador do sync único com o greeter |
 | `~/.local/state/msbos/agent-backups` | backups feitos pelo agente via `msbos-priv` |
 
 Recuperação: repetir a etapa isolada (`sudo bash scripts/NN-*.sh`) é seguro; `msbos-doctor`
-diagnostica o sistema instalado; `msbos-niri-zoom-remove` desfaz o zoom; remover um
+diagnostica o sistema instalado; remover um
 `.msbos-bak` e repetir a etapa restaura o padrão.
 
 ## 11. Verificação e observabilidade
@@ -351,7 +328,7 @@ diagnostica o sistema instalado; `msbos-niri-zoom-remove` desfaz o zoom; remover
 | `shellcheck -S warning` | lint dos scripts shell |
 | `tests/rename-guard.sh` | impede que nomes antigos apareçam fora dos scripts de migração/detecção |
 | `./install.sh --dry-run` | simulação completa, sem rede e sem escrita |
-| `msbos-doctor` | diagnóstico somente-leitura: base, etapas, greetd/PAM/greeter, niri/Noctalia, zoom, apps KDE, menu XDG, remoção do Plasma, Breeze Dark, zram/sysctl/governor, RAM idle, SELinux, Podman rootless, NVIDIA |
+| `msbos-doctor` | diagnóstico somente-leitura: base, etapas, greetd/PAM/greeter, Hyprland/quickshell, apps KDE, menu XDG, remoção do Plasma, Breeze Dark, zram/sysctl/governor, RAM idle, SELinux, Podman rootless, NVIDIA |
 | `/var/lib/msbos/steps/` | até onde a instalação chegou |
 
 ## 12. Tratamento de erros
@@ -363,7 +340,7 @@ diagnostica o sistema instalado; `msbos-niri-zoom-remove` desfaz o zoom; remover
 | Query que não pode falhar | falha fechada (`rpm -qa plasma-discover*` → `exit 1`) |
 | Operação destrutiva | `exige_ok` (bloqueia sem `--yes`); `preflight_remocao` aborta em conflito |
 | Download de terceiro | verificação de SHA-256; divergência aborta |
-| Config inválida gerada | validação antes de aplicar (zram-generator, `niri validate -c`) com rollback do backup |
+| Config inválida gerada | validação antes de aplicar (`hyprctl configerrors` na sessão, `zram-generator` na etapa) com rollback do backup |
 | Etapa interrompida | `trap`/subshell restauram `protected.d`; marcadores de estado dizem onde parou |
 
 ## 13. Migração e legado
@@ -403,7 +380,7 @@ sudo bash scripts/40-tuning.sh        # aplica uma etapa isolada
 Verificação local antes de enviar mudanças:
 
 ```bash
-for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/* assets/niri-zoom/*.sh; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
   first="$(head -n1 "$f")"
   case "$first" in *bash*|*'/sh'*|*dash*|*ksh*) bash -n "$f" || exit 1 ;; esac
 done

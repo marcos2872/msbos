@@ -7,7 +7,7 @@
 <h1 align="center">msbos</h1>
 
 <p align="center">
-  <strong>My personal Fedora-based distro, with niri + Noctalia v5.</strong><br>
+  <strong>My personal Fedora-based distro, with Hyprland + quickshell.</strong><br>
   <a href="README.md">Português</a> ·
   <a href="https://marcos2872.github.io/msbos/en/">Website</a> ·
   <a href="docs/index.en.md">Documentation</a> ·
@@ -17,8 +17,8 @@
 **msbos** is my personal Fedora-based distribution: a set of idempotent bash scripts that
 turns an **already installed Fedora 44/45** into a lean desktop, without its own ISO.
 Installation follows **route C**: instead of building an ISO, a bootstrap script replaces the
-Plasma shell with **niri** (a Wayland compositor) and **Noctalia v5**, installs the right GPU
-driver, and applies the memory and performance tuning. The **KDE apps stay**, and
+Plasma shell with **Hyprland** (a Wayland compositor) and **quickshell** (the project's own
+bar, launcher and dock), installs the right GPU driver, and applies the memory and performance tuning. The **KDE apps stay**, and
 applications keep the **Breeze Dark** theme, KDE's default dark theme.
 
 The focus is a lean, low-consumption desktop without giving up the everyday apps. There is no
@@ -27,21 +27,21 @@ numeric RAM target: usage varies with the kernel, drivers, GPU and hardware.
 > **Thanks to everyone who makes this possible.** msbos is just the personal glue
 > between excellent projects: the [Fedora Project](https://fedoraproject.org) and the
 > [KDE community](https://kde.org) provide the base and the applications;
-> [niri](https://github.com/YaLTeR/niri), by **YaLTeR**, provides the compositor;
-> [Noctalia](https://noctalia.dev) provides the shell and greeter; and
+> [Hyprland](https://hypr.land) provides the compositor; [quickshell](https://quickshell.org)
+> provides the kit the msbos shell is written with; and
 > [greetd](https://github.com/kennylevinsen/greetd), by **Kenny Levinsen**, handles login.
 > Thanks also to every upstream project listed in the
 > [full credits](docs/creditos.en.md). msbos is a personal project, not affiliated with
-> Fedora, KDE, niri or Noctalia.
+> Fedora, KDE, Hyprland or quickshell.
 
 ## What it is
 
 | Layer | Choice |
 |---|---|
 | Base | Fedora 44/45 KDE Plasma Desktop (or a minimal install) |
-| Graphical session | **niri** — a scrollable-tiling Wayland compositor |
-| Shell | **Noctalia v5** — bar, launcher, notifications, OSD and lock screen |
-| Login | **greetd** + Noctalia Greeter (replaces Plasma Login Manager) |
+| Graphical session | **Hyprland** — a dynamic-tiling Wayland compositor (from a COPR; Fedora does not package it) |
+| Shell | **quickshell** — bar, launcher and dock written in QML in this repo |
+| Login | **greetd** + tuigreet (replaces Plasma Login Manager) |
 | Apps | **KDE** essential apps + whatever you pick in the installer's **selection screen** (editors, office, browser, databases, cloud…) |
 | App theme | **Breeze Dark** (Qt via `kdeglobals`, GTK via dconf/`settings.ini`) |
 | Terminal | translucent **alacritty** with blur + **zsh** with autocomplete + lean **fastfetch** |
@@ -52,8 +52,8 @@ numeric RAM target: usage varies with the kernel, drivers, GPU and hardware.
 - Fedora **44 or 45** already installed, **x86_64**, with internet access and `sudo`.
 - Recommended base: **Fedora KDE** (the script removes the Plasma shell and keeps KDE apps).
 - Leaner alternative: a **minimal** Fedora install (the script adds everything else).
-- On a VM, you need **virtio-gpu with 3D acceleration** and GL on Spice — niri rejects
-  software rendering. See [VM and GPU](docs/instalacao.en.md#testing-in-a-vm).
+- On a VM, you need **virtio-gpu with 3D acceleration** and GL on Spice — without it the
+  session is slow or black. See [VM and GPU](docs/instalacao.en.md#testing-in-a-vm).
 
 ## Installation (basic)
 
@@ -78,28 +78,22 @@ cd msbos
 sudo reboot
 ```
 
-Niri's per-output zoom is **optional**: without `--with-niri-zoom`, msbos installs the package's
-niri, which has no zoom. To build the fork with per-monitor zoom, run the install with
-`--with-niri-zoom` — step by step, requirements and how to remove it later in
-[installation](docs/instalacao.en.md#niri-zoom-optional).
-
 The installer asks before scheduling the Plasma shell removal; nothing is stopped in the
-current session. The switch to greetd/niri takes effect on the **next boot**. Do **not**
+current session. The switch to greetd/Hyprland takes effect on the **next boot**. Do **not**
 run `install.sh` from Anaconda's `%post` — see [installation](docs/instalacao.en.md).
 
-After rebooting, the **niri** session appears on the greetd screen. On the first login,
-msbos automatically syncs the appearance with the login screen; the wallpaper shows up on
-the next logout/reboot (to repeat: `noctalia msg greeter-sync`). Basic shortcuts:
-`Super+T` terminal · `Super+Space` launcher · `Super+S` control center · `Super+P` displays.
+After rebooting, tuigreet asks for the user and password and starts the **Hyprland** session.
+Basic shortcuts: `Super+Space` launcher · `Super+Return` terminal · `Super+Q` close window ·
+`Super+1..5` workspaces · `Super+L` lock. The full list is in [daily use](docs/uso.en.md).
 
 ## Documentation
 
 | Document | Contents |
 |---|---|
 | [Installation](docs/instalacao.en.md) | Base images, VM, bootstrap, options, Anaconda and first steps |
-| [Daily use](docs/uso.en.md) | niri/Noctalia shortcuts, wallpapers, default apps, theme and personal configs |
-| [Architecture and steps](docs/arquitetura.en.md) | Script flow, the 7 base steps + migration (and the opt-in zoom), `lib/common.sh`, assets and verification |
-| [Troubleshooting](docs/solucao-de-problemas.en.md) | dnf, VM/GPU, flatpak, Noctalia, greeter and recovery |
+| [Daily use](docs/uso.en.md) | Hyprland/quickshell shortcuts, wallpapers, default apps, theme and personal configs |
+| [Architecture and steps](docs/arquitetura.en.md) | Script flow, the 7 base steps + migration, `lib/common.sh`, assets and verification |
+| [Troubleshooting](docs/solucao-de-problemas.en.md) | dnf, VM/GPU, flatpak, quickshell, greeter and recovery |
 | [Credits](docs/creditos.en.md) | Projects and people that make msbos possible |
 | [Index](docs/index.en.md) | Entry point for all documentation |
 

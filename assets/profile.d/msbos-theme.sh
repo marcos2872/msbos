@@ -1,8 +1,8 @@
-# msbos — ambiente da sessão niri com os componentes de tema do KDE (Breeze).
+# msbos — ambiente da sessão Hyprland com os componentes de tema do KDE (Breeze).
 #
 # O msbos não impõe tema próprio: os apps usam o "Breeze Dark" do KDE. Este
 # arquivo só aponta a sessão para os componentes certos:
-#   • cursor breeze_cursors 24px (o mesmo do KDE; sem isto o niri usaria o
+#   • cursor breeze_cursors 24px (o mesmo do KDE; sem isto o Hyprland usaria o
 #     default do sistema e divergiria dos apps);
 #   • platform theme Qt6 "kde" (plasma-integration): sem ele os apps Qt não
 #     aplicam o estilo/cores do kdeglobals (Breeze/BreezeDark).

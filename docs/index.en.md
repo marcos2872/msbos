@@ -1,7 +1,7 @@
 # msbos documentation
 
-**msbos** is my personal Fedora-based distribution, with the **niri** compositor and the
-**Noctalia v5** shell — without its own ISO. This folder holds the documentation that does not
+**msbos** is my personal Fedora-based distribution, with the **Hyprland** compositor and the
+**quickshell** shell (bar, launcher and dock written in this repo) — without its own ISO. This folder holds the documentation that does not
 fit in the [README](../README.en.md): detailed installation, daily use, how the steps work,
 troubleshooting and credits.
 
@@ -22,12 +22,12 @@ troubleshooting and credits.
 | Document | Contents |
 |---|---|
 | [Installation](instalacao.en.md) | Recommended base, downloads, VM with 3D, bootstrap, `install.sh` options, Anaconda and first steps |
-| [Daily use](uso.en.md) | niri/Noctalia shortcuts, wallpapers, default apps, Breeze Dark, personal configs, greeter and updates |
+| [Daily use](uso.en.md) | Hyprland/quickshell shortcuts, wallpapers, default apps, Breeze Dark, personal configs, greeter and updates |
 | [Architecture and steps](arquitetura.en.md) | Execution flow, `lib/common.sh`, the 7 base steps + migration (and the opt-in zoom), assets, state, verification and development |
-| [Troubleshooting](solucao-de-problemas.en.md) | dnf failures, VM/GPU, flatpak, Noctalia, greeter, Plasma and recovery |
+| [Troubleshooting](solucao-de-problemas.en.md) | dnf failures, VM/GPU, flatpak, quickshell, greeter, Plasma and recovery |
 | [Migration to msbos](migracao-msbos.en.md) | Moving from a previous install without reinstalling Fedora |
 | [Name history](historico.en.md) | The previous generations of the project name |
-| [Credits](creditos.en.md) | Fedora, KDE, niri, Noctalia, greetd and other upstream projects |
+| [Credits](creditos.en.md) | Fedora, KDE, Hyprland, quickshell, greetd and other upstream projects |
 
 ## Portuguese versions
 

@@ -52,37 +52,8 @@ if rpm -q sddm >/dev/null 2>&1; then
 fi
 on greetd
 
-# ─── 2. Usuário do greeter (noctalia-greeter) ───────────────────────────────
-if command -v noctalia-greeter-session >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
-  if ! id greeter >/dev/null 2>&1; then
-    run_cmd useradd -r -d /var/lib/noctalia-greeter -s /usr/sbin/nologin \
-      -c 'Noctalia Greeter' greeter
-  fi
-  # O diretório de estado tem de existir e pertencer ao greeter mesmo quando o
-  # usuário já existia (reinstalação, pacote anterior): o apply-appearance grava
-  # o sync.toml ali e falha silenciosamente se o diretório não existir.
-  run_cmd mkdir -p /var/lib/noctalia-greeter
-  run_cmd chown greeter:greeter /var/lib/noctalia-greeter
-
-  # SELinux: sem uma regra de contexto, os arquivos criados no home do greeter
-  # herdam var_lib_t — e o domínio xdm_t (sessão do greeter) não pode gravar
-  # nesse tipo. Sem isso, o greeter gera AVCs a cada boot (cache do Mesa,
-  # sync.toml) e o setroubleshoot notifica o usuário. Homes de DM em /var/lib
-  # usam xdm_var_lib_t (mesmo tipo do /var/lib/gdm). Idempotente: registra a
-  # regra apenas se ela ainda não existir e reaplica o restorecon.
-  if [[ -d /sys/fs/selinux && ( -d /var/lib/noctalia-greeter || ${DRY_RUN} == 1 ) ]] &&
-    command -v semanage >/dev/null 2>&1 && command -v restorecon >/dev/null 2>&1; then
-    if ! semanage fcontext -l 2>/dev/null | grep -q '^/var/lib/noctalia-greeter'; then
-      run_cmd semanage fcontext -a -t xdm_var_lib_t '/var/lib/noctalia-greeter(/.*)?' ||
-        warn "semanage: falha ao registrar o contexto do home do greeter"
-    fi
-    run_cmd restorecon -R /var/lib/noctalia-greeter ||
-      warn "restorecon: falha ao aplicar o contexto do home do greeter"
-  fi
-fi
-
-# ─── 2b. SELinux: falso positivo do loadkeys no login ───────────────────────
-# Quando o niri assume o console, o fbcon faz o deferred takeover e o udev
+# ─── 2. SELinux: falso positivo do loadkeys no login ────────────────────────
+# Quando o Hyprland assume o console, o fbcon faz o deferred takeover e o udev
 # reinicia o systemd-vconsole-setup. Ele roda `loadkeys -C /dev/tty1`; o tty1
 # já pertence ao usuário da sessão (logind, modo 0600), então o loadkeys_t
 # tenta abrir o VT com O_RDWR e O_WRONLY, o SELinux nega dac_override nas duas
@@ -145,8 +116,8 @@ log "serviço: pcscd sobe sob demanda (socket) — mantido assim"
 # auditd, ModemManager e switcheroo-control FICAM: auditoria/SELinux, modem WWAN
 # e seleção de GPU dependem de hardware e mexem em estabilidade.
 
-# wizard de primeiro login do Plasma: sem efeito sob o niri (o pacote sai na
-# remoção do shell; mascarado aqui para o caso de --skip-remove)
+# wizard de primeiro login do Plasma: sem efeito sob o Hyprland (o pacote sai
+# na remoção do shell; mascarado aqui para o caso de --skip-remove)
 if rpm -q plasma-setup >/dev/null 2>&1; then
   off plasma-setup
   mask plasma-setup

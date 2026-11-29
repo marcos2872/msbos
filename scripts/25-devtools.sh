@@ -490,7 +490,7 @@ if selecao_contem zed; then
       || warn "Zed: falha na instalação pelo script oficial"
   fi
   # O instalador oficial instala em ~/.local/bin, fora do PATH de sessões
-  # gráficas (niri); o symlink garante o comando no Super+E e em qualquer shell.
+  # gráficas (Hyprland); o symlink garante o comando no Super+E e em qualquer shell.
   # Só cria se o binário existir: um link pendente em /usr/local/bin esconde a
   # falha do instalador e confunde o diagnóstico.
   if [[ ${DRY_RUN} == 1 ]]; then

@@ -70,7 +70,7 @@ export NVM_DIR="$HOME/.nvm"
 
 # ─── Prompt minimalista (caminho + branch git + ❯) ──────────────────────────
 # Cores por NOME ANSI (azul, verde, cinza), não por hex: o terminal escolhe o
-# tom a partir da paleta ativa, então o prompt acompanha o tema do Noctalia.
+# tom a partir da paleta ativa do terminal.
 autoload -Uz vcs_info
 precmd() { vcs_info }
 zstyle ':vcs_info:git:*' formats '%F{green}(%b)%f '

@@ -36,7 +36,7 @@ scripts/20-stack.sh     # pacotes do stack, curadoria KDE, apps, remoção do Pl
 scripts/25-devtools.sh  # gcc, Rust, Node/nvm, pnpm/yarn, virtualização
 scripts/30-services.sh  # greetd, daemons, tuned/oomd, podman rootless, SELinux
 scripts/40-tuning.sh    # zram, sysctl, btrfs, governor, oomd
-scripts/50-configs.sh   # niri, Noctalia, Breeze, greetd, wallpapers, Zed, zsh
+scripts/50-configs.sh   # Hyprland, quickshell, Breeze, greetd, wallpapers, Zed, zsh
 scripts/60-agent-skill.sh # helper privilegiado (polkit), listas de root e skill de agentes
 assets/                 # arquivos instalados (configs, helpers, units, wallpapers)
 .github/workflows/ci.yml# bash -n, shellcheck e dry-run no Fedora 44
@@ -75,8 +75,8 @@ Detalhes importantes:
 
 - `install_file` usa `install -D -m` para criar diretórios-pai, definir dono/contexto SELinux
   do destino e preservar o modo do asset. Um `cp -a` herdaria o dono de quem clonou o repo.
-- `install_file_once` é a garantia de que `~/.config/niri/config.kdl`, `~/.zshrc`, o
-  `config.toml` do Noctalia e outros arquivos pessoais **nunca** são sobrescritos.
+- `install_file_once` é a garantia de que `~/.config/hypr/hyprland.conf`, `~/.zshrc` e outros
+  arquivos pessoais **nunca** são sobrescritos.
 - `render_file` existe para arquivos que precisam de um valor calculado (por exemplo,
   `__MINFREE__` no sysctl e `__TU_HOME__` no widget do control center).
 - `exige_ok` retorna sucesso com `--yes`; em dry-run, bloqueia e registra; em modo interativo,
@@ -90,7 +90,6 @@ Contrato entre `install.sh`, `bootstrap.sh` e as etapas:
 |---|---|---|
 | `DRY_RUN` | `0` | `1` simula tudo, sem escrever, remover ou acessar a rede |
 | `YES` | `0` | `1` autoriza operações destrutivas sem perguntar |
-| `NO_GREETER` | `0` | `1` não adiciona o repo Terra nem instala o Noctalia Greeter |
 | `TARGET_USER` | vazio | Usuário-alvo; se vazio, resolve `SUDO_USER`/UID ≥ 1000 |
 | `GPU_PROFILE` | `auto` | `auto`, `intel`, `amd`, `nvidia`, `hybrid` ou `none` |
 | `SKIP_REMOVE` | `0` | `1` nunca remove pacotes (inclusive o shell do Plasma e o LibreOffice) |
@@ -98,11 +97,9 @@ Contrato entre `install.sh`, `bootstrap.sh` e as etapas:
 O bootstrap acrescenta `MSBOS_REF`, `MSBOS_REPO`, `MSBOS_URL` e `MSBOS_KEEP`.
 As etapas também leem `FEDORA_VERSION`, exportada por `require_fedora`.
 
-## As sete etapas base + a opt-in de zoom + migração
+## As sete etapas base + migração
 
-Além das sete etapas base abaixo, o `install.sh` roda `55-niri-zoom.sh` quando chamado com
-`--with-niri-zoom` (compila o fork do niri com zoom por output; sem a flag é no-op),
-`00-migrate-names.sh` (prepara uma instalação
+Além das sete etapas base abaixo, o `install.sh` roda `00-migrate-names.sh` (prepara uma instalação
 antiga, sem apagar nada) e `99-cleanup-legacy.sh` (remove os artefatos antigos depois que os
 novos já existem). Em uma instalação nova, as duas de migração são no-op.
 
@@ -117,16 +114,18 @@ novos já existem). Em uma instalação nova, as duas de migração são no-op.
   Mesa e microcódigo. Com Secure Boot ativo, avisa que a chave do akmod precisa ser enrolada.
 - **Intel/AMD**: instala `mesa-dri-drivers` e o microcódigo (`microcode_ctl` ou
   `amd-ucode-firmware`).
-- **none**: avisa que a renderização será por software (llvmpipe) — o niri não funciona nesse
-  modo por design.
+- **none**: avisa que a renderização será por software (llvmpipe) — o Hyprland fica lento nesse
+  modo, e uma VM sem GL mal sai da tela preta.
 
 O driver efetivo só vale depois do reboot.
 
 ### `20-stack.sh` — stack, apps e curadoria
 
-- **Núcleo**: `greetd`, `niri`, `noctalia`, `jemalloc`, PipeWire/WirePlumber, portais
-  (`xdg-desktop-portal` + `-gtk` + `-gnome`), polkit/polkit-kde, udisks2/gvfs, NetworkManager,
-  tuned, fontes Noto, ícones/cursor Breeze e o tema Plymouth spinner.
+- **Núcleo**: `greetd` + `tuigreet`, `hyprland`/`hypridle`/`hyprlock`/`hyprpolkitagent`/`hyprshot`
+  (do COPR `nett00n/hyprland`, habilitado por `assets/yum.repos.d/hyprland-copr.repo`), `quickshell`
+  (oficial do Fedora), `xdg-desktop-portal-hyprland`, `jemalloc`, PipeWire/WirePlumber, portais
+  (`xdg-desktop-portal` + `-gtk`), polkit/polkit-kde, udisks2/gvfs, NetworkManager,
+  tuned, fontes Noto, grim/slurp/wl-clipboard, ícones/cursor Breeze e o tema Plymouth spinner.
 - **Energia**: usa `tuned-ppd` se presente; senão instala `power-profiles-daemon`.
 - **Utilitários**: alacritty, brightnessctl, playerctl, ntfs-3g, exfatprogs, dosfstools;
   opcionais `swaybg`, `wlsunset`, `ddcutil`, `pipewire-alsa`.
@@ -150,8 +149,8 @@ O driver efetivo só vale depois do reboot.
 - **Contêineres**: `lazydocker` (repo do Fedora ou binário da release com sha256 verificado) e
   `podman-docker`.
 - **Bluetooth**: instala `bluez` apenas se houver adaptador.
-- **Greeter**: sem `--no-greeter`, adiciona o repo Terra e instala `noctalia-greeter`; se
-  falhar, avisa e o greetd usa o greeter padrão.
+- **Greeter**: instala o `tuigreet` (repo do Fedora) — o login é em texto e sobe direto no
+  Hyprland; não há greeter gráfico nem repo de terceiro para ele.
 - **Apps opcionais**: vêm da tela de seleção (`MSBOS_WITH`). Só os apps KDE que resolvem os
   MIME padrão (Dolphin, Konsole, KWrite, Okular, Gwenview, Ark) e as Configurações do sistema
   entram sempre. Brave e ONLYOFFICE pelos repos oficiais, SSH_Orchestrator pelo RPM da release
@@ -180,8 +179,8 @@ Tudo é idempotente: detecta o que já existe e pula.
 
 - Mascara `plasmalogin`, `gdm` e `sddm` (se existirem) e habilita o `greetd`. Nada é parado
   na sessão atual.
-- Cria o usuário `greeter` (quando o Noctalia Greeter está disponível), ajusta o contexto
-  SELinux `xdm_var_lib_t` para `/var/lib/noctalia-greeter` e aplica `restorecon`.
+- Não cria usuário de greeter: o `greetd` traz o usuário `greeter` pelo seu próprio
+  `sysusers.d`, e o tuigreet roda com ele.
 - Instala o módulo SELinux local `msbos-loadkeys-dontaudit`, que silencia o falso positivo
   do `loadkeys` no VT da sessão.
 - Desativa `avahi-daemon`, `cups` (o `cups.socket` continua para impressão sob demanda),
@@ -213,18 +212,15 @@ Tudo é idempotente: detecta o que já existe e pula.
 - **Plasma Welcome**: instala `/etc/xdg/plasma-welcomerc`, bloqueando somente
   `ShowUpdatePage[$i]=false`; a página de novidades pós-update fica oculta, mas, se instalado,
   o Welcome permanece disponível e pode ser aberto manualmente.
-- **niri**: instala `~/.config/niri/config.kdl` uma única vez e o fallback
-  `/etc/xdg/niri/config.kdl` sempre (com backup).
-- **Portal do niri**: `~/.config/xdg-desktop-portal/niri-portals.conf` fixa o
-  `FileChooser` no backend GTK; o GNOME fica como padrão para o `ScreenCast` (o
-  `FileChooser` do GNOME delega ao Nautilus, que o msbos não instala).
-- **Noctalia**: `config.toml` uma vez; `90-greeter-sync.toml` e
-  `91-widget-control-center.toml` são atualizados; paletas com backup; `settings.toml` e
-  plugins só se ausentes. O `settings.toml` embarcado declara `config_version = 16`
-  (o maior schema que o noctalia 5.4.1 do F44 aceita — com 20 o shell recusa o arquivo
-  inteiro no boot); o 5.6.0 do F45 migra para 20 mantendo o layout. Um `settings.toml`
-  já instalado que peça schema maior que o nosso é substituído (o antigo vai para
-  `.msbos-bak`), senão a sessão fica nos defaults.
+- **Hyprland**: instala `~/.config/hypr/hyprland.conf`, `hypridle.conf` e `hyprlock.conf`
+  uma única vez (os atalhos e os tempos de bloqueio são do usuário; o msbos não tem fallback
+  de sistema porque o Hyprland não lê `/etc/xdg`).
+- **Shell (quickshell)**: os cinco `.qml` (`shell`, `Bar`, `Launcher`, `Dock`, `Theme`) são do
+  projeto e **sempre** atualizados, com backup `.msbos-bak`. O quickshell faz hot-reload ao
+  salvar; o launcher atende `quickshell ipc call launcher toggle` (é o que o `Super+Space` chama).
+- **Portal do Hyprland**: `~/.config/xdg-desktop-portal/hyprland-portals.conf` deixa
+  `default=hyprland;gtk`, o `FileChooser` no GTK e o `Secret` no KWallet (com o gnome-keyring
+  como fallback, se o usuário o instalar).
 - **Breeze Dark**: preenche `kdeglobals`/`kcminputrc` só com chaves vazias; instala
   `gtk-3.0`/`gtk-4.0/settings.ini`, o padrão dconf, o `profile.d/msbos-theme.sh` e aplica
   `gsettings` como o usuário.
@@ -241,10 +237,9 @@ Tudo é idempotente: detecta o que já existe e pula.
   `/etc/os-release.d`. O `msbos-doctor` avisa quando os dois arquivos divergem (upgrade do
   Fedora) ou quando o symlink do fedora-release voltou.
 - **Wallpapers**: instala o helper e as imagens em `/usr/share/msbos-walls/`.
-- **greetd**: escolhe Noctalia Greeter (com bundle de mascote) ou o greeter padrão; preserva o
-  `/etc/pam.d/greetd` do pacote quando ele já tem `pam_selinux`; habilita o sync sem prompt via
-  Polkit e dispara o Sync Now (se já houver uma sessão Noctalia; em instalação limpa, o
-  autostart `msbos-greeter-sync` faz o primeiro sync no login).
+- **greetd**: renderiza `tuigreet --time --remember --remember-user-session --asterisks
+  --cmd Hyprland` em `/etc/greetd/config.toml`; preserva o `/etc/pam.d/greetd` do pacote
+  quando ele já tem `pam_selinux`.
 - **Zed**: instala `assets/zed/` uma vez e o kernelspec `zed-python` do REPL.
 - **Agente de IA** (`--agents`, opcional): `pi` instala o Pi (`pi.dev/install.sh`) e clona o
   `agents-config` na branch `pi`; `opencode` instala a CLI v2 e clona a branch `main`. Nos dois
@@ -253,22 +248,10 @@ Tudo é idempotente: detecta o que já existe e pula.
   `xdg-mime`.
 - **Terminal**: alacritty e `.zshrc` uma vez; define zsh como shell e garante o caminho em
   `/etc/shells` (necessário para o `pkexec` do sync do greeter).
-- **Autostart**: instala o seapplet com patch, desliga o XwaylandVideoBridge (`Hidden=true`) e
-  instala o `msbos-greeter-sync`, que sincroniza a aparência com o greeter no primeiro
-  login (marcador em `~/.local/state/msbos/greeter-sync.done`).
-- **Permissões**: ajusta o dono dos arquivos do usuário e, se houver sessão Noctalia, dispara
-  o sync final do greeter.
-
-### `55-niri-zoom.sh` — zoom por output (opt-in)
-
-Só roda com `--with-niri-zoom` (`WITH_NIRI_ZOOM=1`); sem a flag é no-op. Compila o commit
-fixado do PR niri-wm/niri#3246 + o patch local (`assets/niri-zoom/niri-zoom-anchored.patch`)
-em um container Fedora 44 e instala `/usr/local/bin/niri` (o `/usr/bin/niri` do pacote fica
-intacto), com marcador de versão para idempotência. Instala `~/.config/niri/zoom.kdl`
-(`movement-mode "anchored"` + `pan-modifier "super"`, `Mod+Alt+scroll`, reset e trava) e
-adiciona `include "zoom.kdl"` ao config do usuário com backup e validação; se o config ficar
-inválido, restaura o backup. Também instala os helpers `msbos-zoom-reset` e
-`msbos-niri-zoom-remove`. Em `--dry-run` não acessa a rede, não chama podman e não compila.
+- **Autostart**: instala o seapplet com patch e desliga o XwaylandVideoBridge
+  (`Hidden=true`), que sem o tray do Plasma vira janela fantasma.
+- **Permissões**: ajusta o dono dos arquivos do usuário (`~/.config/hypr`,
+  `~/.config/quickshell` etc.).
 
 ### `60-agent-skill.sh` — helper privilegiado e skill de agentes
 
@@ -279,16 +262,15 @@ inválido, restaura o backup. Também instala os helpers `msbos-zoom-reset` e
   opção) e lista de pacotes protegidos. `dnf-upgrade` atualiza o sistema inteiro (sem nomes
   de pacote) e aborta se a transação removeria um protegido; **o helper nunca reinicia nem
   desliga a máquina**. O `--dry-run` valida argumentos e checa os protegidos sem privilégio.
-- **Polkit**: instala `org.msbos.priv.policy` (auth_admin) e avisa se o agente polkit-kde
+- **Polkit**: instala `org.msbos.priv.policy` (auth_admin) e avisa se o `hyprpolkitagent`
   não estiver rodando na sessão — sem ele o `pkexec` não abre a janela de senha.
 - **Listas de root**: `/etc/msbos/{allowed-units,protected}.list`, instaladas uma vez; o
   agente não as edita.
 - **Trilha**: `/var/log/msbos/actions.log` (0750 root) registra `EXEC`,
   `SIMULATE-REMOVE`, `DENY` e `RESULT rc=` de cada chamada.
-- **Skills**: copia `assets/agents/skills/msbos/` para `~/.agents/skills/msbos/`
-  (arquivos do projeto sempre atualizados, com backup; `references/local.md` uma vez), copia
-  `assets/agents/skills/noctalia-plugin/` para `~/.agents/skills/noctalia-plugin/` (sempre
-  atualizada) e cria `~/.local/state/msbos/agent-backups/`.
+- **Skill**: copia `assets/agents/skills/msbos/` para `~/.agents/skills/msbos/` (arquivos do
+  projeto sempre atualizados, com backup; `references/local.md` uma vez) e cria
+  `~/.local/state/msbos/agent-backups/`.
 
 ## Assets e propriedade dos arquivos
 
@@ -298,11 +280,11 @@ CIL instalados via `semodule`, não arquivos copiados.
 
 | Tipo | Exemplos | Política |
 |---|---|---|
-| Config pessoal | `niri/config.kdl`, `noctalia/config.toml`, `.zshrc`, `alacritty.toml`, `zed/*` | `install_file_once` — nunca sobrescreve |
-| Config do projeto | `/etc/xdg/niri/config.kdl`, `/etc/xdg/plasma-welcomerc`, tema GTK/dconf, `profile.d`, wallpapers, helpers, `applications/msbos-usuarios.desktop`, `xdg-desktop-portal/niri-portals.conf` | `install_file` — atualiza com backup |
-| Estado da GUI | `~/.local/state/noctalia/settings.toml`, plugins | Só instala se ausente |
+| Config pessoal | `hypr/hyprland.conf`, `hypr/hypridle.conf`, `hypr/hyprlock.conf`, `.zshrc`, `alacritty.toml`, `zed/*` | `install_file_once` — nunca sobrescreve |
+| Config do projeto | `quickshell/*.qml`, `/etc/xdg/plasma-welcomerc`, tema GTK/dconf, `profile.d`, wallpapers, helpers, `applications/msbos-usuarios.desktop`, `xdg-desktop-portal/hyprland-portals.conf` | `install_file` — atualiza com backup |
+| Repositório de terceiro | `yum.repos.d/hyprland-copr.repo` (COPR `nett00n/hyprland`, com `includepkgs`) | `install_file` |
 | Módulos SELinux | `assets/selinux/*.cil` | Instalados via `semodule` |
-| Helper e skills de agentes | `assets/libexec/msbos-priv`, `assets/polkit/*.policy`, `assets/agents/skills/{msbos,noctalia-plugin}/*` | `install_file` (helper 755 root com `bin_t`, política 644); `references/local.md` uma vez |
+| Helper e skills de agentes | `assets/libexec/msbos-priv`, `assets/polkit/*.policy`, `assets/agents/skills/msbos/*` | `install_file` (helper 755 root com `bin_t`, política 644); `references/local.md` uma vez |
 
 ## Idempotência, backups e estado
 
@@ -329,10 +311,10 @@ CIL instalados via `semodule`, não arquivos copiados.
   se falhar, tenta de novo no boot seguinte. A remoção usa `--no-autoremove` para manter as
   dependências do shell.
 - **PAM**: o `/etc/pam.d/greetd` precisa de `pam_selinux`; sem ele o `systemctl --user` da
-  sessão é negado e o niri volta para o login. O instalador preserva o arquivo do pacote e só
+  sessão é negado e a sessão volta para o login. O instalador preserva o arquivo do pacote e só
   restaura a versão do projeto se detectar uma versão antiga sem `pam_selinux`.
-- **SELinux**: o contexto do home do greeter (`xdm_var_lib_t`) e o módulo
-  `msbos-loadkeys-dontaudit` evitam AVCs/falsos positivos no login.
+- **SELinux**: o módulo `msbos-loadkeys-dontaudit` evita o falso positivo do `loadkeys` no
+  VT da sessão.
 
 ## Decisões de projeto
 
@@ -341,7 +323,8 @@ CIL instalados via `semodule`, não arquivos copiados.
 | **Rota C** (script sobre Fedora existente) | Sem ISO, sem infraestrutura de build; usa a base e o hardware já instalados |
 | **Manter apps KDE** | O usuário ganha o desktop enxuto sem perder Dolphin, Konsole, Kate, Okular etc. |
 | **Breeze Dark** | É o dark padrão do KDE; os apps continuam consistentes com o ecossistema |
-| **Noctalia em duas camadas** | Estilo no `config.toml`, estado da GUI no `settings.toml`; personalização da GUI sobrevive |
+| **Hyprland via COPR** | É o único jeito de ter o compositor no Fedora 44/45 (o Fedora não o empacota); `includepkgs` impede que o COPR sobreponha pacotes oficiais |
+| **Shell escrito no repo (quickshell)** | A barra/launcher/dock são `.qml` versionados: o visual é do projeto e atualiza com ele, sem depender de um app de terceiro |
 | **Configs pessoais uma vez** | Uma reexecução do instalador não come atalhos, temas e ajustes do usuário |
 | **Nada é parado na sessão viva** | Evita derrubar o instalador e a sessão no meio de uma transação dnf |
 | **Sem atualização automática** | O usuário controla quando atualizar (o `dnf-automatic` é desativado) |
@@ -373,7 +356,7 @@ direto no runner:
 1. **sintaxe** — `bash -n` em todos os arquivos com shebang shell (um por vez).
 2. **lint** — `shellcheck -S warning`.
 3. **dry-run** — cria um usuário `ci` (UID 1000) e roda `./install.sh --dry-run --user ci`,
-   também com `--with-niri-zoom` (a etapa `55` valida os assets sem rede nem compilação).
+   e exige que nenhuma etapa acesse a rede.
 4. **rebranding** — `tests/rename-guard.sh`: bloqueia os nomes antigos fora dos scripts de
    migração/detecção e da documentação histórica.
 5. **agent-skill** — a fase 1 de `tests/agent-skill/run.sh`: valida os assets do helper

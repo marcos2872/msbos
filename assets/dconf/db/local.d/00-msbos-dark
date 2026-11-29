@@ -4,7 +4,7 @@
 # (que usam o Breeze Dark do kdeglobals — ver 50-configs.sh).
 # NOTA: o caminho org/gnome/desktop/interface é só o transporte do padrão
 # freedesktop (lido por GTK/libadwaita/portais) — o desktop GNOME não está
-# instalado; o Fedora usa o KDE e o msbos troca o shell pelo niri.
+# instalado; o Fedora usa o KDE e o msbos troca o shell pelo Hyprland.
 # Valores = os defaults do Fedora KDE: tema GTK Breeze (variante escura via
 # prefer-dark), ícones breeze-dark e cursor breeze_cursors.
 [org/gnome/desktop/interface]

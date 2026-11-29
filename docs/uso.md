@@ -2,211 +2,86 @@
 
 [Português](uso.md) · [English](uso.en.md)
 
-Depois do reboot, o **greetd** apresenta a sessão **niri**. O Noctalia v5 desenha a barra, o
-launcher, as notificações, o OSD e a tela de bloqueio; os apps do KDE continuam disponíveis e
-usam o **Breeze Dark**.
+Depois do reboot, o **greetd** (tuigreet) pede usuário e senha e sobe a sessão **Hyprland**.
+O **quickshell** desenha a barra superior, o launcher e o dock do msbos; os apps do KDE
+continuam disponíveis e usam o **Breeze Dark**.
 
 ## Atalhos
 
-Os atalhos abaixo são os padrões instalados em `~/.config/niri/config.kdl`. Se você editar o
-arquivo, suas escolhas são preservadas nas reexecuções do instalador.
-
-### Noctalia e apps
+Os atalhos abaixo são os padrões instalados em `~/.config/hypr/hyprland.conf`. O arquivo é
+instalado **uma vez**: suas escolhas são preservadas nas reexecuções do instalador.
 
 | Atalho | Ação |
 |---|---|
-| `Super+Space` ou `Super+D` | Launcher do Noctalia |
-| `Super+S` | Control center |
-| `Super+Shift+Comma` | Configurações do Noctalia |
-| `Super+P` | Gerenciador de monitores (plugin Niri Displays) |
-| `Alt+Tab` | Window switcher (segura para navegar) |
-| `Super+Alt+L` | Bloquear a sessão |
-| `Super+T` / `Super+Shift+T` | Terminal (alacritty) |
+| `Super+Space` | Launcher (Spotlight) |
+| `Super+Return` | Terminal (alacritty) |
 | `Super+B` | Brave |
 | `Super+E` | Zed |
-| `Print` | Screenshot (interface do niri) |
-| `Ctrl+Print` | Screenshot da tela inteira |
-| `Alt+Print` | Screenshot da janela em foco |
-| `Super+Shift+D` | Alterna o modo desktop comum (tudo flutuante) |
-
-### Janelas e colunas (niri)
-
-| Atalho | Ação |
-|---|---|
-| `Super+O` | Overview |
+| `Super+F` | Dolphin |
 | `Super+Q` | Fechar a janela |
-| `Super+Setas` ou `Super+H/J/K/L` | Focar coluna/janela |
-| `Super+Ctrl+Setas` ou `Super+Ctrl+H/J/K/L` | Mover coluna/janela |
-| `Super+Shift+Setas` ou `Super+Shift+H/J/K/L` | Focar o monitor vizinho |
-| `Super+Shift+Ctrl+Setas` ou `Super+Shift+Ctrl+H/J/K/L` | Mover a coluna para outro monitor |
-| `Super+R` / `Super+Shift+R` | Alternar largura predefinida da coluna (para frente/para trás) |
-| `Super+Ctrl+Shift+R` | Alternar altura predefinida da janela |
-| `Super+Ctrl+R` | Resetar a altura da janela |
-| `Super+Minus` / `Super+Equal` | Diminuir/aumentar a largura da coluna |
-| `Super+Shift+Minus` / `Super+Shift+Equal` | Diminuir/aumentar a altura da janela |
-| `Super+F` | Maximizar a coluna |
-| `Super+Shift+F` | Tela cheia |
-| `Super+M` | Maximizar a janela até as bordas |
-| `Super+Ctrl+F` | Expandir a coluna até a largura disponível |
-| `Super+C` / `Super+Ctrl+C` | Centralizar a coluna / as colunas visíveis |
-| `Super+V` | Alternar janela flutuante |
-| `Super+Shift+V` | Alternar o foco entre flutuantes e tiling |
-| `Super+W` | Alternar a coluna para abas |
-| `Super+Comma` / `Super+Period` | Consumir a janela na coluna / expulsar da coluna |
-| `Super+BracketLeft` / `Super+BracketRight` | Consumir ou expulsar para a esquerda/direita |
-| `Super+Shift+Slash` | Overlay de atalhos |
-| `Super+Shift+P` | Desligar os monitores |
-| `Super+Shift+E` ou `Ctrl+Alt+Delete` | Sair do niri |
-| `Super+Escape` | Inibir atalhos do compositor |
+| `Super+W` | Alternar tiling/flutuante da janela |
+| `Super+J` | Dividir o grupo (split) |
+| `Super+Setas` | Focar a janela na direção |
+| `Super+Shift+Setas` | Mover a janela na direção |
+| `Super+1`…`Super+5` | Ir para o workspace 1…5 |
+| `Super+Shift+1`…`Super+Shift+5` | Mover a janela para o workspace 1…5 |
+| `Super` + botão esquerdo / direito | Arrastar / redimensionar a janela |
+| `Print` | Captura de região (vai para a área de transferência) |
+| `Super+Shift+Print` | Captura da tela inteira |
+| `Super+L` | Bloquear a sessão |
+| `Super+Shift+M` | Sair da sessão |
+| `Super+Shift+R` | Recarregar a config do compositor |
+| `XF86Audio*` / `XF86MonBrightness*` | Volume, mídia e brilho |
 
-### Áreas de trabalho
+A referência completa do compositor está em <https://wiki.hyprland.org>. O que não estiver
+mapeado acima não existe: para adicionar, edite o `hyprland.conf` e rode `Super+Shift+R`.
 
-| Atalho | Ação |
+## O shell: quickshell
+
+O shell do desktop é o **quickshell** rodando os `.qml` de `~/.config/quickshell/`:
+
+| Arquivo | Papel |
 |---|---|
-| `Super+1`…`Super+9` | Ir para a área de trabalho 1…9 |
-| `Super+Ctrl+1`…`Super+Ctrl+9` | Mover a coluna para a área 1…9 |
-| `Super+U` / `Super+I` ou `Super+Page_Down` / `Super+Page_Up` | Área de trabalho abaixo/acima |
-| `Super+Ctrl+U` / `Super+Ctrl+I` | Mover a coluna para a área abaixo/acima |
-| `Super+Shift+U` / `Super+Shift+I` | Mover a área de trabalho abaixo/acima |
-| `Super+Home` / `Super+End` | Primeira/última coluna |
-| `Super+Ctrl+Home` / `Super+Ctrl+End` | Mover a coluna para a primeira/última posição |
+| `shell.qml` | entrada: carrega a barra, o launcher e o dock |
+| `Bar.qml` | barra superior: workspaces (1…5), título da janela em foco, bandeja e relógio |
+| `Launcher.qml` | busca de aplicativos, aberta com `Super+Space` |
+| `Dock.qml` | dock flutuante na borda de baixo com os apps fixos, com ampliação no hover |
+| `Theme.qml` | paleta e medidas (fundo `#0B0B0D`, destaque azul, espaçamento 4/8/12) |
 
-O restante (scroll do mouse com `Super`, redimensionamento, etc.) segue os defaults do niri.
-A referência completa do compositor está em <https://github.com/YaLTeR/niri/wiki>.
+Os cinco arquivos são **do projeto**: o instalador atualiza a cada execução, com backup
+`.msbos-bak`. Para personalizar de verdade, mude o `.qml` no repositório
+(`assets/quickshell/`) e rode de novo — ou edite o arquivo no home, sabendo que a próxima
+instalação sobrescreve.
 
-## Zoom do niri (opcional)
-
-Com a instalação feita com `--with-niri-zoom`, o compositor ganha zoom de acessibilidade por
-monitor. Para instalar depois num sistema que já tem o msbos, o passo a passo está em
-[instalação](instalacao.md#zoom-do-niri-opcional).
-
-A tela de seleção do instalador pergunta isso no fim: **niri padrão** (o pacote do Fedora, opção
-já marcada) ou **niri com zoom** (o fork do msbos em `/usr/local/bin/niri`, com o pacote do
-sistema intacto). Sem terminal vale o padrão; o caminho não interativo é `--with-niri-zoom`.
-
-| Atalho | Ação |
-|---|---|
-| `Super+Alt+scroll` | Ajusta o zoom no monitor focado |
-| `Super+Alt+=` / `Super+Alt+-` | Zoom in/out pelo teclado |
-| `Super+Alt+0` | Destrava e volta para 1.0 |
-| `Super+Alt+Z` | Trava/destrava o ponto focal |
-
-O viewport ancora no cursor e **não** segue o mouse sozinho. Segure `Super` e mova o mouse para
-fazer o pan; ao soltar, o zoom fica parado no último ponto. O `Super+Alt+scroll` também segura o
-`Super`, então o zoom acompanha o cursor durante o gesto e para quando você solta.
-
-O msbos configura `zoom-filter-threshold 4.0`: até 4× a ampliação é interpolada (suave, sem
-blocos) e só de 4× até o `max-zoom` de 6× o niri usa o pixel "crisp". O padrão do niri é 2.0, o
-que deixava a tela quadriculada já em 2×. Para mudar, edite `~/.config/niri/zoom.kdl`.
-
-Para remover o fork e voltar ao niri do pacote:
+O quickshell **faz hot-reload**: salvar qualquer `.qml` reinicia o shell sozinho. O launcher
+também atende ao IPC, que é o que os atalhos chamam:
 
 ```bash
-sudo msbos-niri-zoom-remove
+quickshell ipc call launcher toggle   # abre/fecha (Super+Space)
+quickshell ipc call launcher close
 ```
 
-## Modo desktop comum (tudo flutuante)
-
-O niri é um compositor de **tiling rolável**: janelas viram colunas e a área de trabalho rola na
-horizontal. Não existe um "desligar o tiling" — mas dá para fazer o desktop se comportar como um
-comum, com todas as janelas **flutuantes** (no niri, janela flutuante vive num espaço 2D normal:
-sem colunas e sem scroll).
-
-O msbos entrega isso como um interruptor, em vez de config fixa:
-
-```bash
-msbos-niri-float on       # tudo flutuante (desktop comum)
-msbos-niri-float off      # volta ao tiling rolável
-msbos-niri-float          # alterna
-msbos-niri-float status   # mostra o modo atual
-```
-
-Ou pelo atalho **`Super+Shift+D`**. A troca é imediata: o helper reescreve o fragmento
-`~/.config/niri/float-all.kdl` (incluído pelo `config.kdl`) e o niri recarrega sozinho — nenhuma
-janela é fechada e o estado sobrevive a logins.
-
-As janelas **já abertas** também mudam de modo: a window-rule só alcança as próximas, então o
-helper converte as existentes uma a uma via IPC (no `off`, elas voltam para o tiling). É
-idempotente: rodar `on` de novo não muda nada se já está tudo flutuando.
-
-Com o modo ligado:
-
-| Atalho | Ação |
-|---|---|
-| `Super` + botão esquerdo | Arrasta a janela |
-| `Super` + botão direito | Redimensiona |
-| `Super+M` | Maximiza até as bordas da tela |
-| `Super+V` | Devolve a janela focada ao tiling (só ela) |
-| `Super+Shift+V` | Alterna o foco entre flutuantes e tiling |
-
-O que você perde: não há snap de metade de tela por atalho (como no KDE) — dois apps lado a lado
-viram trabalho manual com o mouse. Workspaces, `Alt+Tab`, `Super+P` dos monitores, barra e lock
-screen continuam iguais.
-
-## Noctalia v5
-
-O Noctalia é o shell do desktop: barra, launcher, notificações, OSD, control center, lock
-screen e wallpaper. O visual padrão é uma **barra translúcida no topo** com a paleta builtin do
-Noctalia (`Noctalia`, a mesma que o shell usa sem personalização): itens sem ícone, cápsula do
-System Monitor no início, taskbar no centro, painéis em vidro e animações mais rápidas. O dock
-fica desligado — os apps abertos aparecem na taskbar.
-
-### As duas camadas de configuração
-
-O Noctalia v5 monta a configuração em camadas. No msbos há duas que importam:
-
-| Camada | Arquivo | O que contém | Quem escreve |
-|---|---|---|---|
-| Estilo | `~/.config/noctalia/config.toml` | Tema, paleta, barra, dock, painéis, animações | msbos (instalado uma vez; você pode editar) |
-| Estado/GUI | `~/.local/state/noctalia/settings.toml` | Listas de widgets, wallpaper, plugins, geometria da lock screen, `[dock]` persistido | A GUI do Noctalia |
-
-O `settings.toml` é lido **por último** e vence chave a chave. Por isso, se uma mudança de
-aparência “não pega”, quase sempre existe uma chave repetida nele. O `config.toml` guarda o
-estilo; o `settings.toml` guarda o que a GUI reescreve. Evite editar o `settings.toml` à mão.
-
-Arquivos complementares em `~/.config/noctalia/`:
-
-- `90-greeter-sync.toml` — liga o Auto-Sync da aparência com a tela de login (o msbos
-  atualiza este arquivo).
-- `91-widget-control-center.toml` — ícone do control center na barra (renderizado com o home
-  do usuário).
-- Paleta: o msbos **não** embarca nenhuma. O tema usa a builtin do Noctalia, e uma paleta
-  escolhida na GUI (Configurações → Aparência) fica no `settings.toml`, que vence o
-  `config.toml` — então ela sobrevive às reexecuções do instalador.
-
-Plugins habilitados por padrão no `settings.toml`: **tmelik/system-monitor** (a cápsula do
-início da barra, com CPU, GPU, RAM, disco e rede no mesmo widget; clique esquerdo abre a aba
-Sistema do control center) e **raycursive/niri-displays** (monitores, em `Super+P`). Plugins de
-comunidade ficam em `~/.local/state/noctalia/plugins/`; plugins locais ficam em
-`~/.local/share/noctalia/plugins/` (o do msbos — `niri-displays` — é copiado de
-`assets/noctalia/`). O instalador só copia um plugin se ele ainda não existir.
-
-Os plugins de chat/agente saíram do msbos. Se um `agent-usage` (ou o antigo `opencode-go`)
-estiver instalado no seu home, o instalador o arquiva em
-`~/.local/share/noctalia/plugin-archives/` e remove o id do `settings.toml` (com backup
-`.msbos-bak`); para voltar, basta mover o diretório de volta para `plugins/`.
+A bandeja da barra mostra os ícones dos apps (clique esquerdo aciona, direito abre o menu no
+ponto do clique). Notificação, OSD de volume e control center **não** fazem parte do shell do
+msbos hoje: notificações aparecem pelo app que as envia e o volume é ajustado pelas teclas de
+mídia.
 
 ### Wallpaper
 
-O **Noctalia é o dono do wallpaper**. O padrão é
-`/usr/share/msbos-walls/wp11280214-rx7-4k-wallpapers.jpg`, configurado no
-`settings.toml`. Troque pelo próprio Noctalia (Configurações → Wallpaper) — a escolha é
-persistida e o Auto-Sync a leva para a tela de login.
-
-O helper `msbos-wallpaper` é um **fallback** para sessões sem Noctalia: ele usa `swaybg`
-e procura a primeira imagem em ordem alfabética em:
+O wallpaper da sessão é do **`msbos-wallpaper`**, que o `exec-once` do Hyprland chama no login.
+Ele usa `swaybg` e procura a primeira imagem em ordem alfabética em:
 
 1. `~/.config/msbos-walls/` (usuário, tem precedência)
-2. `/usr/share/msbos-walls/` (sistema)
+2. `/usr/share/msbos-walls/` (sistema — o padrão é o wallpaper do repo)
 
-Formatos aceitos: PNG, JPG/JPEG e WebP. Sem imagens, ele usa a cor sólida `#0B0B0D`. O
-`spawn-at-startup` do helper está comentado no `config.kdl` justamente porque o Noctalia já
-cuida do wallpaper.
+Formatos aceitos: PNG, JPG/JPEG e WebP. Sem imagens, ele usa a cor sólida `#0B0B0D`. Para
+trocar, ponha a sua imagem em `~/.config/msbos-walls/` e rode `msbos-wallpaper`; para valer no
+login, é só sair e entrar de novo.
 
 ## Tema dos apps: Breeze Dark
 
 O msbos não instala um tema próprio. Os apps usam o **Breeze Dark**, o dark padrão do
-KDE, e o Noctalia mantém o visual dele (não é Qt/GTK).
+KDE, e o shell (quickshell) tem paleta própria — ele não é Qt Widgets/GTK.
 
 - **Qt/KDE**: `~/.config/kdeglobals` recebe `ColorScheme=BreezeDark`, `widgetStyle=Breeze`,
   ícones `breeze-dark` e cursor `breeze_cursors`; o `plasma-integration` fornece o platform
@@ -275,7 +150,7 @@ novo.
 
 ## Apps opcionais: a tela de seleção
 
-O msbos instala por padrão **só o sistema**: sessão (niri + Noctalia), áudio, rede, portais,
+O msbos instala por padrão **só o sistema**: sessão (Hyprland + quickshell), áudio, rede, portais,
 tema Breeze Dark, terminal, shell e os apps KDE que resolvem os arquivos do dia a dia —
 **Dolphin**, **Konsole**, **KWrite**, **Okular**, **Gwenview**, **Ark** e as **Configurações do
 sistema**. Sem eles o duplo-clique abriria "Abrir com" vazio.
@@ -311,8 +186,6 @@ Depois dos 28 apps a mesma tela faz duas escolhas únicas, também com `↑↓` 
   do `agents-config` registrado no pi (por exemplo `~/Projetos/agents-config`), o instalador usa
   esse — não cria uma segunda cópia — e só roda o `sync` se ele já estiver na branch certa: sua
   branch de trabalho nunca é trocada.
-- **Niri**: **padrão** (o pacote do Fedora, já marcado) ou **com zoom** (o fork do msbos em
-  `/usr/local/bin/niri`, compilado em container — ver [zoom do niri](#zoom-do-niri-opcional)).
 
 O que já vem marcado é o perfil de desenvolvedor: kit CLI, compiladores, Rust, Node, Python (com
 `uv`), GitHub CLI, cliente PostgreSQL (`psql`, `pg_dump`, `pg_restore`), Azure CLI, AWS CLI v2,
@@ -347,8 +220,7 @@ manter).
 
 Estes arquivos são instalados **somente se ainda não existirem** (`install_file_once`):
 
-- `~/.config/niri/config.kdl`
-- `~/.config/noctalia/config.toml`
+- `~/.config/hypr/hyprland.conf`, `hypridle.conf` e `hyprlock.conf`
 - `~/.config/alacritty/alacritty.toml`
 - `~/.config/fastfetch/config.jsonc`
 - `~/.zshrc`
@@ -360,37 +232,33 @@ Uma reexecução do instalador não sobrescreve esses arquivos. Para voltar ao p
 msbos, apague o arquivo e rode a etapa responsável:
 
 ```bash
-rm ~/.config/niri/config.kdl
+rm ~/.config/hypr/hyprland.conf
 sudo bash scripts/50-configs.sh
 ```
 
-Já os arquivos que o msbos controla — `/etc/xdg/niri/config.kdl`, os assets de tema,
-wallpapers, helpers, `90-greeter-sync.toml`, `91-widget-control-center.toml` e a paleta — são
-atualizados com backup `.msbos-bak`. O `settings.toml` e os plugins só são instalados se
-ausentes.
+Já os arquivos que o msbos controla — os `.qml` do shell em `~/.config/quickshell/`, o
+`hyprland-portals.conf`, os assets de tema, wallpapers e helpers — são atualizados com backup
+`.msbos-bak`.
 
-## Tela de login (greetd + Noctalia Greeter)
+## Tela de login (greetd + tuigreet)
 
-O `greetd` substitui o Plasma Login Manager. O **Noctalia Greeter** vem do repositório
-comunitário **Terra**; com `--no-greeter`, o greetd usa o greeter padrão em texto e o
-Noctalia continua sendo o shell da sessão.
+O `greetd` substitui o Plasma Login Manager e o greeter do msbos é o **tuigreet**: um menu em
+texto no VT, com relógio e usuário lembrado entre sessões. Não há greeter gráfico — nada de
+toolkit para quebrar quando o compositor muda, e o boot fica mais leve.
 
-O `90-greeter-sync.toml` liga o **Auto-Sync**: mudanças de wallpaper, paleta, tema e fonte são
-copiadas para a tela de login. O instalador habilita o sync sem prompt com uma regra Polkit
-restrita à ação do greeter. Numa **reinstalação** (com o Noctalia já rodando), ele dispara um
-**Sync Now** no fim; numa **instalação limpa**, o autostart `msbos-greeter-sync` faz o
-primeiro sync no login e grava o marcador `~/.local/state/msbos/greeter-sync.done`.
+O comando vem de `/etc/greetd/config.toml`:
 
-Para repetir manualmente:
-
-```bash
-noctalia msg greeter-sync
+```toml
+command = "tuigreet --time --remember --remember-user-session --asterisks --cmd Hyprland"
 ```
 
-Se o wallpaper não aparecer no login, confira
-`/var/lib/noctalia-greeter/sync.toml` e o shell da sessão em `/etc/shells` (o `pkexec` exige
-o shell listado). Mais detalhes em
-[Solução de problemas](solucao-de-problemas.md#wallpaper-nao-aparece-na-tela-de-login).
+O `--cmd Hyprland` dispensa escolher sessão: o login vai direto para o compositor. Não existe
+sincronização de aparência com a tela de login (o tuigreet é texto), então wallpaper e tema
+ficam só na sessão.
+
+Se o login não aparecer, confira `systemctl status greetd` e `journalctl -u greetd -n 50` — o
+passo a passo está em
+[Solução de problemas](solucao-de-problemas.md#o-login-não-aparece-ou-volta-para-o-greeter).
 
 ## Remoção do shell do Plasma
 
@@ -425,7 +293,7 @@ journalctl -u msbos-remove-plasma -n 50
 
 Se a remoção falhar (por exemplo, sem rede no boot), o serviço continua habilitado e tenta de
 novo no próximo boot. Com `--skip-remove`, o shell do Plasma permanece instalado, mas o login
-já vai para o greetd/niri.
+já vai para o greetd/Hyprland.
 
 ## Atualizações
 

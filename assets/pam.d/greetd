@@ -1,7 +1,7 @@
 #%PAM-1.0
 # msbos — PAM do greetd (conteúdo do pacote Fedora; o pam_selinux é OBRIGATÓRIO
 # para a sessão rodar no contexto do usuário — sem ele, o systemctl --user
-# do niri-session é negado pelo SELinux em enforcing e a sessão volta pro login)
+# da sessão é negado pelo SELinux em enforcing e a sessão volta pro login)
 auth       substack    system-auth
 -auth       optional    pam_gnome_keyring.so
 -auth       optional    pam_kwallet5.so

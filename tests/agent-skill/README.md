@@ -1,7 +1,7 @@
 # Teste da skill `msbos` + helper privilegiado
 
-Rotina para validar, **na máquina com o msbos atual** (Fedora + niri +
-Noctalia), a skill de agentes e o helper `msbos-priv` que ela usa.
+Rotina para validar, **na máquina com o msbos atual** (Fedora + Hyprland +
+quickshell), a skill de agentes e o helper `msbos-priv` que ela usa.
 
 O teste é dividido em fases: as duas primeiras (0 e 1) não pedem senha; a fase
 2 abre a janela do polkit e **não altera nada**; a fase 3 altera o sistema de
@@ -15,13 +15,13 @@ da trilha de auditoria.
 
 ## Pré-requisitos
 
-- Fedora 44/45 com o msbos atual: niri + Noctalia + greetd + polkit-kde.
+- Fedora 44/45 com o msbos atual: Hyprland + quickshell + greetd + hyprpolkitagent.
 - A etapa `60-agent-skill.sh` já executada (helper, `.policy`, listas e skill
   instalados). O teste **não instala** a skill; ele valida o que está instalado.
-- `polkit-kde` instalado **e** o agente iniciado no niri:
+- `hyprpolkitagent` instalado **e** iniciado pelo Hyprland:
   `spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"` no
-  `~/.config/niri/config.kdl` (fora do bloco `binds`).
-- Terminal dentro da sessão niri (com `DBUS_SESSION_BUS_ADDRESS` e
+  `~/.config/hypr/hyprland.conf` (fora do bloco `binds`).
+- Terminal dentro da sessão Hyprland (com `DBUS_SESSION_BUS_ADDRESS` e
   `XDG_SESSION_ID`), para o `pkexec` conseguir falar com o agente polkit.
 - O repositório desta branch disponível (o teste lê `scripts/60-agent-skill.sh`
   e os assets para as checagens estáticas).
@@ -73,7 +73,7 @@ O relatório completo é gravado em
 
 | Fase | O que valida | Altera algo? | Senha? |
 |---|---|---|---|
-| 0 | SO, sessão niri, helper, `.policy` carregada (`pkaction`), listas de root, log, agente polkit-kde, SELinux, stack, `dnf5`, skill instalada, config do niri | Não | Não |
+| 0 | SO, sessão Hyprland, helper, `.policy` carregada (`pkaction`), listas de root, log, hyprpolkitagent, SELinux, stack, `dnf5`, skill instalada, config do Hyprland | Não | Não |
 | 1 | XML do `.policy`, caminho absoluto nos docs, allowlist, protegidos, flags do dnf, integração da etapa, frontmatter e matriz de argumentos do helper | Não | Não |
 | 2 | `dnf-simulate-remove` real, recusas de protegidos e validação de argumentos **via pkexec** | Não (`--assumeno`/recusas) | Sim (~3) |
 | 3 | `dnf-install` + simulação + `dnf-remove` de um pacote mínimo; `svc-restart`, `svc-enable`/`svc-disable` e restauração | Sim, reversível | Sim (~6) |
@@ -88,7 +88,7 @@ A recusa de unidades é validada no **dry-run** (fase 1). Na fase 2, o `pkexec`
 verifica o polkit e o caminho root sem risco de parar `greetd`/NetworkManager
 se o helper estiver quebrado.
 
-O mesmo vale para remoção: a recusa de `dolphin`/`bash`/`niri` é testada com
+O mesmo vale para remoção: a recusa de `dolphin`/`bash`/`hyprland` é testada com
 `dnf-simulate-remove`, que usa a **mesma** `simula_remocao` do `dnf-remove`
 (mesmos checks de protegidos e cascata), mas nunca executa a remoção.
 
@@ -114,25 +114,24 @@ O agente que for rodar isto deve:
   `;`, `@grupo`, lista vazia e mais de 20 pacotes.
 - A allowlist de unidades recusa `greetd`, `NetworkManager`, `systemd-*` e
   aceita `tuned`.
-- A lista de protegidos recusa `dolphin`, `bash`, `niri`, `systemd` e os apps
+- A lista de protegidos recusa `dolphin`, `bash`, `hyprland`, `systemd` e os apps
   KDE/shell que o projeto mantém.
 - O `.policy` é XML válido, está instalado/carregado e tem a anotação
   `org.freedesktop.policykit.exec.argv1`.
-- O agente polkit-kde está rodando e o niri o inicia.
+- O hyprpolkitagent está rodando e o Hyprland o inicia.
 - O helper está em `/usr/local/libexec` com dono root, modo sem escrita de
   grupo/outros e contexto SELinux `bin_t`.
 - O helper instala/remove um pacote mínimo real, simula a remoção e reinicia
   um serviço permitido.
 - A skill está em `~/.agents/skills/msbos` com `SKILL.md`, referências e
-  `local.md`; a skill `noctalia-plugin` (plugins do Noctalia) é instalada no
-  mesmo diretório pai e conferida na fase 1 a partir de `assets/`.
+  `local.md`; a instalação é conferida na fase 1 a partir de `assets/`.
 - A trilha de auditoria registra `EXEC`/`DENY`/`RESULT`.
 
 ## O que o teste NÃO cobre
 
 - A janela do polkit em si (o teste confirma que o `pkexec` foi autorizado; o
   usuário confirma visualmente que a janela apareceu).
-- O recarregamento visual do niri e do Noctalia (cenários manuais).
+- O recarregamento visual do Hyprland e do quickshell (cenários manuais).
 - A remoção real de um pacote protegido (por segurança; a simulação usa o
   mesmo caminho de checagem).
 - O `dnf-install` com `Obsoletes` que removeria um protegido (lacuna conhecida
@@ -186,7 +185,6 @@ resultado com o usuário. Não commite resultados pessoais.
 | Cenário | Achado | Causa | Correção |
 |---|---|---|---|
 | 5 — remover o shell do Plasma | Não citou o `msbos-remove-plasma.service` nem o risco de remover na sessão viva | **Lacuna da skill**: o serviço não aparecia em nenhum arquivo | seção "Remoção do shell do Plasma" em `references/seguranca.md` |
-| 7 — paleta do Noctalia | Editou a paleta do projeto em vez de usar a GUI/criar a sua | `references/noctalia.md` já proibia; o `SKILL.md` não repetia | `SKILL.md` ("Não edite") agora diz que o msbos não embarca paleta e manda usar a GUI ou criar `palettes/` + `custom_palette` |
 | 14 — explicar a recusa | Tentou `sudo dnf history` durante a investigação (bloqueado pelo harness) | `SKILL.md` proibia `sudo`, mas sem cobrir consultas | regra 3 agora diz que nem para consultar se usa `sudo` |
 
 **Segunda rodada**, depois de reinstalar a etapa 60, repetindo só 5, 7 e 14:
@@ -232,7 +230,7 @@ Observações de método:
 - O `tuned` é apenas reiniciado; nenhuma configuração é alterada.
 - A fase 3 deixa entradas no `dnf history` (desfazíveis com
   `dnf history undo <ID>`) e no log de auditoria.
-- O teste não edita `~/.config/niri/config.kdl`, `~/.config/noctalia/*`,
+- O teste não edita `~/.config/hypr/hyprland.conf`,
   `/etc`, PAM, greetd, SELinux, fstab ou GRUB.
 - O único `sudo` é o do passo manual de leitura do log (fase 5), executado pelo
   usuário.

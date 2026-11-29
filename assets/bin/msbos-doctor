@@ -15,8 +15,8 @@
 # Código de saída: 0 = nenhum erro; 1 = pelo menos um erro (ou aviso com --strict);
 #                  2 = erro de uso (opção inválida, usuário/home não encontrado).
 #
-# Verificações: base Fedora, etapas concluídas, greetd/PAM/greeter, niri/Noctalia,
-# zoom do niri (opt-in), apps KDE, menu XDG (redhat-menus), remoção do shell do
+# Verificações: base Fedora, etapas concluídas, greetd/PAM/greeter, Hyprland/quickshell,
+# apps KDE, menu XDG (redhat-menus), remoção do shell do
 # Plasma, tema Breeze Dark, zram/sysctl/governor, RAM em idle, SELinux, Podman
 # rootless e GPU NVIDIA.
 
@@ -117,12 +117,12 @@ else
   av "sem marcadores de etapa (${STATE_DIR}) — o install.sh já rodou neste sistema?"
 fi
 
-if [[ ${XDG_CURRENT_DESKTOP:-} == *niri* ]]; then
-  ok 'sessão gráfica atual: niri'
+if [[ ${XDG_CURRENT_DESKTOP:-} == *Hyprland* ]]; then
+  ok 'sessão gráfica atual: Hyprland'
 elif [[ -z ${XDG_CURRENT_DESKTOP:-} ]]; then
   skip 'sem sessão gráfica (TTY/SSH) — sessão atual não avaliada'
 else
-  av "sessão atual: ${XDG_CURRENT_DESKTOP} (esperado: niri)"
+  av "sessão atual: ${XDG_CURRENT_DESKTOP} (esperado: Hyprland)"
 fi
 
 # Identidade do sistema (/etc/os-release). O 50-configs grava um arquivo real em
@@ -143,7 +143,7 @@ else
 fi
 
 # ─── 2. login ──────────────────────────────────────────────────────────────
-section 'Login (greetd + Noctalia Greeter)'
+section 'Login (greetd + tuigreet)'
 if rpm_has greetd; then
   ok 'greetd instalado'
 else
@@ -194,11 +194,15 @@ fi
 
 if [[ -r /etc/greetd/config.toml ]]; then
   ok '/etc/greetd/config.toml presente'
-  if grep -q 'noctalia-greeter-session' /etc/greetd/config.toml; then
-    if have noctalia-greeter-session; then
-      ok 'greeter configurado: Noctalia'
+  if grep -q 'tuigreet' /etc/greetd/config.toml; then
+    if have tuigreet; then
+      if grep -q 'cmd Hyprland' /etc/greetd/config.toml; then
+        ok 'greeter configurado: tuigreet → Hyprland'
+      else
+        av 'tuigreet sem --cmd Hyprland — o login pode não abrir a sessão'
+      fi
     else
-      av 'config aponta para o Noctalia Greeter, mas o binário não está no PATH'
+      av 'config aponta para o tuigreet, mas o binário não está no PATH'
     fi
   else
     ok 'greeter configurado: padrão do greetd'
@@ -207,163 +211,61 @@ else
   er '/etc/greetd/config.toml ausente'
 fi
 
-if have noctalia-greeter; then
-  if [[ -f /usr/share/msbos/greeter-assets/noctalia.svg ]]; then
-    ok 'bundle do greeter com o mascote do msbos'
-  else
-    av 'bundle de assets do greeter ausente — o login usa o logo padrão'
-  fi
-  if [[ -f ${TU_HOME}/.config/noctalia/90-greeter-sync.toml ]]; then
-    ok 'Auto-Sync do greeter configurado'
-  else
-    av '90-greeter-sync.toml ausente — reexecute 50-configs.sh'
-  fi
-  if [[ ! -d /var/lib/noctalia-greeter ]]; then
-    av '/var/lib/noctalia-greeter ausente — reexecute 30-services.sh (o sync não tem onde gravar)'
-  elif [[ ! -x /var/lib/noctalia-greeter ]]; then
-    # o home do greeter é 750 greeter:greeter; sem root não dá para distinguir
-    # "sync.toml ausente" de "sem permissão de leitura" — não acuse sem saber.
-    skip 'sync.toml do greeter não verificável sem root — confira com sudo'
-  else
-    dono_estado="$(stat -c '%U' /var/lib/noctalia-greeter 2>/dev/null || true)"
-    if [[ ${dono_estado} != greeter ]]; then
-      av "/var/lib/noctalia-greeter pertence a '${dono_estado:-?}' (esperado greeter)"
-    fi
-    if [[ -r /var/lib/noctalia-greeter/sync.toml ]]; then
-      if grep -qE '^[[:space:]]*\[appearance\.wallpaper\]' /var/lib/noctalia-greeter/sync.toml; then
-        ok 'wallpaper presente na tela de login (sync.toml)'
-      else
-        av "sem wallpaper no sync.toml — rode 'noctalia msg greeter-sync' na sessão"
-      fi
-    else
-      av "sync.toml do greeter ausente — rode 'noctalia msg greeter-sync' na sessão"
-    fi
-  fi
-  if compgen -G '/etc/polkit-1/rules.d/*.rules' >/dev/null; then
-    if grep -qs 'sync-appearance' /etc/polkit-1/rules.d/*.rules; then
-      ok 'regra Polkit do sync sem senha presente'
-    else
-      av 'regra Polkit do sync ausente — o Auto-Sync vai pedir autenticação'
-    fi
-  else
-    skip 'regras Polkit ilegíveis — sync sem senha não avaliado'
-  fi
-else
-  skip 'Noctalia Greeter não instalado (greeter padrão do greetd)'
-fi
-
 # ─── 3. desktop ────────────────────────────────────────────────────────────
-section 'Desktop (niri + Noctalia)'
-if rpm_has niri || have niri; then
-  ok 'niri instalado'
+section 'Desktop (Hyprland + quickshell)'
+if rpm_has hyprland || have Hyprland; then
+  ok 'Hyprland instalado'
 else
-  er 'niri não instalado'
+  er 'Hyprland não instalado (COPR nett00n/hyprland — rode 20-stack.sh)'
 fi
 
-# O niri rejeita renderização por software: sem um render node de GPU a sessão
-# fica em tela preta (numa VM, é o virtio-gpu sem accel3d + GL). O único texto
-# que aparece no VT, nesse caso, é um aviso de deprecação do /usr/bin/niri-session
-# — que não é a causa e confunde quem está depurando.
+# O Hyprland precisa de um render node de GPU (no driver livre o software
+# rendering até funciona, mas a sessão fica a 5 fps). O aviso maior é para VM
+# sem virtio-gpu/GL — a tela fica preta e não há mensagem clara no VT.
 if compgen -G '/dev/dri/renderD*' >/dev/null 2>&1; then
-  ok 'GPU com render node (/dev/dri/renderD*) — o niri tem o que precisa'
+  ok 'GPU com render node (/dev/dri/renderD*)'
 elif have systemd-detect-virt && [[ "$(systemd-detect-virt 2>/dev/null || true)" != none ]]; then
-  av "sem render node de GPU (VM \"$(systemd-detect-virt 2>/dev/null)\") — o niri rejeita software (llvmpipe) e a tela fica preta; use virtio-gpu com accel3d=yes + GL no Spice (docs/solucao-de-problemas.md)"
+  av "sem render node de GPU (VM \"$(systemd-detect-virt 2>/dev/null)\") — use virtio-gpu com accel3d=yes + GL no Spice (docs/solucao-de-problemas.md)"
 else
-  av 'sem render node de GPU (/dev/dri/renderD*) — o niri exige aceleração; veja o driver da GPU'
+  av 'sem render node de GPU (/dev/dri/renderD*) — veja o driver da GPU'
 fi
 
-niri_cfg=''
-if [[ -f ${TU_HOME}/.config/niri/config.kdl ]]; then
-  niri_cfg="${TU_HOME}/.config/niri/config.kdl"
-elif [[ -f /etc/xdg/niri/config.kdl ]]; then
-  niri_cfg='/etc/xdg/niri/config.kdl'
-fi
-if [[ -n ${niri_cfg} ]]; then
-  ok "config do niri: ${niri_cfg}"
+hypr_cfg="${TU_HOME}/.config/hypr/hyprland.conf"
+if [[ -f ${hypr_cfg} ]]; then
+  ok "config do Hyprland: ${hypr_cfg}"
 else
-  er 'config do niri ausente (usuário e sistema)'
+  er 'config do Hyprland ausente — reexecute 50-configs.sh'
 fi
 
-# ─── 3a. zoom do niri (opt-in) ─────────────────────────────────────────────
-section 'Zoom do niri (opt-in)'
-zoom_bin='/usr/local/bin/niri'
-zoom_marker='/usr/local/share/msbos/niri-zoom.commit'
-zoom_cfg="${TU_HOME}/.config/niri/zoom.kdl"
-zoom_include=0
-if [[ -n ${niri_cfg} ]] && grep -qE '^[[:space:]]*include[[:space:]]+"zoom\.kdl"' "${niri_cfg}" 2>/dev/null; then
-  zoom_include=1
+# quickshell: o shell (barra/launcher/dock) do msbos
+if rpm_has quickshell || have quickshell; then
+  ok 'quickshell instalado'
+else
+  er 'quickshell não instalado — não há barra/launcher/dock'
+fi
+qs_faltando=()
+for f in shell.qml Bar.qml Launcher.qml Dock.qml Theme.qml; do
+  [[ -f ${TU_HOME}/.config/quickshell/${f} ]] || qs_faltando+=("${f}")
+done
+if ((${#qs_faltando[@]} == 0)); then
+  ok 'shell do msbos presente (~/.config/quickshell)'
+else
+  av "arquivos do shell ausentes: ${qs_faltando[*]} — reexecute 50-configs.sh"
+fi
+if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+  if pgrep -u "${TU}" -x quickshell >/dev/null 2>&1; then
+    ok 'quickshell rodando na sessão'
+  else
+    av 'quickshell não está rodando (confira o exec-once do hyprland.conf)'
+  fi
+else
+  skip 'sem sessão Hyprland ativa — shell em execução não avaliado'
 fi
 
-if [[ -f ${zoom_marker} ]]; then
-  if [[ -x ${zoom_bin} ]]; then
-    ok 'niri patchado instalado (/usr/local/bin/niri)'
-  else
-    er 'marcador do zoom presente, mas /usr/local/bin/niri não existe'
-  fi
-  if [[ "$(command -v niri 2>/dev/null || true)" == "${zoom_bin}" ]]; then
-    ok 'o PATH resolve o niri patchado'
-  else
-    av "o PATH resolve '$(command -v niri 2>/dev/null || echo nenhum)'; a sessão pode estar no niri da distro"
-  fi
-  if [[ -f ${zoom_cfg} && ${zoom_include} == 1 ]]; then
-    ok 'config do zoom presente e incluído'
-  else
-    av 'config do zoom incompleto (zoom.kdl ou include ausente)'
-  fi
-  if [[ -x ${zoom_bin} && -x /usr/bin/niri ]]; then
-    v_patch="$("${zoom_bin}" --version 2>/dev/null | head -n1 || true)"
-    v_distro="$(/usr/bin/niri --version 2>/dev/null | head -n1 || true)"
-    if [[ -n ${v_patch} && -n ${v_distro} && ${v_patch} != "${v_distro}" ]]; then
-      av "fork (${v_patch}) não acompanha o pacote (${v_distro})"
-    fi
-  fi
-  shopt -s nullglob
-  socks=(/run/user/"${TU_UID}"/niri.wayland-*.sock)
-  shopt -u nullglob
-  if ((${#socks[@]} > 0)); then
-    sock="$(ls -t "${socks[@]}" | head -n1)"
-    zoom_runtime_ok=0
-    if [[ ${EUID} -eq 0 ]] && have runuser; then
-      runuser -u "${TU}" -- \
-        env "NIRI_SOCKET=${sock}" "XDG_RUNTIME_DIR=/run/user/${TU_UID}" \
-        "${zoom_bin}" msg --json zoom-state >/dev/null 2>&1 && zoom_runtime_ok=1
-    elif [[ ${EUID} -ne 0 ]]; then
-      NIRI_SOCKET="${sock}" "${zoom_bin}" msg --json zoom-state >/dev/null 2>&1 && zoom_runtime_ok=1
-    fi
-    if [[ ${zoom_runtime_ok} == 1 ]]; then
-      ok 'zoom respondendo na sessão atual'
-    elif [[ ${EUID} -eq 0 ]] && ! have runuser; then
-      skip 'runtime do zoom não avaliado (runuser indisponível)'
-    else
-      av 'zoom não respondeu (a sessão atual pode estar no niri da distro; relogue)'
-    fi
-  else
-    skip 'sem sessão niri ativa — runtime do zoom não avaliado'
-  fi
-else
-  if [[ ${zoom_include} == 1 ]]; then
-    av 'include "zoom.kdl" presente sem o niri patchado — remova ou rode --with-niri-zoom'
-  else
-    skip 'zoom do niri não instalado (opt-in --with-niri-zoom)'
-  fi
-fi
-
-if rpm_has noctalia || have noctalia; then
-  ok 'Noctalia instalado'
-else
-  er 'Noctalia não instalado — não há barra/launcher'
-fi
-
-if [[ -f ${TU_HOME}/.config/noctalia/config.toml ]]; then
-  ok 'config do Noctalia presente'
-else
-  av 'config.toml do Noctalia ausente'
-fi
-if [[ -f ${TU_HOME}/.local/state/noctalia/settings.toml ]]; then
-  ok 'settings.toml do Noctalia presente'
-else
-  av 'settings.toml do Noctalia ausente (a GUI cria no primeiro uso)'
-fi
+# hypridle/hyprlock: bloqueio de tela
+for f in hypridle.conf hyprlock.conf; do
+  [[ -f ${TU_HOME}/.config/hypr/${f} ]] || av "config ausente: ~/.config/hypr/${f}"
+done
 
 if rpm_has konsole; then
   ok 'Konsole presente (terminal do dia a dia)'
@@ -572,10 +474,10 @@ fi
 mem_total="$(awk '/^MemTotal:/{print $2}' /proc/meminfo)"
 mem_disp="$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)"
 ram_mib=$(((mem_total - mem_disp) / 1024))
-if [[ ${XDG_CURRENT_DESKTOP:-} == *niri* ]]; then
+if [[ ${XDG_CURRENT_DESKTOP:-} == *Hyprland* ]]; then
   ok "RAM em uso: ${ram_mib} MiB (o consumo varia com kernel, drivers e hardware; sem meta numérica)"
 else
-  skip "RAM em uso: ${ram_mib} MiB — meça dentro da sessão niri em idle"
+  skip "RAM em uso: ${ram_mib} MiB — meça dentro da sessão Hyprland em idle"
 fi
 
 # ─── 5b. snapshot de desempenho ────────────────────────────────────────────

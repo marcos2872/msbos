@@ -5,11 +5,9 @@
 # Variáveis de ambiente reconhecidas:
 #   DRY_RUN    1 = simula (loga ações, não executa)
 #   YES        1 = autoriza operações destrutivas sem interagir
-#   NO_GREETER 1 = não adiciona o repo do greeter Noctalia
 #   TARGET_USER usuário-alvo para configuração (opcional)
 #   GPU_PROFILE auto|intel|amd|nvidia|hybrid|none
 #   SKIP_REMOVE 1 = nunca remove pacotes
-#   WITH_NIRI_ZOOM 1 = instala o niri com zoom por output (fork opt-in)
 #   EXTRAS      all|none|ask — apps opcionais (escritório, navegador, LocalSend,
 #               SSH_Orchestrator, Discover); ask pergunta quando há terminal
 #   AGENTS      pi|opencode|none|ask — agente de IA instalado (CLI + agents-config)
@@ -18,9 +16,7 @@
 
 : "${DRY_RUN:=0}"
 : "${YES:=0}"
-: "${NO_GREETER:=0}"
 : "${GPU_PROFILE:=auto}"
-: "${WITH_NIRI_ZOOM:=0}"
 : "${AGENTS:=ask}"
 : "${MSBOS_WITH:=}"
 
@@ -83,7 +79,7 @@ selecao_contem() {
 # tela_selecao — checklist numerado (bash puro: roda em SSH/serial/VT, sem
 # instalar nada). Enter aceita o que está marcado; 'a' marca tudo, 'n' desmarca
 # tudo, números alternam itens. Define MSBOS_WITH (csv) ou "none". No fim
-# pergunta o niri (padrão do Fedora ou fork com zoom) e define WITH_NIRI_ZOOM.
+# pergunta o agente de IA e define AGENTS.
 # Lê de /dev/tty porque esta função roda antes do re-exec via sudo.
 # escolha_radio <título> <rótulo>... — escolha ÚNICA, navegável com ↑/↓;
 # Espaço ou Enter confirmam. Deixa o índice escolhido em RADIO_ESCOLHA.
@@ -294,38 +290,6 @@ tela_selecao() {
   esac
   unset RADIO_DICA
   ok "agente de IA: ${AGENTS}"
-
-  # ── niri: pacote do Fedora ou o fork com zoom ────────────────────────────
-  # Escolha separada do checklist: entra no lugar do pacote, não junto dele.
-  # Só é perguntada quando há terminal; sem tela vale o pacote do Fedora, e o
-  # caminho não interativo é a flag --with-niri-zoom.
-  cat <<'EON'
-
-  O niri padrão é o pacote do Fedora: tiling rolável, sem zoom.
-
-  O fork do msbos (PR niri#3246 + patch local de ancoragem) compila em um
-  container Fedora e é instalado em /usr/local/bin/niri — o pacote do sistema
-  fica intacto e a remoção é `msbos-niri-zoom-remove`. Serve para leitura e
-  apresentação: amplia o monitor inteiro sem mexer no layout das janelas, e o
-  zoom fica parado onde você deixar.
-
-    Mod+Alt+scroll   ajusta o zoom no monitor focado
-    Mod+Alt+= / -    zoom in/out pelo teclado
-    Mod+Alt+0        volta para 1.0 (escala normal)
-    Mod+Alt+Z        trava/destrava o ponto focal
-    Super + mouse    arrasta a área visível (pan) — solte para ancorar
-EON
-  RADIO_DICA=${WITH_NIRI_ZOOM}
-  escolha_radio 'Niri' \
-    'padrão    — pacote do Fedora, tiling rolável, sem zoom' \
-    'com zoom  — fork do msbos em /usr/local/bin (compila em container)'
-  WITH_NIRI_ZOOM=${RADIO_ESCOLHA}
-  unset RADIO_DICA
-  if [[ ${WITH_NIRI_ZOOM} == 1 ]]; then
-    ok "niri: fork com zoom (compila no 55-niri-zoom.sh)"
-  else
-    ok "niri: pacote do Fedora (sem zoom)"
-  fi
 }
 
 # Cores (apenas se stdout for tty)

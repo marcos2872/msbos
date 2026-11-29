@@ -7,7 +7,7 @@
 <h1 align="center">msbos</h1>
 
 <p align="center">
-  <strong>Minha distro pessoal baseada no Fedora, com niri + Noctalia v5.</strong><br>
+  <strong>Minha distro pessoal baseada no Fedora, com Hyprland + quickshell.</strong><br>
   <a href="README.en.md">English</a> ·
   <a href="https://marcos2872.github.io/msbos/">Site</a> ·
   <a href="docs/index.md">Documentação</a> ·
@@ -17,8 +17,9 @@
 O **msbos** é minha distro pessoal baseada no Fedora: um conjunto de scripts bash
 idempotentes que transforma um **Fedora 44/45 já instalado** num desktop enxuto, sem ISO
 própria. A instalação segue a **rota C**: em vez de gerar uma ISO, um script de bootstrap
-troca o shell do Plasma pelo **niri** (compositor Wayland) e pelo **Noctalia v5**, instala o
-driver de GPU e aplica os ajustes de memória e desempenho. Os **apps do KDE continuam** e o
+troca o shell do Plasma pelo **Hyprland** (compositor Wayland) e pelo **quickshell** (a barra,
+o launcher e o dock do próprio projeto), instala o driver de GPU e aplica os ajustes de memória
+e desempenho. Os **apps do KDE continuam** e o
 tema dos aplicativos segue o **Breeze Dark**, o dark padrão do KDE.
 
 O foco é um desktop enxuto e de baixo consumo, sem abrir mão dos apps do dia a dia. Não há
@@ -27,21 +28,21 @@ meta numérica de RAM: o consumo varia com o kernel, os drivers, a GPU e o hardw
 > **Obrigado a quem torna isso possível.** O msbos é só a cola pessoal entre projetos
 > excelentes: o [Fedora Project](https://fedoraproject.org) e a
 > [comunidade KDE](https://kde.org) fornecem a base e os aplicativos; o
-> [niri](https://github.com/YaLTeR/niri), de **YaLTeR**, oferece o compositor; o
-> [Noctalia](https://noctalia.dev) traz o shell e o greeter; e o
+> [Hyprland](https://hypr.land) fornece o compositor; o [quickshell](https://quickshell.org)
+> traz o kit com que o shell do msbos é escrito; e o
 > [greetd](https://github.com/kennylevinsen/greetd), de **Kenny Levinsen**, cuida do login.
 > Obrigado também a todos os projetos upstream citados nos
 > [créditos completos](docs/creditos.md). O msbos é um projeto pessoal, sem afiliação
-> com Fedora, KDE, niri ou Noctalia.
+> com Fedora, KDE, Hyprland ou quickshell.
 
 ## O que é
 
 | Camada | Escolha |
 |---|---|
 | Base | Fedora 44/45 KDE Plasma Desktop (ou instalação mínima) |
-| Sessão gráfica | **niri** — compositor Wayland com tiling rolável |
-| Shell | **Noctalia v5** — barra, launcher, notificações, OSD e lock screen |
-| Login | **greetd** + Noctalia Greeter (substitui o Plasma Login Manager) |
+| Sessão gráfica | **Hyprland** — compositor Wayland com tiling dinâmico (COPR do Hyprland; o Fedora não o empacota) |
+| Shell | **quickshell** — barra, launcher e dock escritos em QML no próprio repo |
+| Login | **greetd** + tuigreet (substitui o Plasma Login Manager) |
 | Apps | Apps do **KDE** essenciais + o que você marcar na **tela de seleção** do instalador (editores, escritório, navegador, bancos, nuvem…) |
 | Tema dos apps | **Breeze Dark** (Qt via `kdeglobals`, GTK via dconf/`settings.ini`) |
 | Terminal | **alacritty** translúcido com blur + **zsh** com autocomplete + **fastfetch** enxuto |
@@ -52,8 +53,8 @@ meta numérica de RAM: o consumo varia com o kernel, os drivers, a GPU e o hardw
 - Fedora **44 ou 45** já instalado, **x86_64**, com internet e acesso a `sudo`.
 - Base recomendada: **Fedora KDE** (o script remove o shell do Plasma e mantém os apps KDE).
 - Alternativa mais enxuta: instalação **mínima** do Fedora (o script adiciona o restante).
-- Em VM, é preciso **virtio-gpu com aceleração 3D** e GL no Spice — o niri rejeita
-  renderização por software. Veja [VM e GPU](docs/instalacao.md#testar-em-uma-vm).
+- Em VM, é preciso **virtio-gpu com aceleração 3D** e GL no Spice — sem isso a sessão fica
+  lenta ou preta. Veja [VM e GPU](docs/instalacao.md#testar-em-uma-vm).
 
 ## Instalação (básico)
 
@@ -78,28 +79,23 @@ cd msbos
 sudo reboot
 ```
 
-O zoom por output do niri é **opcional**: sem `--with-niri-zoom` o msbos instala o niri do
-pacote, que não tem zoom. Para compilar o fork com zoom por monitor, rode a instalação com
-`--with-niri-zoom` — passo a passo, requisitos e como remover depois em
-[instalação](docs/instalacao.md#zoom-do-niri-opcional).
-
 O instalador avisa antes de agendar a remoção do shell do Plasma; nada é parado na sessão
-atual. A troca para o greetd/niri vale no **próximo boot**. **Não** rode o `install.sh` no
+atual. A troca para o greetd/Hyprland vale no **próximo boot**. **Não** rode o `install.sh` no
 `%post` do Anaconda — veja [instalação](docs/instalacao.md).
 
-Depois de reiniciar, a sessão **niri** aparece na tela do greetd. No primeiro login, o
-msbos sincroniza a aparência com a tela de login automaticamente; o wallpaper aparece no
-próximo logout/reboot (para repetir: `noctalia msg greeter-sync`). Atalhos básicos:
-`Super+T` terminal · `Super+Space` launcher · `Super+S` control center · `Super+P` monitores.
+Depois de reiniciar, o tuigreet pede usuário e senha e sobe a sessão **Hyprland**. Atalhos
+básicos: `Super+Space` launcher · `Super+Return` terminal · `Super+Q` fecha a janela ·
+`Super+1..5` workspaces · `Super+L` bloqueia. A lista completa está em
+[uso diário](docs/uso.md).
 
 ## Documentação
 
 | Documento | Conteúdo |
 |---|---|
 | [Instalação](docs/instalacao.md) | Base, ISOs, VM, bootstrap, opções, Anaconda e primeiros passos |
-| [Uso diário](docs/uso.md) | Atalhos do niri/Noctalia, wallpapers, apps padrão, tema e configs pessoais |
-| [Arquitetura e etapas](docs/arquitetura.md) | Fluxo dos scripts, as 7 etapas base + migração (e o zoom opt-in), `lib/common.sh`, assets e verificação |
-| [Solução de problemas](docs/solucao-de-problemas.md) | dnf, VM/GPU, flatpak, Noctalia, greeter e recuperação |
+| [Uso diário](docs/uso.md) | Atalhos do Hyprland/quickshell, wallpapers, apps padrão, tema e configs pessoais |
+| [Arquitetura e etapas](docs/arquitetura.md) | Fluxo dos scripts, as 7 etapas base + migração, `lib/common.sh`, assets e verificação |
+| [Solução de problemas](docs/solucao-de-problemas.md) | dnf, VM/GPU, flatpak, quickshell, greeter e recuperação |
 | [Créditos](docs/creditos.md) | Projetos e pessoas que tornam o msbos possível |
 | [Índice](docs/index.md) | Ponto de entrada de toda a documentação |
 

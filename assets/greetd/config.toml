@@ -1,8 +1,8 @@
 # msbos — greetd (display manager)
 # __GREETER_CMD__ é substituído na instalação:
-#   - com noctalia-greeter: "/usr/bin/env NOCTALIA_GREETER_ASSETS_DIR=...
-#     /usr/bin/noctalia-greeter-session -- --session niri" (mascote do msbos)
-#   - sem:                  "greetd" (greeter padrão em texto)
+#   - com tuigreet: "tuigreet --time --remember --remember-user-session
+#                    --asterisks --cmd Hyprland"
+#   - sem:          "greetd" (greeter padrão em texto, não sobe a sessão)
 
 [terminal]
 vt = 1

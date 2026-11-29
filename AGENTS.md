@@ -1,7 +1,8 @@
 # AGENTS.md — msbos
 
 Distro pessoal baseada no **Fedora 44/45 KDE** que transforma um sistema já instalado (rota C,
-sem ISO própria) num desktop com **niri** (compositor Wayland) + **Noctalia v5**, focada em um
+sem ISO própria) num desktop com **Hyprland** (compositor Wayland) + **quickshell** (o shell em
+QML do próprio projeto: barra, launcher e dock), focada em um
 desktop enxuto e de baixo consumo — o consumo de RAM varia com o kernel, os drivers, a GPU e o
 hardware, então não há meta numérica. Mantém os **apps do KDE** e o tema dark padrão do KDE
 (**Breeze Dark**) nos aplicativos. O repositório é uma suíte de **scripts bash idempotentes** —
@@ -25,12 +26,12 @@ Não existe `package.json` nem `Makefile`. O ponto de entrada é o `install.sh`,
 `scripts/NN-*.sh` em ordem; o CI em `.github/workflows/ci.yml` roda seis jobs (bash -n,
 shellcheck, dry-run e a skill de agentes em `fedora:44`; rebranding e build do site no runner).
 Não há suíte de testes unitários — a verificação disponível é sintaxe, lint, `--dry-run`, os
-testes de `tests/` (rename-guard e a guarda do settings.toml do Noctalia), o build do site e os
+testes de `tests/` (rename-guard e a suíte da skill de agentes), o build do site e os
 checks pós-instalação.
 
 ```bash
 ./install.sh --help        # ajuda (extraída do cabeçalho do próprio install.sh)
-./install.sh --dry-run     # simula tudo, sem alterar nada (7 etapas base + migração; a 55-niri-zoom.sh é opt-in; 1ª verificação recomendada)
+./install.sh --dry-run     # simula tudo, sem alterar nada (7 etapas base + migração; 1ª verificação recomendada)
 ./install.sh               # instala de verdade (reexecuta com sudo; pergunta antes de remover o shell do Plasma)
 ./install.sh --yes         # sem perguntas (VMs descartáveis / CI)
 ```
@@ -39,13 +40,11 @@ checks pós-instalação.
 |---|---|
 | `--dry-run` | Simula tudo (não instala, não remove, não escreve) |
 | `--yes`, `-y` | Autoriza remoções (shell do Plasma) sem perguntar |
-| `--no-greeter` | Não adiciona o repo Terra (usa o greeter padrão do greetd) |
 | `--user NOME` | Usuário-alvo da configuração (padrão: quem chamou o sudo) |
 | `--gpu-profile P` | Força `auto\|intel\|amd\|nvidia\|hybrid\|none` |
 | `--skip-remove` | Nunca remove pacotes (só instala e ajusta serviços) |
 | `--with LISTA` | Apps opcionais a instalar: csv de ids do catálogo, `all` ou `none`. Sem `--with` e com terminal, abre a tela de seleção |
 | `--agents ask\|pi\|opencode\|none` | Agente de IA do usuário; define a branch do `agents-config` (`pi` → `pi`, `opencode` → `main`) |
-| `--with-niri-zoom` | Instala o niri com zoom por output (fork opt-in do PR niri#3246; compila em podman e usa `/usr/local/bin/niri`) |
 
 Rodar uma etapa isolada (as etapas leem as mesmas variáveis de ambiente do `install.sh`):
 
@@ -59,7 +58,7 @@ Verificação local (os jobs de sintaxe/lint da CI rodam os mesmos comandos):
 ```bash
 # assets/bin/msbos-seapplet é Python: filtre só arquivos com shebang shell.
 scripts=()
-for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/* assets/niri-zoom/*.sh; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
   first="$(head -n1 "$f")"
   case "$first" in
     *bash*|*'/sh'*|*dash*|*ksh*) scripts+=("$f") ;;
@@ -68,7 +67,6 @@ done
 # bash -n com vários arquivos só valida o PRIMEIRO (os demais virariam $1, $2...)
 for f in "${scripts[@]}"; do bash -n "$f" || exit 1; done
 shellcheck -S warning "${scripts[@]}"
-./tests/noctalia-settings-guard.sh   # o reparo do settings.toml só casa com o layout antigo
 ./install.sh --dry-run           # simula tudo, sem alterar nada
 ```
 
@@ -97,7 +95,7 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `id|grupo|padrão|rótulo`), a **tela de seleção** (`tela_selecao`, checklist navegável em bash
   puro — setas movem, Espaço marca, `a`/`n`/Enter, sem `dialog`/`newt`; funciona em SSH/serial/VT)
   e `escolha_radio` (escolha única com o mesmo teclado, usada para o **agente de IA** e para o
-  **niri** — padrão ou fork com zoom). A tela define `MSBOS_WITH`, `AGENTS` e `WITH_NIRI_ZOOM`. O `install.sh` mostra a tela quando há
+  **agente de IA**). A tela define `MSBOS_WITH` e `AGENTS`. O `install.sh` mostra a tela quando há
   terminal e não veio `--with`/`--yes`; as etapas só consultam `selecao_contem <id>`. Sem
   `MSBOS_WITH` (etapa rodada avulsa), valem os padrões do catálogo; `MSBOS_WITH=none` desliga
   tudo.
@@ -121,7 +119,8 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   - `10-gpu.sh` — detecta GPUs (PCI: vendor `10de`/`1002`/`8086` + módulos carregados); perfis
     `auto/intel/amd/nvidia/hybrid/none`; NVIDIA (binário ou `akmod`, `nvidia-drm.modeset=1`,
     offload GL via `/etc/profile.d/msbos-nvidia.sh`).
-  - `20-stack.sh` — núcleo (niri, Noctalia, greetd, PipeWire, portais), utilitários, zsh + fonte,
+  - `20-stack.sh` — núcleo (Hyprland + ecossistema `hypr*` do COPR `nett00n/hyprland`, quickshell,
+    greetd + tuigreet, PipeWire, portais), utilitários, zsh + fonte,
     **apps opcionais da seleção** (`MSBOS_WITH`: Brave, ONLYOFFICE, SSH_Orchestrator, LocalSend,
     Discover/PackageKit e os KDE extras), **curadoria dos apps KDE e do LibreOffice** (remove
     jogos/PIM/ajuda e a suíte LibreOffice — o escritório do msbos é o ONLYOFFICE, item da
@@ -158,31 +157,22 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     `/etc/fstab` (se btrfs), governor `performance` (só sem bateria), oomd e perfil de energia:
     com `tuned-ppd` o perfil vai para `performance` via `powerprofilesctl` (só o ppd manda no
     perfil — `tuned-adm` ali seria sobrescrito), sem `tuned-ppd` aplica `latency-performance`.
-  - `50-configs.sh` — configurações finais: niri (config uma vez + fallback de sistema), Plasma
+  - `50-configs.sh` — configurações finais: Hyprland (`hyprland.conf`/`hypridle.conf`/
+    `hyprlock.conf` uma vez — alvará do usuário), shell do quickshell (`assets/quickshell/*.qml`
+    sempre atualizados: é o shell do projeto), portal do Hyprland, Plasma
     Welcome (só a página de novidades pós-update é desativada em `/etc/xdg/plasma-welcomerc`; se
-    instalado, o app continua abrível manualmente), Noctalia
-    (`config.toml` uma vez; `settings.toml`/plugins só se ausentes; `90`/`91` e paleta atualizados),
-    Breeze Dark (kdeglobals/kcminputrc só com chaves vazias + GTK/dconf/gsettings), greetd/PAM e
-    sync do greeter, Plymouth/branding, wallpapers, apps padrão
+    instalado, o app continua abrível manualmente),
+    Breeze Dark (kdeglobals/kcminputrc só com chaves vazias + GTK/dconf/gsettings), greetd/PAM
+    (tuigreet → `Hyprland`), Plymouth/branding, wallpapers, apps padrão
     (Dolphin/KWrite/Gwenview/Okular/Dragon/Elisa), alacritty/zsh/fastfetch, **autostart do usuário**
-    (XwaylandVideoBridge desligado, seapplet com patch e sync do greeter no primeiro login),
+    (XwaylandVideoBridge desligado e seapplet com patch),
     Secret Service do KWallet no D-Bus, a **identidade do sistema** em `/etc/os-release`
     (arquivo real derivado de `/usr/lib/os-release`, mexendo só em `NAME`/`PRETTY_NAME` — `ID`,
-    `VERSION_ID`, `CPE_NAME` e `REDHAT_*` ficam intactos; não existe drop-in oficial) e Zed. Os
-    plugins de chat/agente saíram do msbos: um
-    `agent-usage` já instalado é arquivado em `plugin-archives/` e os ids saem do `settings.toml`
-    (com backup).
-  - `55-niri-zoom.sh` — **opt-in** (`--with-niri-zoom`): compila o commit fixado do PR
-    niri-wm/niri#3246 + patch local (`assets/niri-zoom/niri-zoom-anchored.patch`) em um
-    container Fedora 44 e instala `/usr/local/bin/niri` (o `/usr/bin/niri` do pacote fica
-    intacto). Instala `assets/niri/zoom.kdl` e o include no config do usuário, além dos
-    helpers `msbos-zoom-reset`/`msbos-niri-zoom-remove`. Sem a flag é no-op; em `--dry-run`
-    não acessa rede nem compila.
+    `VERSION_ID`, `CPE_NAME` e `REDHAT_*` ficam intactos; não existe drop-in oficial) e Zed.
   - `60-agent-skill.sh` — helper privilegiado `/usr/local/libexec/msbos-priv`
     (root, `bin_t`), política polkit `org.msbos.priv.policy`, listas de root em
     `/etc/msbos/`, trilha em `/var/log/msbos/actions.log` e a skill `msbos`
-    em `~/.agents/skills/msbos` (`references/local.md` só uma vez) e a skill
-    `noctalia-plugin` em `~/.agents/skills/noctalia-plugin` (sempre atualizada).
+    em `~/.agents/skills/msbos` (`references/local.md` só uma vez).
   - `99-cleanup-legacy.sh` — depois que os arquivos novos existem, remove binários, units,
     políticas e temas das gerações anteriores; arquiva backups e exige `--yes`.
     É no-op em instalação nova.
@@ -190,26 +180,21 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   instalação. O README é enxuto (o que é + instalação básica + créditos); os detalhes ficam em
   `docs/`.
 - `assets/` espelha os caminhos de destino e é instalado via `install_file`/`render_file`:
-  `niri/` (config.kdl + zoom.kdl), `greetd/`, `pam.d/` (não sobrescrever o pam_selinux do pacote!),
-  `alacritty/`, `zsh/`, `fastfetch/` (config.jsonc: só o que descreve o msbos — niri, zram, monitores),
+  `hypr/` (hyprland.conf + hypridle.conf + hyprlock.conf), `quickshell/` (shell.qml, Bar, Launcher,
+  Dock, Theme), `greetd/`, `pam.d/` (não sobrescrever o pam_selinux do pacote!),
+  `alacritty/`, `zsh/`, `fastfetch/` (config.jsonc: só o que descreve o msbos — Hyprland, zram, monitores),
   `gtk-3.0/` + `gtk-4.0/` (settings.ini com Breeze), `dconf/db/local.d/00-msbos-dark`,
   `dbus-1/services/` (→ `~/.local/share/dbus-1/services/`), `profile.d/`, `sysctl.d/`,
-  `oomd.conf`, `zram-generator.conf`, `yum.repos.d/terra.repo`,
-  `wallpapers/` (→ `/usr/share/msbos-walls/`), `plugins-local/`
-  (→ `~/.local/share/noctalia/plugins/`; hoje só `niri-displays` — o plugin de agente saiu),
+  `oomd.conf`, `zram-generator.conf`, `yum.repos.d/hyprland-copr.repo`,
+  `wallpapers/` (→ `/usr/share/msbos-walls/`),
   `autostart/` (→ `~/.config/autostart/`),
   `applications/` (→ `~/.local/share/applications/`),
   `xdg-desktop-portal/` (→ `~/.config/xdg-desktop-portal/`).
-  `assets/niri-zoom/` não é copiado para o sistema: guarda o patch do fork e o
-  `build-in-container.sh` usados só pela etapa `55-niri-zoom.sh`.
-  `assets/bin/` e `assets/libexec/` trazem helpers (`msbos-wallpaper`, `msbos-niri-float` —
-  alterna o niri entre tiling e tudo flutuante reescrevendo `~/.config/niri/float-all.kdl`,
-  incluído pelo config, com `niri msg action load-config-file` para valer na hora e conversão das
-  janelas já abertas via `toggle-window-floating --id` —,
+  `assets/bin/` e `assets/libexec/` trazem helpers (`msbos-wallpaper` — define o papel de parede
+  da sessão via swaybg, chamado pelo `exec-once` do Hyprland —,
   `msbos-cpu-governor`,
   `msbos-seapplet` — cópia do applet do setroubleshoot com patch do GLib.GError —,
   `msbos-doctor` — diagnóstico somente-leitura do sistema instalado —,
-  `msbos-greeter-sync` — sync da aparência com o greeter no primeiro login —,
   `msbos-remove-plasma` e `msbos-firstboot` — instalação desatendida no primeiro boot, só
   habilitada pelo `bootstrap.sh --firstboot`/kickstart —) e units systemd
   (`msbos-cpu-governor.service`, `msbos-remove-plasma.service`, `msbos-firstboot.service`).
@@ -235,14 +220,14 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   permanente e defasado. O bloco do PAM em `50-configs.sh` detecta os dois diretórios, nunca
   sobrescreve a config do pacote e, quando precisa reparar, mira o diretório que o pacote usa.
   Não sobe o PAM sem `pam_selinux`: sem ele o SELinux em enforcing nega o `systemctl --user` da
-  sessão e o niri volta para o login.
-- Secret Service × oo7 (Fedora 45+): o `xdg-desktop-portal-gnome` arrasta `oo7-daemon`, que
-  também declara `org.freedesktop.secrets`. O cofre do msbos é o KWallet (`ksecretd`, via o
-  service de D-Bus do usuário e a entrada `Secret=kwallet` do `niri-portals.conf`). O
-  `oo7-daemon` vem disabled por preset, mas se responder pelo nome o KWallet fica sem efeito;
-  o `msbos-doctor` reporta qual processo é o dono. O `gnome-keyring` só passou a publicar
-  `gnome-keyring.portal` no Fedora 45 — até então a entrada `Secret=gnome-keyring` do upstream
-  do niri era letra morta (e o pacote nem está no stack).
+  sessão e a sessão volta para o login.
+- Secret Service × oo7 (Fedora 45+): o cofre do msbos é o KWallet (`ksecretd`, via o service de
+  D-Bus do usuário e a entrada `Secret=kwallet` do `hyprland-portals.conf`). Quem instalar o
+  `xdg-desktop-portal-gnome` arrasta o `oo7-daemon`, que também declara
+  `org.freedesktop.secrets`; ele vem disabled por preset, mas se responder pelo nome o KWallet
+  fica sem efeito, e o `msbos-doctor` reporta qual processo é o dono. O `gnome-keyring` só passou
+  a publicar `gnome-keyring.portal` no Fedora 45 — até então a entrada `Secret=gnome-keyring`
+  era letra morta (e o pacote nem está no stack).
 - `/etc/os-release` **não é `%config`** do `fedora-release-common` (o pacote entrega um symlink
   para `/usr/lib/os-release`) e o systemd 262 não suporta `/etc/os-release.d` como drop-in. Por
   isso o `50-configs.sh` grava um arquivo REAL em `/etc` derivado da base: um upgrade do
@@ -250,16 +235,19 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   defasada — o `msbos-doctor` detecta os dois casos e manda rodar a etapa de novo. Reverter:
   `rm /etc/os-release && ln -s ../usr/lib/os-release /etc/os-release` (o original fica em
   `/etc/os-release.msbos-bak`).
+- Hyprland **não está nos repositórios do Fedora** (nem no 44 nem no 45): o compositor e o
+  ecossistema `hypr*` vêm do COPR `nett00n/hyprland`, habilitado por
+  `assets/yum.repos.d/hyprland-copr.repo` com `includepkgs=hypr*,xdg-desktop-portal-hyprland*`.
+  O `includepkgs` existe para o COPR **não** substituir o `quickshell`, que é oficial do Fedora.
+  Se o COPR mudar de dono/URL, é esse arquivo (e só ele) que muda.
 - `assets/oomd.conf` só vale em `[OOM]`: as chaves são `SwapUsedLimit`,
   `DefaultMemoryPressureLimit` e `DefaultMemoryPressureDurationSec`. Com qualquer outra grafia
   (ex.: `[oomd]`/`SwapFull`) o systemd descarta o arquivo inteiro no boot com
   "Unknown section ... Ignoring." — e o tuning não vale sem nenhum aviso visível.
-- VM de teste: o niri **rejeita renderização por software** (`llvmpipe`) por design — a VM
-  precisa de virtio-gpu com `accel3d=yes` + `gl=on` no Spice, senão a sessão fica em tela preta
-  (só aparece o aviso de depreciação do `systemd` no VT). Com o GL ligado ainda podem surgir
-  artefatos/cursor invertido (bug do QEMU — qemu#2315): o bloco `debug` comentado no
-  `assets/niri/config.kdl` (`disable-cursor-plane`, `disable-direct-scanout`,
-  `wait-for-frame-completion-before-queueing`) é o contorno — flags confirmadas no niri 26.04.
+- VM de teste: o Hyprland **não tem bom desempenho com renderização por software**
+  (`llvmpipe`) — a VM precisa de virtio-gpu com `accel3d=yes` + `gl=on` no Spice, senão a sessão
+  fica a poucos quadros por segundo ou em tela preta. Sem o GL ligado, o primeiro suspeito é
+  sempre o driver, não o compositor: confira `hyprctl systeminfo` na sessão.
 
 ## Convenções
 
@@ -279,12 +267,12 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
 - Dry-run não acessa a rede: consulte APIs/baixe assets apenas quando `DRY_RUN == 0`.
 - Operações destrutivas passam por `exige_ok` (bloqueadas sem `--yes`).
 - Idempotência: detecte antes de agir (`rpm -q`, `command -v`, existência de paths) e nunca
-  sobrescreva personalização existente (ex.: `settings.toml` do Noctalia).
+  sobrescreva personalização existente (ex.: `~/.config/hypr/*.conf`, que é instalado uma vez).
 - Pacote opcional: falha vira aviso (`|| warn ...`); pacote essencial: `err ... ; exit 1`.
 - dnf com `--setopt=install_weak_deps=0`; comandos como o usuário-alvo via
   `runuser -u ${TU} -- env HOME=... SHELL=...`.
 - Comentários `# shellcheck disable=SCxxxx` onde o lint reclamaria (SC1091, SC2059 etc.).
-- Commits em Conventional Commits, em português (ex.: `feat(noctalia): ...`, `fix: ...`,
+- Commits em Conventional Commits, em português (ex.: `feat(hyprland): ...`, `fix: ...`,
   `docs: ...`).
 - `assets/` é a fonte da verdade (configs, plugins, wallpapers); as etapas não geram arquivos.
 

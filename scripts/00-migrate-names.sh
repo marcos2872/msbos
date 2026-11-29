@@ -196,15 +196,14 @@ for f in /etc/dnf/protected.d/*.omyfedora-off /etc/dnf/protected.d/*.myos-off; d
 done
 
 # ─── 4. Configs do usuário que o install_file_once não atualiza ─────────────
-patch_user_file "${TU_HOME}/.config/niri/config.kdl" \
+patch_user_file "${TU_HOME}/.config/hypr/hyprland.conf" \
   -e 's|/usr/share/omyfedora-walls|/usr/share/msbos-walls|g' \
   -e 's|/usr/share/omyfedora|/usr/share/msbos|g' \
   -e 's|/usr/local/bin/omyfedora-|/usr/local/bin/msbos-|g' \
   -e 's|omyfedora-wallpaper|msbos-wallpaper|g'
 
 for f in \
-  "${TU_HOME}/.config/noctalia/config.toml" \
-  "${TU_HOME}/.local/state/noctalia/settings.toml" \
+  "${TU_HOME}/.config/quickshell/shell.qml" \
   "${TU_HOME}/.local/state/msbos/agent-changes.log" \
   "${TU_HOME}/.agents/skills/msbos/references/local.md"; do
   patch_user_file "${f}" \

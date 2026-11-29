@@ -1,11 +1,11 @@
 ---
 name: msbos
-description: Altera a configuração do niri, do Noctalia e do Fedora neste desktop msbos (atalhos, monitores, janelas em tiling ou flutuantes, tema, barra, pacotes, serviços), e diz o que está instalado quando o perfil é minimal e o app não veio. Sempre pedindo confirmação ao usuário, com backup, validação e rollback. Use quando o usuário pedir para mudar, instalar, remover ou configurar algo no sistema ou no desktop, para deixar as janelas como num desktop comum, e também para explicar ou revisar uma ação recusada pelo helper privilegiado (pkexec/polkit).
+description: Altera a configuração do Hyprland, do shell quickshell e do Fedora neste desktop msbos (atalhos, monitores, janelas em tiling ou flutuantes, tema, barra, pacotes, serviços), e diz o que está instalado quando o perfil é minimal e o app não veio. Sempre pedindo confirmação ao usuário, com backup, validação e rollback. Use quando o usuário pedir para mudar, instalar, remover ou configurar algo no sistema ou no desktop, para deixar as janelas como num desktop comum, e também para explicar ou revisar uma ação recusada pelo helper privilegiado (pkexec/polkit).
 ---
 
 # msbos — mudanças seguras no desktop
 
-Fedora com **niri** (compositor) + **Noctalia v5** (shell). Toda mudança passa por confirmação do usuário — e a resposta é curta.
+Fedora com **Hyprland** (compositor) + **quickshell** (shell: barra, launcher, dock). Toda mudança passa por confirmação do usuário — e a resposta é curta.
 
 ## Regras inegociáveis
 
@@ -45,7 +45,7 @@ Posso aplicar?
 
 | Nível | Exemplos | Como |
 |---|---|---|
-| **Usuário** (sem root) | `~/.config/niri/config.kdl`, `~/.config/noctalia/config.toml`, paletas, atalhos, flatpak `--user` | perguntar → backup → editar → validar |
+| **Usuário** (sem root) | `~/.config/hypr/*.conf`, atalhos, flatpak `--user` | perguntar → backup → editar → validar |
 | **Root** | `dnf`, `systemctl`, qualquer coisa em `/etc` ou `/usr` | perguntar → `pkexec .../msbos-priv` |
 
 `references/local.md` pode afrouxar a confirmação de edição pessoal. **Instalar, remover e mexer em serviços sempre confirmam.**
@@ -75,16 +75,16 @@ O helper **nunca reinicia nem desliga** a máquina. Depois de um upgrade, avise 
 
 ### Ambiente com `NoNewPrivs=1` (OpenCode Desktop)
 
-`pkexec` direto falha. Spawne o helper pelo niri, sem terminal:
+`pkexec` direto falha. Spawne o helper pelo Hyprland, sem terminal:
 
 ```bash
-niri msg action spawn -- /usr/bin/pkexec /usr/local/libexec/msbos-priv <subcomando> [argumentos...]
+hyprctl dispatch exec -- /usr/bin/pkexec /usr/local/libexec/msbos-priv <subcomando> [argumentos...]
 ```
 
 - A janela "Autenticação necessária" do polkit continua abrindo: ela é a autenticação, não um terminal.
-- Espere 1–2 s, ache `org.kde.polkit-kde-authentication-agent-1` em `niri msg --json windows` e foque com `niri msg action focus-window --id <id>`.
+- Espere 1–2 s e ache a janela de autenticação em `hyprctl clients -j` (classe `hyprpolkitagent`).
 - Se a janela não existir, **pare** e reporte; não espere 90 s nem conclua que rodou.
-- `niri msg action spawn` retorna 0 mesmo se o filho falhar: **só leitura prova** (`rpm -q`, `systemctl status`, `dnf history list`).
+- `hyprctl dispatch exec` retorna 0 mesmo se o filho falhar: **só leitura prova** (`rpm -q`, `systemctl status`, `dnf history list`).
 - Nunca passe uma string de shell com `;`, `&&`, pipes ou redirecionamento.
 
 ## Exemplos
@@ -93,21 +93,21 @@ niri msg action spawn -- /usr/bin/pkexec /usr/local/libexec/msbos-priv <subcoman
 
 1. `/usr/local/libexec/msbos-priv --dry-run dnf-install htop`
 2. `question`: "Vou instalar o htop — mostra o que consome memória e processador. Dá para desinstalar depois. Posso instalar?"
-3. `niri msg action spawn -- /usr/bin/pkexec /usr/local/libexec/msbos-priv dnf-install htop`
+3. `hyprctl dispatch exec -- /usr/bin/pkexec /usr/local/libexec/msbos-priv dnf-install htop`
 4. Focar a janela do polkit.
 5. `rpm -q htop` e resumir em 1–2 frases.
 
 **Atualizar o sistema**
 
 1. `question`: "Vou atualizar o sistema e os aplicativos. Pode levar alguns minutos e o reinício é necessário no fim. Posso atualizar?"
-2. `.../msbos-priv dnf-upgrade --refresh` (pelo niri, se preciso).
+2. `.../msbos-priv dnf-upgrade --refresh` (pelo Hyprland, se preciso).
 3. Validar com `dnf history list` e avisar do reinício.
 
 **Remover** — `dnf-simulate-remove`, mostrar o que sairia junto, e só então `dnf-remove`. Se tocar em protegido, pare.
 
 **Serviço** — `svc-enable` / `svc-disable` / `svc-restart`; validar com `systemctl status`.
 
-**Configuração do desktop** — sem root: backup, editar, `niri validate`, resumir.
+**Configuração do desktop** — sem root: backup, editar, `hyprctl reload` + `hyprctl configerrors`, resumir.
 
 **Recusa do helper** — explique em 1 frase e pare.
 
@@ -117,7 +117,7 @@ niri msg action spawn -- /usr/bin/pkexec /usr/local/libexec/msbos-priv <subcoman
 2. Perguntar e esperar o "sim".
 3. Backup do arquivo ou anotar o estado (`references/seguranca.md`).
 4. Aplicar.
-5. Validar (`niri validate`; pacotes com `rpm -q`).
+5. Validar (`hyprctl configerrors`; pacotes com `rpm -q`).
 6. Resumir em 1–2 frases.
 7. Registrar em `~/.local/state/msbos/agent-changes.log`.
 
@@ -125,8 +125,7 @@ niri msg action spawn -- /usr/bin/pkexec /usr/local/libexec/msbos-priv <subcoman
 
 O instalador é **minimal por padrão**: ele só instala o sistema (sessão, áudio, rede, portais,
 tema, terminal) mais os apps KDE que resolvem os arquivos do dia a dia. **Todo o resto é escolha
-do usuário** numa tela de seleção (setas + Espaço) com três partes: os apps opcionais, o agente de
-IA e o niri.
+do usuário** numa tela de seleção (setas + Espaço) com duas partes: os apps opcionais e o agente de IA.
 
 Consequência para você, agente: **não presuma que um app está instalado.** Confira com
 `rpm -q <pacote>` (ou `command -v <app>`) antes. Se faltar, **avise o usuário**: ele reinstala pelo
@@ -139,7 +138,6 @@ sudo — e a regra do root continua: só pelo helper do polkit. Para um item só
 |---|---|
 | `--with LISTA\|all\|none` | apps opcionais por id (ex.: `--with zed,brave,postgres`) |
 | `--agents pi\|opencode\|none` | agente de IA (define a branch do `agents-config`) |
-| `--with-niri-zoom` | niri com zoom por output (fork, compila em container) |
 | `--dry-run` | simula tudo, sem rede e sem escrever |
 
 ## Helpers que existem neste sistema
@@ -147,18 +145,17 @@ sudo — e a regra do root continua: só pelo helper do polkit. Para um item só
 | Comando | O que faz |
 |---|---|
 | `msbos-doctor` | diagnóstico somente-leitura (+ snapshot de desempenho: boot, serviços, zram, top 5 por RSS) |
-| `msbos-niri-float on\|off\|toggle\|status` | alterna o niri entre tiling rolável e "desktop comum" (tudo flutuante); atalho `Super+Shift+D` |
-| `msbos-wallpaper` | fallback de papel de parede quando o Noctalia não está rodando |
+| `msbos-wallpaper` | define o papel de parede da sessão (exec-once do Hyprland) |
 | `msbos-cpu-governor` | fixa o governor em `performance` no boot (só sem bateria) |
 | `msbos-priv` (root, via `pkexec`) | única porta para root — ver a seção acima |
 
 ## Onde está cada coisa
 
-- Config do usuário (pode editar, com confirmação): `~/.config/niri/config.kdl`, `~/.config/noctalia/config.toml`, `~/.zshrc`, `~/.config/alacritty/alacritty.toml`, `~/.config/fastfetch/config.jsonc`
-- **Não edite** (o msbos sobrescreve na atualização): `/etc/xdg/niri/config.kdl`, `/etc/os-release` (a identidade do sistema), `90-greeter-sync.toml` e `91-widget-control-center.toml`, e os arquivos **gerados** `~/.config/niri/float-all.kdl` e `~/.config/niri/zoom.kdl`. A paleta é sua: o msbos não embarca nenhuma (o tema usa a builtin do Noctalia) — troque pela GUI, ou crie um arquivo em `palettes/` e aponte `custom_palette`.
+- Config do usuário (pode editar, com confirmação): `~/.config/hypr/hyprland.conf` (atalhos), `~/.config/hypr/hypridle.conf` e `hyprlock.conf` (idle/bloqueio), `~/.zshrc`, `~/.config/alacritty/alacritty.toml`, `~/.config/fastfetch/config.jsonc`
+- **Não edite** (o msbos sobrescreve na atualização): `/etc/os-release` (a identidade do sistema) e `~/.config/quickshell/*.qml` (o shell do projeto).
 - Detalhes por assunto:
-  - `references/niri.md` — sintaxe, validação, monitores, atalhos
-  - `references/noctalia.md` — camadas de configuração e comandos
+  - `references/hyprland.md` — sintaxe, validação, binds, monitores, idle
+  - `references/quickshell.md` — o shell em QML, IPC e validação
   - `references/fedora-dnf.md` — pacotes, serviços, repositórios, desfazer
   - `references/propriedade.md` — dono de cada arquivo
   - `references/seguranca.md` — zona proibida, backup, recuperação, erros

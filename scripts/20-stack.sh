@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# 20-stack.sh — stack base (niri + Noctalia + greetd + áudio + utilitários)
+# 20-stack.sh — stack base (Hyprland + quickshell + greetd + áudio + utilitários)
 # sobre a base Fedora KDE: apps KDE essenciais, o que foi marcado na seleção de
 # apps opcionais, tema dark do KDE (Breeze Dark) e curadoria do LibreOffice.
 #
 # Métodos de instalação:
-#   niri/Noctalia/greetd/áudio   → dnf (repos oficiais do Fedora)
-#   noctalia-greeter             → repo comunitário Terra (--no-greeter p/ pular)
+#   Hyprland/ecossistema hypr*   → COPR comunitário nett00n/hyprland (o Fedora
+#                                  44/45 não empacota o compositor)
+#   quickshell/greetd/áudio      → dnf (repos oficiais do Fedora)
 #   Brave                        → repo oficial RPM da Brave Software
 #   ONLYOFFICE                   → repo oficial RPM da ONLYOFFICE
 #   LocalSend                    → flatpak oficial do Flathub (o Fedora não empacota; a release não tem RPM)
@@ -15,7 +16,7 @@
 #
 # A base é o Fedora KDE: os apps KDE essenciais e os plasma-discover* instalados
 # ficam quando o item "discover" é marcado. O shell do Plasma sai de cena com
-# remoção AGENDADA para o próximo boot (seção 8).
+# remoção AGENDADA para o próximo boot (seção 8); quem loga é o Hyprland.
 
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
@@ -113,20 +114,30 @@ install_lazydocker_verified() {
 }
 
 # ─── 1. Núcleo (obrigatório) ────────────────────────────────────────────────
+# O Hyprland vem do COPR: o repo precisa existir ANTES do dnf resolver o
+# núcleo. O includepkgs do asset limita o COPR ao ecossistema hypr* + o portal
+# (o quickshell é oficial do Fedora e não pode ser substituído pelo do COPR).
+install_file "yum.repos.d/hyprland-copr.repo" "/etc/yum.repos.d/msbos-hyprland.repo"
+warn "COPR nett00n/hyprland habilitado (Hyprland + ecossistema hypr*)"
+
 # breeze-icon-theme/breeze-cursor-theme: ícones (breeze-dark) e cursor
 # (breeze_cursors) do KDE — entram no CORE para sobreviverem a qualquer
 # limpeza/remoção (a cascata do dnf não leva pacotes instalados como user).
 CORE=(
-  greetd niri noctalia jemalloc
+  greetd tuigreet jemalloc
+  hyprland hyprshot hypridle hyprlock hyprpolkitagent
+  quickshell xdg-desktop-portal-hyprland
   pipewire pipewire-pulse wireplumber
-  # -gnome é o backend do ScreenCast (compartilhar janela/tela) que o niri
-  # recomenda; com install_weak_deps=0 a recomendação não vem sozinha.
-  xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-gnome
+  # o portal do Hyprland cobre ScreenCast/Screenshot; o GTK fica de fora dos
+  # backends e só o FileChooser dele é usado (ver hyprland-portals.conf).
+  xdg-desktop-portal xdg-desktop-portal-gtk
   polkit polkit-kde udisks2 gvfs gvfs-mtp
   NetworkManager
   tuned
   curl git xdg-utils
   google-noto-sans-fonts google-noto-sans-mono-fonts
+  # grim/slurp: backend do hyprshot (captura de tela do Hyprland)
+  grim slurp wl-clipboard
   breeze-icon-theme breeze-cursor-theme
   # assets do spinner usados pelo tema de boot msbos (ver 50-configs.sh)
   plymouth-theme-spinner
@@ -158,8 +169,8 @@ fi
 # ─── 2. Utilitários leves ───────────────────────────────────────────────────
 # dolphin + gvfs/ntfs-exfat: sem eles o erro é "Not authorized to perform
 # operation" (udisks2 sem gvfs) ou volume ilegível (NTFS/exFAT de SSDs externos).
-# spectacle: capturas/anotações (grim/slurp saíram — os atalhos Print usam o
-# screenshot nativo do niri).
+# spectacle: capturas/anotações; no Hyprland os atalhos Print usam o
+# hyprshot (grim+slurp), instalado no núcleo acima.
 # Cofre: a base KDE usa o KWallet (kwalletd + pam-kwallet — destrava no login
 # pelo PAM do greetd); não há seahorse/gnome-keyring no stack.
 UTILS=(alacritty fastfetch brightnessctl playerctl ntfs-3g exfatprogs dosfstools)
@@ -348,15 +359,11 @@ else
   log "stack: sem adaptador Bluetooth — bluez não será instalado"
 fi
 
-# ─── 6. Greeter do Noctalia (repo comunitário Terra) ────────────────────────
-if [[ ${NO_GREETER} == 1 ]]; then
-  log "stack: greeter Noctalia desativado (--no-greeter)"
-else
-  install_file "yum.repos.d/terra.repo" "/etc/yum.repos.d/msbos-terra.repo"
-  warn "repo comunitário Terra (fyralabs) habilitado para o pacote noctalia-greeter"
-  run_cmd dnf -y "${DNFOPT}" install noctalia-greeter \
-    || warn "noctalia-greeter indisponível — o greetd usará o greeter padrão"
-fi
+# ─── 6. Greeter: texto (tuigreet) ───────────────────────────────────────────
+# O msbos não usa mais o repo Terra: o único pacote que vinha de lá era o
+# de terceiro. O greeter é o tuigreet (repo do Fedora), apontado
+# para o Hyprland na etapa 50-configs.
+log "stack: greeter: tuigreet (repo do Fedora)"
 
 # ─── 7. Aplicativos do usuário ──────────────────────────────────────────────
 # Os editores (Zed e VS Code) e o agente de IA são itens da seleção e vivem no

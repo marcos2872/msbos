@@ -5,8 +5,8 @@
 #   1) ~/.config/msbos-walls/
 #   2) /usr/share/msbos-walls/
 # Sem imagens → preto neutro (#0B0B0D, o mesmo tom do fundo do terminal). O
-# dono do wallpaper é o Noctalia ([wallpaper.default] no settings.toml); este
-# helper é só fallback (ex.: sessão sem Noctalia).
+# No msbos ele É o dono do wallpaper: o exec-once do hyprland.conf chama este
+# helper no login da sessão Hyprland.
 
 set -u
 

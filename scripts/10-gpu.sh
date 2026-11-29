@@ -102,7 +102,7 @@ install_nvidia_driver() {
     warn "gpu: módulo nvidia ainda não disponível — confira 'akmods --force' e o journal do akmods"
   fi
   # Secure Boot: o akmod assina o módulo com uma chave local que precisa ser
-  # enrolada no firmware; sem isso o kernel recusa o módulo e o niri não sobe.
+  # enrolada no firmware; sem isso o kernel recusa o módulo e a sessão não sobe.
   if command -v mokutil >/dev/null 2>&1 && mokutil --sb-state 2>/dev/null | grep -qi 'enabled'; then
     warn "gpu: Secure Boot ativo — o módulo NVIDIA precisa de uma chave enrolada"
     warn "     rode: sudo kmodgenca -a && sudo mokutil --import /etc/pki/akmods/certs/public_key.der"

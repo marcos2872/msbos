@@ -9,7 +9,7 @@ modo-config: perguntar
 
 Valores:
 
-- `perguntar` (padrão): pergunta antes de **toda** edição de config (niri, Noctalia, shell, terminal).
+- `perguntar` (padrão): pergunta antes de **toda** edição de config (Hyprland, shell, terminal).
 - `so-risco`: edita direto mudanças pequenas e reversíveis (cores, gaps, tamanhos, um atalho novo que não troque um existente), sempre com backup e validação. Continua perguntando para: monitores, remover/trocar atalhos padrão, `spawn`/`spawn-at-startup`, blocos grandes.
 
 **Instalar, remover e serviços sempre perguntam, em qualquer modo.**

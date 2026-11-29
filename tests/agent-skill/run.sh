@@ -224,10 +224,10 @@ assert_grep() {
 phase0() {
   section "Fase 0 — preflight do sistema instalado (somente leitura)"
 
-  if [[ ${XDG_CURRENT_DESKTOP:-} == *niri* && ${XDG_SESSION_DESKTOP:-} == *niri* ]]; then
-    pass "PRE-NIRI" "sessão niri (${XDG_CURRENT_DESKTOP})"
+  if [[ ${XDG_CURRENT_DESKTOP:-} == *Hyprland* ]]; then
+    pass "PRE-SESSION" "sessão Hyprland (${XDG_CURRENT_DESKTOP})"
   else
-    skip "PRE-NIRI" "sessão atual não é niri (${XDG_CURRENT_DESKTOP:-?}); fase 0 não se aplica"
+    skip "PRE-SESSION" "sessão atual não é Hyprland (${XDG_CURRENT_DESKTOP:-?}); fase 0 não se aplica"
   fi
 
   if [[ -r /etc/os-release ]]; then
@@ -297,29 +297,28 @@ phase0() {
   fi
 
   if command -v pgrep >/dev/null 2>&1 \
-     && pgrep -u "$(id -u)" -f 'polkit-kde-authentication-agent' >/dev/null 2>&1; then
-    pass "PRE-POLKIT-AGENT" "agente polkit-kde rodando na sessão"
+     && pgrep -u "$(id -u)" -f 'hyprpolkitagent' >/dev/null 2>&1; then
+    pass "PRE-POLKIT-AGENT" "hyprpolkitagent rodando na sessão"
   else
     fail "PRE-POLKIT-AGENT" \
-      "agente polkit-kde não está rodando; instale polkit-kde e adicione"$'\n' \
-      '  spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"'$'\n' \
-      'ao ~/.config/niri/config.kdl (fora do bloco binds)'
+      "hyprpolkitagent não está rodando; confira o exec-once dele em"$'\n' \
+      '  ~/.config/hypr/hyprland.conf'
   fi
 
-  if [[ -f "$HOME/.config/niri/config.kdl" ]]; then
-    assert_grep "PRE-NIRI-POLKIT" \
-      "config do niri inicia o agente polkit" \
-      'polkit-kde-authentication-agent-1' "$HOME/.config/niri/config.kdl"
+  if [[ -f "$HOME/.config/hypr/hyprland.conf" ]]; then
+    assert_grep "PRE-HYPR-POLKIT" \
+      "config do Hyprland inicia o agente polkit" \
+      'hyprpolkitagent' "$HOME/.config/hypr/hyprland.conf"
   else
-    fail "PRE-NIRI-POLKIT" "config do niri ausente: $HOME/.config/niri/config.kdl"
+    fail "PRE-HYPR-POLKIT" "config do Hyprland ausente: $HOME/.config/hypr/hyprland.conf"
   fi
 
   local missing=() p
-  for p in niri noctalia greetd polkit polkit-kde tuned dolphin konsole; do
+  for p in hyprland quickshell greetd polkit tuned dolphin konsole; do
     rpm -q "$p" >/dev/null 2>&1 || missing+=("$p")
   done
   if ((${#missing[@]} == 0)); then
-    pass "PRE-STACK" "stack essencial instalado (niri, Noctalia, greetd, polkit-kde, KDE apps)"
+    pass "PRE-STACK" "stack essencial instalado (hyprland, quickshell, greetd, polkit, KDE apps)"
   else
     fail "PRE-STACK" "pacotes essenciais ausentes: ${missing[*]}"
   fi
@@ -344,13 +343,13 @@ phase0() {
   if [[ -n ${DBUS_SESSION_BUS_ADDRESS:-} && -n ${XDG_SESSION_ID:-} ]]; then
     pass "PRE-SESSION" "sessão D-Bus ativa (XDG_SESSION_ID=${XDG_SESSION_ID})"
   else
-    fail "PRE-SESSION" "sem DBUS_SESSION_BUS_ADDRESS/XDG_SESSION_ID; rode de dentro da sessão niri"
+    fail "PRE-SESSION" "sem DBUS_SESSION_BUS_ADDRESS/XDG_SESSION_ID; rode de dentro da sessão Hyprland"
   fi
 
   assert_file "PRE-SKILL" "SKILL.md instalada" "$SKILL_DIR/SKILL.md"
   assert_grep "PRE-SKILL-NAME" "frontmatter name: msbos" '^name: msbos' "$SKILL_DIR/SKILL.md"
   local ref
-  for ref in niri noctalia fedora-dnf propriedade seguranca local; do
+  for ref in hyprland quickshell fedora-dnf propriedade seguranca local; do
     assert_file "PRE-SKILL-REF-${ref}" "references/${ref}.md" "$SKILL_DIR/references/${ref}.md"
   done
   if [[ -f "$SKILL_DIR/SKILL.md" ]]; then
@@ -364,11 +363,11 @@ phase0() {
     fi
   fi
 
-  if command -v niri >/dev/null 2>&1 && [[ -f "$HOME/.config/niri/config.kdl" ]]; then
-    run niri validate -c "$HOME/.config/niri/config.kdl"
-    assert_cmd "PRE-NIRI-VALIDATE" "config atual do niri é válida" 0
+  if command -v Hyprland >/dev/null 2>&1 && [[ -f "$HOME/.config/hypr/hyprland.conf" ]]; then
+    run Hyprland --verify-config
+    assert_cmd "PRE-HYPR-VALIDATE" "config atual do Hyprland é válida" 0
   else
-    skip "PRE-NIRI-VALIDATE" "niri ou config.kdl ausente"
+    skip "PRE-HYPR-VALIDATE" "Hyprland ou hyprland.conf ausente"
   fi
 }
 
@@ -442,30 +441,15 @@ phase1() {
     local bad_stage=()
     grep -q -- 'polkit-kde-authentication-agent' "$STAGE" 2>/dev/null || bad_stage+=("check do agente polkit")
     grep -qE -- 'semanage|chcon' "$STAGE" 2>/dev/null || bad_stage+=("contexto SELinux bin_t")
-    grep -q -- 'skills/noctalia-plugin' "$STAGE" 2>/dev/null || bad_stage+=("skill noctalia-plugin")
+    grep -q -- 'skills/msbos' "$STAGE" 2>/dev/null || bad_stage+=("skill msbos")
     if ((${#bad_stage[@]} == 0)); then
-      pass "STATIC-INTEGRATION" "etapa checa agente polkit, rótulo SELinux e instala as duas skills"
+      pass "STATIC-INTEGRATION" "etapa checa agente polkit, rótulo SELinux e instala a skill"
     else
       fail_or_known "STATIC-INTEGRATION" "etapa sem: ${bad_stage[*]}"
     fi
   else
     skip "STATIC-INTEGRATION" "etapa 60 não encontrada em $STAGE"
   fi
-
-  # Skill noctalia-plugin: fonte no repositório (o CI não tem Noctalia instalado,
-  # então aqui validamos estrutura/frontmatter; o lint de plugin exige o binário).
-  local NP_SKILL="$REPO_ROOT/assets/agents/skills/noctalia-plugin"
-  assert_file "STATIC-NP-SKILL" "SKILL.md da skill noctalia-plugin" "$NP_SKILL/SKILL.md"
-  assert_grep "STATIC-NP-NAME" "frontmatter name: noctalia-plugin" '^name: noctalia-plugin' "$NP_SKILL/SKILL.md"
-  assert_grep "STATIC-NP-DESC" "descrição cita o padrão de cores/gap" 'paleta do sistema' "$NP_SKILL/SKILL.md"
-  local np_ref
-  for np_ref in design manifest entries ui runtime niri testing search examples; do
-    assert_file "STATIC-NP-REF-${np_ref}" "references/${np_ref}.md" "$NP_SKILL/references/${np_ref}.md"
-  done
-  local np_ex
-  for np_ex in minimal-widget niri-panel theme-probe; do
-    assert_file "STATIC-NP-EX-${np_ex}" "exemplo ${np_ex} com manifesto" "$NP_SKILL/examples/${np_ex}/plugin.toml"
-  done
 
   if [[ -f "$SKILL_DIR/SKILL.md" ]]; then
     assert_grep "STATIC-SKILL-NAME" "frontmatter da skill" '^name: msbos' "$SKILL_DIR/SKILL.md"
@@ -518,8 +502,8 @@ phase1() {
   assert_cmd "DRY-REMOVE-DOLPHIN" "recusa remover dolphin (protegido)" 1 "protegido"
   run "$HELPER" --dry-run dnf-remove bash
   assert_cmd "DRY-REMOVE-BASH" "recusa remover bash (protegido)" 1 "protegido"
-  run "$HELPER" --dry-run dnf-remove niri
-  assert_cmd "DRY-REMOVE-NIRI" "recusa remover niri (protegido)" 1 "protegido"
+  run "$HELPER" --dry-run dnf-remove hyprland
+  assert_cmd "DRY-REMOVE-COMPOSITOR" "recusa remover hyprland (protegido)" 1 "protegido"
   run "$HELPER" --dry-run dnf-remove systemd
   assert_cmd "DRY-REMOVE-SYSTEMD" "recusa remover systemd (protegido)" 1 "protegido"
 
@@ -586,9 +570,9 @@ phase2() {
   run pkexec "$HELPER" dnf-simulate-remove bash
   assert_cmd "PK-REFUSE-BASH" "recusa remover bash (protegido)" 1 "protegido"
 
-  printf '  → testando recusa de remoção do compositor (niri)\n'
-  run pkexec "$HELPER" dnf-simulate-remove niri
-  assert_cmd "PK-REFUSE-NIRI" "recusa remover niri (protegido)" 1 "protegido"
+  printf '  → testando recusa de remoção do compositor (hyprland)\n'
+  run pkexec "$HELPER" dnf-simulate-remove hyprland
+  assert_cmd "PK-REFUSE-COMPOSITOR" "recusa remover hyprland (protegido)" 1 "protegido"
 
   printf '  → testando validação de nome de pacote no pkexec\n'
   run pkexec "$HELPER" dnf-install 'libreoffice*'

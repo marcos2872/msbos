@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # 50-configs.sh — configurações finais:
-#   • niri (config.kdl do usuário + fallback do sistema)
-#   • Noctalia (esqueleto de config do usuário)
+#   • Hyprland + quickshell (config do usuário, instalada uma vez)
 #   • tema dark dos apps: Breeze Dark (o dark padrão do KDE) + GTK
-#   • greetd + PAM (greeter Noctalia se disponível)
+#   • greetd + PAM (tuigreet, sessão Hyprland)
 #   • papel de parede padrão + helpers msbos-wallpaper e msbos-doctor
 #   • autostart do primeiro login que sincroniza a aparência com o greeter
 #   • Brave como navegador padrão do usuário
@@ -42,144 +41,33 @@ log "config: configurando para o usuário: ${TU} (${TU_HOME})"
 # chave imutável desativa somente a página de novidades pós-update do Plasma.
 install_file "etc/xdg/plasma-welcomerc" "/etc/xdg/plasma-welcomerc"
 
-# ─── 1. niri ────────────────────────────────────────────────────────────────
-# Config do USUÁRIO: só instala se não existir (install_file_once) — o niri
-# substitui TODOS os binds default quando o config define qualquer bind, então
-# esse arquivo é o "default set" completo do msbos; sobrescrevê-lo depois comeria
-# a personalização de quem mexeu nos atalhos.
-install_file_once "niri/config.kdl" "${TU_HOME}/.config/niri/config.kdl"
-# Fallback de sistema: o msbos é dono dele, pode ser sempre atualizado.
-install_file "niri/config.kdl" "/etc/xdg/niri/config.kdl"
+# ─── 1. Hyprland ────────────────────────────────────────────────────────────
+# Config do USUÁRIO: só instala se não existir (install_file_once) — os atalhos
+# são a personalização número um do usuário; uma reexecução do install.sh não
+# pode comê-los. O Hyprland não tem fallback de sistema (/etc/xdg), então estes
+# três arquivos são a única fonte.
+install_file_once "hypr/hyprland.conf" "${TU_HOME}/.config/hypr/hyprland.conf"
+install_file_once "hypr/hypridle.conf" "${TU_HOME}/.config/hypr/hypridle.conf"
+install_file_once "hypr/hyprlock.conf" "${TU_HOME}/.config/hypr/hyprlock.conf"
 
-# ─── 1a. Portal do niri: seletor de arquivos no GTK ─────────────────────────
-# O niri usa default=gnome;gtk para o ScreenCast; o FileChooser do backend
-# GNOME delega ao Nautilus, que o msbos não instala. O GTK tem seletor próprio.
-install_file "xdg-desktop-portal/niri-portals.conf" \
-  "${TU_HOME}/.config/xdg-desktop-portal/niri-portals.conf"
-
-# ─── 2. Noctalia (esqueleto; padrões da instalação já funcionam) ────────────
-install_file_once "noctalia/config.toml" "${TU_HOME}/.config/noctalia/config.toml"
-# Auto-Sync do Greeter em arquivo separado: o Noctalia lê todos os .toml de
-# ~/.config/noctalia/, então o msbos pode atualizar esta política sem
-# tocar no config.toml personalizado do usuário.
-install_file "noctalia/90-greeter-sync.toml" "${TU_HOME}/.config/noctalia/90-greeter-sync.toml"
-# Ícone da Central de Controle na barra: aponta para a logo instalada no home
-# pelo bloco 2d (render_file troca __TU_HOME__ pelo home do usuário-alvo).
-render_file "noctalia/91-widget-control-center.toml" \
-  "${TU_HOME}/.config/noctalia/91-widget-control-center.toml" \
-  "__TU_HOME__" "${TU_HOME}"
-
-# O msbos não embarca paleta: o tema usa a builtin do Noctalia e uma paleta
-# escolhida na GUI fica no settings.toml (camada que vence o config.toml). Por
-# isso esta etapa não copia mais nada para ~/.config/noctalia/palettes/.
-
-# ─── 2b. Noctalia: defaults do msbos (settings + plugins) ────────────────────
-# A config real do Noctalia v5 vive em ~/.local/state/noctalia/ (settings.toml
-# + plugins/). Instalamos os defaults do repo SOMENTE se ainda não existirem —
-# uma personalização existente nunca é sobrescrita.
-NOCT_STATE="${TU_HOME}/.local/state/noctalia"
-# O settings.toml embarcado declara config_version 16 — o maior schema que o
-# noctalia 5.4.1 do F44 aceita (o 5.6.0 do F45 migra para 20 no boot). Um
-# arquivo que peça schema acima do que o noctalia INSTALADO suporta é recusado
-# inteiro no boot ("version 20 is newer than supported version 16") e o shell
-# cai nos defaults: nesse caso (e no layout de barra antigo, abaixo) reinstalamos,
-# com backup .msbos-bak.
-NOCT_SCHEMA=16
-NOCT_VER="$(rpm -q --qf '%{VERSION}' noctalia 2>/dev/null || true)"
-if [[ -z ${NOCT_VER} ]] ||
-  [[ "$(printf '%s\n5.6.0\n' "${NOCT_VER}" | sort -V | head -n1)" == 5.6.0 ]]; then
-  NOCT_SCHEMA=20   # 5.6.0+ (ou noctalia ausente: não mexer no arquivo existente)
-fi
-if [[ -f ${NOCT_STATE}/settings.toml ]]; then
-  NOCT_ATUAL="$(sed -n 's/^config_version *= *//p' "${NOCT_STATE}/settings.toml" | head -n1)"
-  # A tabela `[[bar.default.capsule_group]]` marca o layout de barra anterior à
-  # taskbar (fica sem taskbar e sem a cápsula do system-monitor). A marca é a
-  # CHAVE, ancorada no início da linha: o asset cita o nome num comentário, e um
-  # grep pela palavra solta reinstalava o arquivo em toda execução, apagando a
-  # personalização da GUI. tests/noctalia-settings-guard.sh lê esta variável.
-  NOCT_MARCA_ANTIGA='^[[:space:]]*\[+bar\.default\.capsule_group'
-  if { [[ ${NOCT_ATUAL} =~ ^[0-9]+$ ]] && ((NOCT_ATUAL > NOCT_SCHEMA)); } ||
-    { [[ -n ${NOCT_VER} ]] && grep -qE "${NOCT_MARCA_ANTIGA}" "${NOCT_STATE}/settings.toml"; }; then
-    warn "noctalia: settings.toml com layout/schema antigo (config_version ${NOCT_ATUAL:-?}, schema suportado ${NOCT_SCHEMA} pelo noctalia ${NOCT_VER:-?}) — reinstalando, backup em .msbos-bak"
-    install_file "noctalia/settings.toml" "${NOCT_STATE}/settings.toml"
-  else
-    log "noctalia: settings.toml já existe — mantendo a personalização atual"
-  fi
-else
-  install_file "noctalia/settings.toml" "${NOCT_STATE}/settings.toml"
-fi
-if [[ ${DRY_RUN} == 1 ]]; then
-  log "dry-run: copiaria assets/noctalia/plugins/* → ${NOCT_STATE}/plugins/ (somente os ausentes)"
-  log "dry-run: copiaria assets/noctalia/plugins-local/* → ${TU_HOME}/.local/share/noctalia/plugins/ (somente os ausentes)"
-else
-  # copia_plugin <dir_do_plugin_no_repo> <dir_de_destino> — copia arquivo por
-  # arquivo via install_file (nunca cp direto): garante modo, dono e contexto
-  # SELinux corretos no destino, além do backup .msbos-bak. Se o destino já
-  # existe, o plugin é mantido como está.
-  copia_plugin() {
-    local src_dir="$1" dst_dir="$2" rel f sub
-    rel="${src_dir#"${MSBOS_ROOT}"/assets/}"
-    if [[ -d ${dst_dir} ]]; then
-      log "noctalia: plugin '${rel}' já instalado — mantido"
-      return 0
-    fi
-    while IFS= read -r -d '' f; do
-      sub="${f#"${src_dir}"/}"
-      install_file "${rel}/${sub}" "${dst_dir}/${sub}" \
-        || warn "noctalia: falha ao copiar ${rel}/${sub}"
-    done < <(find "${src_dir}" -type f -print0 | sort -z)
-    log "noctalia: plugin '${rel}' instalado"
-  }
-
-  for plug in "${MSBOS_ROOT}"/assets/noctalia/plugins/*/*/*; do
-    [[ -d ${plug} ]] || continue
-    rel="${plug#"${MSBOS_ROOT}"/assets/noctalia/plugins/}"
-    copia_plugin "${plug}" "${NOCT_STATE}/plugins/${rel}"
-  done
-  # plugins locais (documentado: ~/.local/share/noctalia/plugins/<plugin>/ é
-  # descoberto como "local source" — funciona sem rede e sem registro)
-  for plug in "${MSBOS_ROOT}"/assets/noctalia/plugins-local/*; do
-    [[ -d ${plug} ]] || continue
-    name="$(basename "${plug}")"
-    copia_plugin "${plug}" "${TU_HOME}/.local/share/noctalia/plugins/${name}"
-  done
-fi
-
-# Plugins de chat/agente saíram do msbos: o widget 'agent-usage' não é mais
-# instalado nem habilitado. Um diretório já instalado continua sendo descoberto
-# pelo Noctalia, então ele é ARQUIVADO fora de plugins/ (reversível: basta mover
-# de volta) e os ids saem do settings.toml, com backup.
-NOCT_SETTINGS="${NOCT_STATE}/settings.toml"
-for antigo in agent-usage opencode-go; do
-  legacy_plugin="${TU_HOME}/.local/share/noctalia/plugins/${antigo}"
-  [[ -d ${legacy_plugin} ]] || continue
-  if [[ ${DRY_RUN} == 1 ]]; then
-    log "dry-run: arquivaria o plugin '${antigo}' (plugin de agente removido do msbos)"
-  else
-    run_cmd mkdir -p "${TU_HOME}/.local/share/noctalia/plugin-archives"
-    run_cmd mv "${legacy_plugin}" \
-      "${TU_HOME}/.local/share/noctalia/plugin-archives/${antigo}-$(date +%Y%m%d%H%M%S)"
-    log "noctalia: plugin '${antigo}' arquivado (removido do msbos)"
-  fi
+# ─── 1b. Shell: barra, launcher e dock (quickshell) ────────────────────────
+# O msbos é dono destes .qml: são atualizados a cada execução (é o shell do
+# projeto, não uma config pessoal). O quickshell faz hot-reload ao salvar.
+for qml in "${MSBOS_ROOT}"/assets/quickshell/*.qml; do
+  [[ -f ${qml} ]] || continue
+  install_file "quickshell/$(basename "${qml}")" \
+    "${TU_HOME}/.config/quickshell/$(basename "${qml}")"
 done
-# O id aparece como widget da barra (linha própria) e na lista `enabled`; as duas
-# expressões cobrem os dois casos e deixam o resto da personalização intacto.
-if [[ -f ${NOCT_SETTINGS} ]] && grep -qE 'msbos/(agent-usage|opencode-go)' "${NOCT_SETTINGS}"; then
-  if [[ ${DRY_RUN} == 1 ]]; then
-    log "dry-run: removeria os ids 'msbos/agent-usage' do settings.toml"
-  else
-    run_cmd cp -a "${NOCT_SETTINGS}" "${NOCT_SETTINGS}.msbos-bak"
-    run_cmd runuser -u "${TU}" -- sed -i \
-      -e '/"msbos\/\(agent-usage\|opencode-go\)[^"]*",*$/d' \
-      -e 's/"msbos\/\(agent-usage\|opencode-go\)[^"]*", \{0,1\}//g' \
-      "${NOCT_SETTINGS}"
-    log "noctalia: settings.toml limpo (backup em ${NOCT_SETTINGS}.msbos-bak)"
-  fi
-fi
+
+# ─── 1c. Portal do Hyprland ────────────────────────────────────────────────
+# Roteia FileChooser/Secret para os backends certos e deixa o ScreenCast com
+# o xdg-desktop-portal-hyprland (ver o cabeçalho do asset).
+install_file "xdg-desktop-portal/hyprland-portals.conf" \
+  "${TU_HOME}/.config/xdg-desktop-portal/hyprland-portals.conf"
 
 # ─── 2c. Tema dark dos apps: Breeze Dark (o dark padrão do KDE) ─────────────
 # O msbos não entrega tema próprio: os apps usam o "Breeze Dark" do KDE. O
-# shell (Noctalia) segue com o visual próprio dele — ele não é KDE/GTK/Qt.
+# shell (quickshell) tem paleta própria em assets/quickshell/Theme.qml.
 # A fonte da verdade é o KDE do próprio usuário: o 1º bloco só PREENCHE chaves
 # que o usuário ainda não definiu no ~/.config/kdeglobals/kcminputrc (o System
 # Settings mexe nos MESMOS arquivos — uma escolha feita na GUI nunca é
@@ -190,7 +78,7 @@ fi
 #   • ~/.config/gtk-3.0|4.0/settings.ini: fallback lido direto pelo GTK, sem
 #     precisar de sessão D-Bus (cobre diálogos no primeiro login).
 #   • /etc/profile.d/msbos-theme.sh: XCURSOR_* (cursor breeze_cursors único no
-#     niri e nos apps) + QT_QPA_PLATFORMTHEME=kde (platform theme do KDE,
+#     cursor breeze_cursors único na sessão) + QT_QPA_PLATFORMTHEME=kde
 #     plasma-integration — sem ele os apps Qt não aplicam o Breeze).
 #   • gsettings como TU: atualiza o banco dconf EXISTENTE do usuário (o default
 #     de sistema sozinho não muda um user db já criado como claro).
@@ -345,11 +233,10 @@ fi
 # Logo do sistema (mesma marca do watermark do boot): ícone hicolor + pixmap.
 install_file "branding/msbos-logo.png" "/usr/share/icons/hicolor/512x512/apps/msbos.png"
 install_file "branding/msbos-logo.png" "/usr/share/pixmaps/msbos-logo.png"
-# A mesma marca como ícone do widget control-center da barra do Noctalia
-# (config renderizado em ~/.config/noctalia/91-widget-control-center.toml).
+# A mesma marca como logo do sistema (usada pelo fastfetch e por atalhos).
 install_file "branding/msbos-logo.png" "${TU_HOME}/.local/share/msbos/msbos-logo.png"
 # Avatar padrão do usuário: o AccountsService lê ~/.face (IconFile) e o
-# Control Center do Noctalia usa esse mesmo caminho. install_file_once: um
+# System Settings (Usuários) usa esse mesmo caminho. install_file_once: um
 # avatar escolhido pelo usuário nunca é sobrescrito por uma reexecução.
 install_file_once "branding/msbos-mascot.png" "${TU_HOME}/.face"
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
@@ -404,12 +291,12 @@ if [[ -r ${OSR_BASE} ]]; then
   fi
 fi
 
-# ─── 2e. Secret Service (KWallet) no niri ───────────────────────────────────
+# ─── 2e. Secret Service (KWallet) na sessão Hyprland ─────────────────────────
 # Apps Electron/Tauri (Delta, VS Code etc.) leem credenciais via libsecret,
 # que procura o nome org.freedesktop.secrets no barramento de sessão. O KWallet
 # não publica esse nome: o ksecretd iniciado pelo pam_kwallet no greetd fica
 # vivo sem registrar nome no bus, e o Plasma (que normalmente sobe o serviço)
-# não existe na sessão niri. Sem um .service de D-Bus o nome não é ativável e
+# não existe na sessão do Hyprland. Sem um .service de D-Bus o nome não é ativável e
 # o app falha com "Couldn't read your saved credentials from the keychain".
 # A correção é o service de D-Bus do USUÁRIO: qualquer app ativa o ksecretd
 # sob demanda, sem unit systemd e sem corrida com um spawn-at-startup
@@ -438,13 +325,10 @@ else
 fi
 
 # ─── 3. Papel de parede + helpers ───────────────────────────────────────────
+# Papel de parede: no Hyprland este helper É o wallpaper da sessão (chamado
+# pelo exec-once do hyprland.conf).
 install_file "bin/msbos-wallpaper" "/usr/local/bin/msbos-wallpaper"
 run_cmd chmod 755 /usr/local/bin/msbos-wallpaper
-# Alterna o niri entre tiling rolável e "desktop comum" (tudo flutuante).
-# É chamado pelo atalho Mod+Shift+D; o estado vive em ~/.config/niri/float-all.kdl
-# e o include desse fragmento é criado pelo próprio helper na primeira execução.
-install_file "bin/msbos-niri-float" "/usr/local/bin/msbos-niri-float"
-run_cmd chmod 755 /usr/local/bin/msbos-niri-float
 # Diagnóstico somente-leitura do sistema instalado (não altera nada).
 install_file "bin/msbos-doctor" "/usr/local/bin/msbos-doctor"
 run_cmd chmod 755 /usr/local/bin/msbos-doctor
@@ -453,53 +337,21 @@ for w in "${MSBOS_ROOT}"/assets/wallpapers/*; do
   install_file "wallpapers/$(basename "${w}")" "/usr/share/msbos-walls/$(basename "${w}")"
 done
 
-# ─── 4. greetd — escolhe o greeter disponível ───────────────────────────────
-GREETER_BIN="$(command -v noctalia-greeter-session 2>/dev/null || true)"
-if [[ -z ${GREETER_BIN} && ${DRY_RUN} == 1 && ${NO_GREETER} != 1 ]]; then
-  GREETER_BIN="/usr/bin/noctalia-greeter-session"   # esperado após a instalação
-fi
-if [[ -n ${GREETER_BIN} ]]; then
-  # Mascote na tela de login: o Noctalia Greeter desenha o logo de
-  # <assets>/noctalia.svg e não expõe uma chave de configuração para trocá-lo.
-  # Criamos um bundle próprio com o nosso SVG e os ícones/fontes do pacote
-  # (symlink, para acompanhar atualizações) e apontamos o greeter para ele via
-  # NOCTALIA_GREETER_ASSETS_DIR. O pacote original fica intacto e um upgrade
-  # do noctalia-greeter não desfaz a marca.
-  GREETER_SRC_ASSETS="/usr/share/noctalia-greeter/assets"
-  GREETER_ASSETS="/usr/share/msbos/greeter-assets"
-  if [[ -d ${GREETER_SRC_ASSETS}/fonts || ${DRY_RUN} == 1 ]]; then
-    run_cmd install -d -m 755 "${GREETER_ASSETS}"
-    if [[ -L ${GREETER_ASSETS}/fonts || ! -e ${GREETER_ASSETS}/fonts ]]; then
-      run_cmd ln -sfn "${GREETER_SRC_ASSETS}/fonts" "${GREETER_ASSETS}/fonts"
-    else
-      warn "greeter: ${GREETER_ASSETS}/fonts existe e não é symlink — mantendo"
-    fi
-    install_file "branding/msbos-mascot.svg" "${GREETER_ASSETS}/noctalia.svg"
-    # O greeter só aceita o bundle se achar as fontes de ícones e o SVG; se
-    # algo faltar, mantém o comando original (logo padrão) em vez de apontar
-    # para um bundle inválido.
-    if [[ ${DRY_RUN} == 1 ]] ||
-      [[ -f ${GREETER_ASSETS}/fonts/tabler.ttf && -f ${GREETER_ASSETS}/fonts/tabler.json &&
-        -f ${GREETER_ASSETS}/noctalia.svg ]]; then
-      GREETER_CMD="/usr/bin/env NOCTALIA_GREETER_ASSETS_DIR=${GREETER_ASSETS} ${GREETER_BIN} -- --session niri"
-      ok "greeter: Noctalia (${GREETER_BIN}) com o mascote do msbos"
-    else
-      warn "greeter: bundle de assets incompleto — mantendo o logo padrão"
-      GREETER_CMD="${GREETER_BIN} -- --session niri"
-    fi
-  else
-    warn "greeter: assets do noctalia-greeter ausentes — mantendo o logo padrão"
-    GREETER_CMD="${GREETER_BIN} -- --session niri"
-    ok "greeter: Noctalia (${GREETER_BIN})"
-  fi
+# ─── 4. greetd — greeter em texto apontando para o Hyprland ─────────────────
+# O tuigreet (repo do Fedora) desenha o menu em texto no VT: sem greeter gráfico
+# não há toolkit para quebrar quando o compositor muda, e o boot fica mais leve.
+# `--cmd Hyprland` dispensa o arquivo .desktop do COPR como dependência.
+GREETER_CMD='tuigreet --time --remember --remember-user-session --asterisks --cmd Hyprland'
+if command -v tuigreet >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
+  ok "greeter: tuigreet (sessão Hyprland)"
 else
-  GREETER_CMD="greetd"
-  log "greeter: padrão do greetd (noctalia-greeter não instalado)"
+  GREETER_CMD='greetd'
+  warn "greeter: tuigreet ausente — usando o greeter em texto padrão do greetd"
 fi
 render_file "greetd/config.toml" "/etc/greetd/config.toml" "__GREETER_CMD__" "${GREETER_CMD}"
 
 # PAM do greetd: o pacote do Fedora já traz o arquivo correto (com pam_selinux —
-# sem ele o SELinux em enforcing bloqueia o systemctl --user da sessão e o niri
+# sem ele o SELinux em enforcing bloqueia o systemctl --user da sessão e o Hyprland
 # volta para a tela de login). NÃO sobrescrevemos; apenas restauramos se
 # detectarmos uma versão antiga do msbos sem pam_selinux.
 #
@@ -538,24 +390,6 @@ elif [[ -z ${PAM_PKG} ]]; then
   install_file "pam.d/greetd" "/etc/pam.d/greetd"
 else
   log "greetd: ${PAM_PKG} ok (mantendo o do pacote)"
-fi
-
-# ─── 4a. Noctalia Greeter — Auto-Sync sem prompt ────────────────────────────
-# O [shell.greeter_sync] auto_sync (assets/noctalia/90-greeter-sync.toml) copia
-# wallpaper, paleta, tema e layout para a tela de login quando mudam. A regra
-# Polkit abaixo é restrita à ação org.noctalia.greeter.sync-appearance: o
-# helper valida PKEXEC_UID e o staging em /run/user/<uid>, e a regra não
-# libera sudo nem outros usos do helper.
-GREETER_SYNC_READY=0
-if command -v noctalia-greeter >/dev/null 2>&1; then
-  if run_cmd noctalia-greeter passwordless-sync enable "${TU}"; then
-    GREETER_SYNC_READY=1
-    ok "greeter: Auto-Sync sem prompt habilitado para ${TU}"
-  else
-    warn "greeter: falha ao liberar o sync sem prompt — o Auto-Sync pedirá autenticação"
-  fi
-else
-  log "greeter: noctalia-greeter não instalado — Auto-Sync fica indisponível"
 fi
 
 # ─── 4b. Zed — configurações, temas e extensões ─────────────────────────────
@@ -635,7 +469,7 @@ install_file "applications/msbos-usuarios.desktop" \
 # ─── 7. Terminal: tema do alacritty + zsh com autocomplete + fastfetch ─────
 # Também install_file_once: .zshrc, alacritty.toml e o config do fastfetch são
 # configs pessoais. O config do fastfetch só mostra as informações que
-# descrevem o msbos (niri, zram, monitores) — ver assets/fastfetch/config.jsonc.
+# descrevem o msbos (Hyprland, zram, monitores) — ver assets/fastfetch/config.jsonc.
 install_file_once "alacritty/alacritty.toml" "${TU_HOME}/.config/alacritty/alacritty.toml"
 install_file_once "zsh/zshrc" "${TU_HOME}/.zshrc"
 install_file_once "fastfetch/config.jsonc" "${TU_HOME}/.config/fastfetch/config.jsonc"
@@ -682,7 +516,7 @@ fi
 # install_file_once nesses dois: apagar o arquivo reverte para o padrão.
 if [[ -f /etc/xdg/autostart/sealertauto.desktop || ${DRY_RUN} == 1 ]]; then
   # seapplet: o applet do setroubleshoot fechava notificações órfãs tratando só
-  # IOError, mas o Noctalia responde GLib.GError ("NotFound") — a exceção
+  # IOError, mas um shell Wayland responde GLib.GError ("NotFound") — a exceção
   # escapava para o abrt (popup "uncaught exception" a cada AVC). Aponta para a
   # cópia com patch em /usr/local/bin/msbos-seapplet.
   install_file "bin/msbos-seapplet" "/usr/local/bin/msbos-seapplet"
@@ -692,23 +526,14 @@ if [[ -f /etc/xdg/autostart/sealertauto.desktop || ${DRY_RUN} == 1 ]]; then
 fi
 if [[ -f /etc/xdg/autostart/org.kde.xwaylandvideobridge.desktop || ${DRY_RUN} == 1 ]]; then
   # XwaylandVideoBridge: o .desktop do KDE não tem OnlyShowIn — sobe em
-  # qualquer sessão e, sob o niri (sem tray do Plasma), vira uma janela que
+  # qualquer sessão e, sob o Hyprland (sem tray do Plasma), vira uma janela que
   # não fecha. Desligado com Hidden=true (apague para reativar).
   install_file_once "autostart/org.kde.xwaylandvideobridge.desktop" "${TU_HOME}/.config/autostart/org.kde.xwaylandvideobridge.desktop"
-  ok "autostart: XwaylandVideoBridge desligado (janela fantasma no niri)"
-fi
-if [[ ${GREETER_SYNC_READY} == 1 ]]; then
-  # Instalação limpa: o Noctalia só sobe no primeiro login, então o Sync Now
-  # do fim desta etapa não tem sessão para rodar. O helper espera o IPC do
-  # Noctalia e faz o sync uma vez; o marcador evita repetir a cada login.
-  install_file "bin/msbos-greeter-sync" "/usr/local/bin/msbos-greeter-sync"
-  run_cmd chmod 755 /usr/local/bin/msbos-greeter-sync
-  install_file_once "autostart/msbos-greeter-sync.desktop" "${TU_HOME}/.config/autostart/msbos-greeter-sync.desktop"
-  ok "autostart: sync da aparência com o greeter no primeiro login"
+  ok "autostart: XwaylandVideoBridge desligado (janela fantasma no Hyprland)"
 fi
 
 # ─── 9. Permissões dos arquivos do usuário ──────────────────────────────────
-run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/niri" "${TU_HOME}/.config/noctalia" "${TU_HOME}/.config/alacritty" "${TU_HOME}/.config/autostart" "${TU_HOME}/.config/gtk-3.0" "${TU_HOME}/.config/gtk-4.0" "${TU_HOME}/.local/state/noctalia" "${TU_HOME}/.local/share/noctalia"
+run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/hypr" "${TU_HOME}/.config/quickshell" "${TU_HOME}/.config/alacritty" "${TU_HOME}/.config/autostart" "${TU_HOME}/.config/gtk-3.0" "${TU_HOME}/.config/gtk-4.0"
 run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/xdg-desktop-portal"
 run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/zed" "${TU_HOME}/.local/share/jupyter"
 run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.local/share/msbos"
@@ -726,64 +551,21 @@ if [[ -e ${TU_HOME}/.config/dconf ]]; then
   run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/dconf"
 fi
 
-# ─── 10. Greeter: primeira sincronização da aparência ───────────────────────
-# O Auto-Sync só reage a MUDANÇAS de wallpaper/paleta/tema/fonte. Numa
-# reexecução em que nada mudou desde o último sync — ou numa instalação em que
-# o sync nunca rodou — a tela de login fica com a aparência antiga (ou sem
-# wallpaper) mesmo com o Auto-Sync ligado. O "Sync Now" abaixo entrega a
-# aparência atual ao greeter já para o próximo boot.
-#
-# Só dispara quando o passwordless-sync foi habilitado nesta execução: sem a
-# regra Polkit, o pkexec abriria um diálogo de autenticação e o script ficaria
-# preso esperando alguém clicar (o timeout evita, mas não há por que arriscar).
-# Numa instalação limpa não há sessão Noctalia: o autostart instalado na
-# seção 8 (msbos-greeter-sync) faz esse primeiro sync após o login.
-if [[ ${DRY_RUN} == 1 ]]; then
-  log "dry-run: dispararia 'noctalia msg greeter-sync' para ${TU} (se a sessão estiver aberta)"
-elif [[ ${GREETER_SYNC_READY} == 1 ]] && pgrep -u "${TU}" -x noctalia >/dev/null 2>&1; then
-  # O CLI do Noctalia localiza o socket IPC pelo WAYLAND_DISPLAY (ex.:
-  # noctalia-wayland-1.sock); o sudo/runuser não o preserva. Lê o valor do
-  # processo do shell em execução, que é a sessão que queremos sincronizar.
-  NOCTALIA_PID="$(pgrep -u "${TU}" -x noctalia | head -n1 || true)"
-  NOCTALIA_DISPLAY="$(tr '\0' '\n' < "/proc/${NOCTALIA_PID}/environ" 2>/dev/null |
-    sed -n 's/^WAYLAND_DISPLAY=//p' | head -n1 || true)"
-  SYNC_ENV=("${TU_ENV[@]}")
-  [[ -n ${NOCTALIA_DISPLAY} ]] && SYNC_ENV+=("WAYLAND_DISPLAY=${NOCTALIA_DISPLAY}")
-  log "greeter: sincronizando a aparência atual (wallpaper) com a tela de login"
-  if run_cmd timeout 90 runuser -u "${TU}" -- env "${SYNC_ENV[@]}" \
-       noctalia msg greeter-sync; then
-    ok "greeter: aparência sincronizada com a tela de login"
-  else
-    warn "greeter: sync falhou — rode 'noctalia msg greeter-sync' na sessão de ${TU} e autentique"
-  fi
-  if [[ -f /var/lib/noctalia-greeter/sync.toml ]] &&
-    grep -qE '^[[:space:]]*\[appearance\.wallpaper\]' /var/lib/noctalia-greeter/sync.toml; then
-    ok "greeter: wallpaper presente em /var/lib/noctalia-greeter/sync.toml"
-  else
-    warn "greeter: sync.toml ainda sem wallpaper — confira o caminho da imagem no Noctalia"
-  fi
-elif [[ ${GREETER_SYNC_READY} == 1 ]]; then
-  log "greeter: sessão de ${TU} não está aberta — rode 'noctalia msg greeter-sync' depois de entrar"
-else
-  log "greeter: sync automático indisponível (regra Polkit não habilitada nesta execução)"
-fi
-
 cat <<EOF
 
 ──────────────────────────────────────────────────────────────
  msbos instalado. O que esperar no próximo boot:
 
-   • Tela de login do greetd (Noctalia Greeter, se instalado)
-     com a sessão "niri" já disponível; no primeiro login o msbos
-     sincroniza a aparência automaticamente (se não aparecer:
-     noctalia msg greeter-sync)
+   • Tela de login do greetd/tuigreet com a sessão Hyprland
+     (o compositor sobe direto; não há greeter gráfico para configurar)
    • O shell do Plasma é removido no PRÓXIMO boot; os apps KDE ficam
      (Dolphin, Konsole, Kate/KWrite, Okular, Gwenview, Spectacle...)
-   • Shell: Noctalia v5 (barra, launcher, notificações, lock, OSD)
-   • Tema dos apps: Breeze Dark (o dark padrão do KDE); Noctalia como está
-   • Atalhos: Super+T terminal (alacritty) · Super+Space launcher · Super+S control center
-              Super+B Brave · Super+E Zed · Super+P monitores · Alt+Tab switcher
-              Print screenshot (o restante são os defaults oficiais do niri)
+   • Shell: Hyprland + quickshell (barra, launcher e dock do msbos)
+   • Tema dos apps: Breeze Dark (o dark padrão do KDE)
+   • Atalhos: Super+Space launcher (Spotlight) · Super+Return terminal
+              Super+B Brave · Super+E Zed · Super+F Dolphin · Super+Q fechar
+              Super+1..5 workspaces · Super+L bloquear · Print captura de região
+              Super+W alterna tiling/flutuante · Super+Shift+R recarrega o config
    • Apps opcionais: escolhidos na tela do instalador (ou por --with)
      Agente de IA: --agents (pi | opencode | nenhum)
      Arquivos na LAN: LocalSend · VMs: virt-manager (libvirt no próximo login)

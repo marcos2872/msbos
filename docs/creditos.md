@@ -21,12 +21,13 @@ msbos apenas aplica uma camada pessoal.
 
 | Projeto | Autor/equipe | Papel no msbos | Onde |
 |---|---|---|---|
-| **niri** | YaLTeR | Compositor Wayland com tiling rolável | <https://github.com/YaLTeR/niri> |
-| **Noctalia** | Equipe do Noctalia | Shell (barra, launcher, OSD, lock screen, wallpaper) e greeter | <https://noctalia.dev> |
+| **Hyprland** | Equipe do Hyprland | Compositor Wayland com tiling dinâmico | <https://hypr.land> |
+| **COPR `nett00n/hyprland`** | nett00n e colaboradores | Repositório comunitário que empacota o Hyprland e o ecossistema `hypr*` para o Fedora | <https://copr.fedorainfracloud.org/coprs/nett00n/hyprland/> |
+| **quickshell** | outfoxxed | Kit em Qt/QML com que a barra, o launcher e o dock do msbos são escritos | <https://quickshell.org> |
+| **tuigreet** | apognu (greetd) | Greeter em texto do greetd | <https://github.com/apognu/tuigreet> |
 | **greetd** | Kenny Levinsen | Display manager mínimo | <https://github.com/kennylevinsen/greetd> |
-| **Terra** | Comunidade Terra/Fyra Labs | Repositório comunitário que empacota o `noctalia-greeter` | <https://terrapkg.com> |
 
-Sem o niri, o Noctalia e o greetd, não haveria desktop para montar. Obrigado por tornarem esses
+Sem o Hyprland, o quickshell e o greetd, não haveria desktop para montar. Obrigado por tornarem esses
 projetos abertos e documentados.
 
 ## Sistema, áudio e serviços
@@ -68,7 +69,7 @@ projetos abertos e documentados.
 ## Comunidades e mantenedores
 
 Obrigado também às comunidades de tradução, documentação, empacotamento e suporte do Fedora,
-KDE, niri, Noctalia e de todos os projetos acima. Bug reports, patches, documentação e
+KDE, Hyprland, quickshell e de todos os projetos acima. Bug reports, patches, documentação e
 discussões são o que mantêm esse ecossistema vivo.
 
 Se você mantém um desses projetos e encontrar algo no msbos que viole uma convenção ou
@@ -78,6 +79,6 @@ destacar o trabalho upstream.
 ## Licença e marcas
 
 O código do msbos é distribuído sob a licença [MIT](../LICENSE). Os nomes, logotipos e
-marcas de Fedora, KDE, niri, Noctalia, greetd, Zed, Brave, ONLYOFFICE e dos demais projetos
+marcas de Fedora, KDE, Hyprland, quickshell, greetd, Zed, Brave, ONLYOFFICE e dos demais projetos
 pertencem aos seus respectivos donos. O uso aqui é apenas descritivo, sem qualquer indicação de
 afiliação ou endosso.

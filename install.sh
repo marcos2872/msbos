@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# msbos — bootstrap de uma base Fedora KDE para o stack niri + Noctalia (baixo uso de RAM).
+# msbos — bootstrap de uma base Fedora KDE para o stack Hyprland + quickshell (baixo uso de RAM).
 #
 # Uso:
 #   ./install.sh [opções]
@@ -8,7 +8,6 @@
 #   --dry-run              Simula tudo (não instala, não remove, não escreve)
 #   --yes, -y              Autoriza operações destrutivas (remover o shell do Plasma e limpar
 #                          artefatos antigos) sem perguntar
-#   --no-greeter           Não adiciona o repo Terra (usa o greeter padrão do greetd)
 #   --user NOME            Usuário-alvo da configuração (padrão: quem chamou o sudo)
 #   --gpu-profile PERFIL   Força: auto|intel|amd|nvidia|hybrid|none (padrão: auto)
 #   --skip-remove          Nunca remove pacotes (apenas instala e ajusta serviços)
@@ -18,10 +17,6 @@
 #                          valem os padrões do catálogo em lib/common.sh.
 #   --agents PERFIL        Agente de IA do usuário: ask|pi|opencode|none (padrão: ask).
 #                          Instala a CLI e o agents-config (branch pi ou main) + sync.
-#   --with-niri-zoom       Instala o niri com zoom por output (fork opt-in do PR
-#                          niri#3246; compila em podman e usa /usr/local/bin/niri).
-#                          Com terminal a tela de seleção já pergunta isso — a flag
-#                          é o caminho não interativo (CI, kickstart, --yes)
 #   -h, --help             Esta ajuda
 #
 # Imagem base:
@@ -51,11 +46,9 @@ source "${MSBOS_ROOT}/lib/common.sh"
 # Defaults — só valem se a variável não veio do ambiente (reexecução via sudo)
 : "${DRY_RUN:=0}"
 : "${YES:=0}"
-: "${NO_GREETER:=0}"
 : "${TARGET_USER:=}"
 : "${GPU_PROFILE:=auto}"
 : "${SKIP_REMOVE:=0}"
-: "${WITH_NIRI_ZOOM:=0}"
 : "${MSBOS_WITH:=}"
 : "${AGENTS:=ask}"
 
@@ -65,20 +58,18 @@ while (($#)); do
   case "$1" in
     --dry-run)      DRY_RUN=1 ;;
     --yes|-y)       YES=1 ;;
-    --no-greeter)   NO_GREETER=1 ;;
     --user)         shift; TARGET_USER="${1:?--user requer um nome}" ;;
     --gpu-profile)  shift; GPU_PROFILE="${1:?--gpu-profile requer um valor}" ;;
     --skip-remove)  SKIP_REMOVE=1 ;;
     --with)         shift; MSBOS_WITH="${1:?--with requer uma lista, all ou none}" ;;
     --agents)       shift; AGENTS="${1:?--agents requer ask|pi|opencode|none}" ;;
-    --with-niri-zoom) WITH_NIRI_ZOOM=1 ;;
     -h|--help)      usage; exit 0 ;;
     *) echo "opção desconhecida: $1" >&2; usage; exit 1 ;;
   esac
   shift
 done
 
-export DRY_RUN YES NO_GREETER TARGET_USER GPU_PROFILE SKIP_REMOVE WITH_NIRI_ZOOM AGENTS
+export DRY_RUN YES TARGET_USER GPU_PROFILE SKIP_REMOVE AGENTS
 
 # Validação: um valor errado só apareceria no meio da instalação (depois de mexer
 # no sistema). Falha aqui, antes de qualquer ação.
@@ -115,14 +106,14 @@ export MSBOS_WITH
 if [[ ${EUID} -ne 0 && ${DRY_RUN} -eq 0 ]]; then
   echo "→ msbos precisa de root; reexecutando com sudo..."
   exec sudo env \
-    "DRY_RUN=${DRY_RUN}" "YES=${YES}" "NO_GREETER=${NO_GREETER}" \
+    "DRY_RUN=${DRY_RUN}" "YES=${YES}" \
     "TARGET_USER=${TARGET_USER}" "GPU_PROFILE=${GPU_PROFILE}" "SKIP_REMOVE=${SKIP_REMOVE}" \
-    "WITH_NIRI_ZOOM=${WITH_NIRI_ZOOM}" "AGENTS=${AGENTS}" "MSBOS_WITH=${MSBOS_WITH}" \
+    "AGENTS=${AGENTS}" "MSBOS_WITH=${MSBOS_WITH}" \
     bash "${MSBOS_ROOT}/install.sh"
 fi
 
 printf '\n%s\n' "╔═══════════════════════════════════════════════════════════════╗"
-printf '%s\n'   "║  msbos — Fedora KDE + niri + Noctalia (baixo uso de RAM)      ║"
+printf '%s\n'   "║  msbos — Fedora KDE + Hyprland + quickshell (baixo uso de RAM) ║"
 printf '%s\n\n' "╚═══════════════════════════════════════════════════════════════╝"
 
 if [[ ${DRY_RUN} == 1 ]]; then
@@ -170,5 +161,5 @@ MSG
 done
 
 printf '\n%s\n' "══════════════════════════════════════════════════════════"
-echo " msbos: instalação concluída. Reinicie para entrar no niri."
+echo " msbos: instalação concluída. Reinicie para entrar no Hyprland."
 printf '%s\n\n' "══════════════════════════════════════════════════════════"

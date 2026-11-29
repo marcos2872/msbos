@@ -87,18 +87,12 @@ terminal normal, depois do primeiro boot, continua valendo como plano B.
 
 ## VM com tela preta ou cursor invertido
 
-O **niri rejeita renderização por software** (llvmpipe) por design. A VM precisa de
-**virtio-gpu com aceleração 3D** e **GL no Spice**. O `qxl` não funciona com o niri.
+O **Hyprland não tem bom desempenho com renderização por software** (llvmpipe). A VM precisa de
+**virtio-gpu com aceleração 3D** e **GL no Spice**. O `qxl` não serve: prefira virtio-gpu.
 
-Se a tela está preta e o único texto visível é:
-
-```
-Calling import-environment without a list of variable names is deprecated.
-```
-
-…isso **não é a causa**: é um aviso do `/usr/bin/niri-session` do próprio pacote (ele chama
-`systemctl --user import-environment` sem lista de nomes, forma depreciada). O `msbos-doctor` reporta
-o problema real — falta de render node de GPU (`/dev/dri/renderD*`). O ajuste é o abaixo.
+Se a tela fica preta (ou a poucos quadros por segundo) e não há mensagem clara no VT, o
+`msbos-doctor` reporta o problema real — falta de render node de GPU (`/dev/dri/renderD*`).
+Dentro da sessão, `hyprctl systeminfo` mostra qual GPU o compositor está usando.
 
 Com a VM **desligada**, ajuste:
 
@@ -112,9 +106,9 @@ No virt-manager: **Vídeo → modelo Virtio + Aceleração 3D** e **Display Spic
 
 ### O login não completa e a tela trava
 
-Se você digita a senha, a tela mostra aquele aviso de deprecação e trava, é a sessão morrendo: o
-`greetd` autentica, o `niri` não consegue iniciar por falta de GPU e, como o shell do Plasma já
-saiu de cena, não sobra interface. Do console de texto (`Ctrl+Alt+F2`):
+Se você digita a senha e a tela volta para o texto (ou trava), é a sessão morrendo: o `greetd`
+autentica, o Hyprland não consegue iniciar por falta de GPU e, como o shell do Plasma já saiu de
+cena, não sobra interface. Do console de texto (`Ctrl+Alt+F2`):
 
 ```bash
 ls /dev/dri/                    # sem renderD128 = sem GPU utilizável
@@ -126,7 +120,7 @@ Duas saídas:
 
 1. **Corrigir o 3D** (o certo): desligue a VM, aplique os comandos `virt-xml` acima, religue.
 2. **Ter uma interface agora, sem 3D**: reinstale o shell do Plasma e use a sessão dele — o Plasma
-   funciona com renderização por software, o niri não.
+   funciona com renderização por software; o Hyprland, não.
 
 ```bash
 sudo dnf install plasma-login-manager plasma-desktop
@@ -158,14 +152,13 @@ sudo reboot
 
    ```bash
    cat /etc/greetd/config.toml
-   niri --version
+   command -v Hyprland
    ```
 
-   O comando deve terminar com `--session niri` (ou o greeter padrão, sem Noctalia Greeter).
+   O `command` deve terminar com `--cmd Hyprland` (é o que o `50-configs.sh` renderiza).
 
-4. Se o Noctalia Greeter não estiver instalado, o greetd usa o greeter de texto. Para instalar
-   o Noctalia Greeter, rode `sudo bash scripts/20-stack.sh` sem `--no-greeter` (o repo Terra é
-   necessário).
+4. Sem o `tuigreet`, o greetd cai no greeter em texto padrão (que não sobe a sessão sozinho).
+   Para reinstalar: `sudo bash scripts/20-stack.sh`.
 
 5. Se a sessão volta para o login com erro de SELinux, procure AVCs:
 
@@ -187,75 +180,42 @@ rpm -q plasma-desktop plasma-workspace plasma-login-manager
 ```
 
 Se o serviço falhou (por exemplo, sem rede no boot), ele continua habilitado e tenta de novo no
-próximo boot. Você também pode executá-lo manualmente **de dentro da sessão niri**:
+próximo boot. Você também pode executá-lo manualmente **de dentro da sessão Hyprland**:
 
 ```bash
 sudo systemctl start msbos-remove-plasma
 ```
 
 Se você usou `--skip-remove`, a remoção não foi agendada de propósito; o shell do Plasma
-permanece instalado, mas o login já usa o greetd/niri.
+permanece instalado, mas o login já usa o greetd/Hyprland.
 
-<a id="wallpaper-nao-aparece-na-tela-de-login"></a>
+## O shell (barra/dock) não aparece
 
-## Wallpaper não aparece na tela de login
-
-O wallpaper do login é sincronizado pelo **Noctalia Greeter** (Auto-Sync). Numa instalação
-limpa, o autostart `msbos-greeter-sync` faz o primeiro sync no login. Se o wallpaper não
-aparecer, rode manualmente dentro da sessão:
+O quickshell é um `exec-once` do Hyprland. Se a barra não desenhar, o QML tem erro de sintaxe —
+e erro de QML é silencioso na tela:
 
 ```bash
-noctalia msg greeter-sync
+pgrep -x quickshell                      # está rodando?
+quickshell                               # rode na mão: o erro aparece no terminal
 ```
 
-Para forçar um novo sync no próximo login, apague o marcador:
+Se o erro apontar um arquivo de `~/.config/quickshell/`, restaure o backup
+(`.msbos-bak`) ou rode `sudo bash scripts/50-configs.sh` para reinstalar os `.qml` do projeto.
+Depois de corrigir, `pkill quickshell && quickshell &` volta na hora.
+
+## Uma configuração do Hyprland “não pega”
+
+O Hyprland **não recarrega sozinho** e **ignora em silêncio** a linha que não entende:
 
 ```bash
-rm -f ~/.local/state/msbos/greeter-sync.done
+hyprctl reload
+hyprctl configerrors          # o que o compositor recusou
 ```
 
-Depois confira:
-
-```bash
-sudo grep -A3 '\[appearance\.wallpaper\]' /var/lib/noctalia-greeter/sync.toml
-```
-
-- Se o arquivo não existir ou não tiver wallpaper, rode `sudo bash scripts/50-configs.sh` e
-  autentique o sync quando pedido.
-- O `pkexec` exige que o **shell da sessão** esteja listado em `/etc/shells`. Confira:
-
-  ```bash
-  getent passwd "$USER" | cut -d: -f7
-  grep -F "$(getent passwd "$USER" | cut -d: -f7)" /etc/shells
-  ```
-
-  O `50-configs.sh` garante o `/usr/bin/zsh` e o shell antigo; se você trocou de shell depois,
-  adicione o caminho manualmente.
-- O sync sem prompt usa uma regra Polkit restrita à ação do greeter. Se ela não estiver
-  habilitada, o comando pede autenticação; isso é esperado.
-
-## Uma configuração do Noctalia “não pega”
-
-O Noctalia v5 lê `~/.config/noctalia/config.toml` (estilo) e depois
-`~/.local/state/noctalia/settings.toml` (estado escrito pela GUI). O segundo **vence chave a
-chave**. Se uma mudança de aparência não aparece:
-
-1. Procure a mesma chave nos dois arquivos:
-
-   ```bash
-   grep -n 'nome_da_chave' ~/.config/noctalia/config.toml \
-     ~/.local/state/noctalia/settings.toml
-   ```
-
-2. Ajuste a aparência pela **GUI do Noctalia** (que reescreve o `settings.toml`) ou edite o
-   `config.toml` e remova/alinhe a chave duplicada no `settings.toml`. Não edite o
-   `settings.toml` à mão sem necessidade.
-3. Saia e entre novamente para recarregar o shell.
-
-Lembrete: `~/.config/noctalia/config.toml` é instalado **uma vez**; edições suas são
-preservadas. Já os arquivos `90-greeter-sync.toml` e `91-widget-control-center.toml` são atualizados pelo instalador (com
-backup). O msbos não embarca paleta — a do tema é a builtin do Noctalia ou a que você escolher
-na GUI, que fica no `settings.toml` e não é tocada.
+Se a chave não aparecer em `configerrors` e ainda assim não valer, ela pode ter sido sobrescrita
+por outra linha no mesmo arquivo (a última vence) ou por um `exec-once` que roda na sessão.
+Lembre: `~/.config/hypr/hyprland.conf` é instalado **uma vez** — suas edições são preservadas,
+mas os `.qml` do shell são do projeto e voltam ao padrão na próxima instalação.
 
 ## Apps claros ou sem o Breeze Dark
 
@@ -293,7 +253,7 @@ Se o `kwriteconfig6` não existir, instale `kde-cli-tools` e rode
 
 Sintoma: **“Couldn't read your saved credentials from the keychain”** ao abrir o Delta, VS Code
 ou outro app Electron/Tauri. A causa é a ausência de um provedor de `org.freedesktop.secrets`
-na sessão: no niri não há Plasma para publicar o serviço, e o `ksecretd` iniciado pelo
+na sessão: no Hyprland não há Plasma para publicar o serviço, e o `ksecretd` iniciado pelo
 `pam_kwallet` no greetd fica vivo sem dono do nome no D-Bus.
 
 Confira:
@@ -331,12 +291,12 @@ journalctl --user -u xdg-desktop-portal-gnome -b | grep -i 'FileChooser'
 # Delegated FileChooser call failed: The name is not activatable
 ```
 
-Causa: o `niri-portals.conf` usa `default=gnome;gtk`; com o `xdg-desktop-portal-gnome`
-instalado (ScreenCast), ele assume o `FileChooser` e delega ao **Nautilus**, que o msbos não
-instala.
+Causa: o `hyprland-portals.conf` não existe (ou está desatualizado) e o portal cai num backend
+que delega o `FileChooser` ao **Nautilus**, que o msbos não instala.
 
-Correção: o msbos instala `~/.config/xdg-desktop-portal/niri-portals.conf` fixando
-`org.freedesktop.impl.portal.FileChooser=gtk;`. Se o arquivo estiver ausente, rode
+Correção: o msbos instala `~/.config/xdg-desktop-portal/hyprland-portals.conf` com
+`default=hyprland;gtk` e `org.freedesktop.impl.portal.FileChooser=gtk;`. Se o arquivo estiver
+ausente, rode
 `sudo bash scripts/50-configs.sh` e reinicie o portal (apps abertos precisam ser reabertos):
 
 ```bash
@@ -345,23 +305,17 @@ systemctl --user restart xdg-desktop-portal.service
 
 ## Terminal sem transparência ou blur
 
-O blur do alacritty usa `background-effect`, recurso do **niri 26.04+**. Em uma versão mais
-antiga, o config inteiro falha ao carregar (nó inesperado). Confira:
+O blur do alacritty depende do `decoration { blur { ... } }` do Hyprland e do `opacity` do
+próprio alacritty. Se o terminal aparecer opaco:
 
 ```bash
-niri --version
-niri validate
+hyprctl getoption decoration:blur:enabled     # deve responder int: 1
+hyprctl configerrors                          # chave inválida aparece aqui
 ```
 
-Se o `niri` for mais antigo que 26.04, remova os blocos `background-effect { blur true }` do
-`~/.config/niri/config.kdl` e recarregue:
-
-```bash
-niri msg action load-config-file
-```
-
-A transparência do alacritty (`opacity = 0.85`) é multiplicada pela regra global do niri
-(`opacity 0.90`), resultando em ~0.77 na tela. Isso é esperado.
+A transparência do alacritty (`opacity = 0.85`) é multiplicada pela regra global do compositor
+(`inactive_opacity = 0.97`), então uma janela sem foco fica um pouco mais transparente. Isso é
+esperado.
 
 ## Flatpak: “Not allowed to query parental controls data”
 
@@ -422,17 +376,17 @@ sudo reboot
 
 ## Monitores, escala e rotação
 
-Use `Super+P` (plugin **Niri Displays**) para ligar/desligar saídas, mudar resolução, escala,
-rotação e posição. Para inspecionar ou aplicar pela linha de comando:
+O msbos instala a regra `monitor = , preferred, auto, 1` (resolução preferida do EDID, escala
+1). Para inspecionar ou ajustar pela linha de comando:
 
 ```bash
-niri msg outputs
-niri msg output HDMI-A-1 mode 2560x1080@74.991
-niri msg output HDMI-A-1 position set 0 0
+hyprctl monitors all
+hyprctl keyword monitor "HDMI-A-1,2560x1080@74.99,0x0,1"
 ```
 
-O msbos não traz script de layout: os nomes das saídas variam de máquina para máquina. Use
-os comandos acima como modelo depois de conferir os nomes com `niri msg outputs`.
+O `hyprctl keyword` vale só até o próximo login: para persistir, acrescente a linha
+`monitor = ...` em `~/.config/hypr/hyprland.conf` com o **nome exato** que o `hyprctl monitors`
+mostrou. Não existe applet de monitores no shell do msbos — a configuração é por arquivo.
 
 ## NVIDIA e híbridos
 
@@ -467,8 +421,8 @@ grep -o 'nvidia-drm.modeset=1' /proc/cmdline
   cp -a /caminho/arquivo.msbos-bak /caminho/arquivo
   ```
 
-- Configs pessoais (`niri/config.kdl`, `noctalia/config.toml`, `.zshrc`, `alacritty.toml`,
-  `zed/*`) não são sobrescritas. Para voltar ao padrão, apague o arquivo e rode
+- Configs pessoais (`hypr/hyprland.conf`, `.zshrc`, `alacritty.toml`, `zed/*`) não são
+  sobrescritas. Para voltar ao padrão, apague o arquivo e rode
   `sudo bash scripts/50-configs.sh`.
 
 - **Não há desinstalador automático.** O sistema continua sendo Fedora; pacotes instalados
@@ -482,7 +436,7 @@ grep -o 'nvidia-drm.modeset=1' /proc/cmdline
   sudo systemctl disable msbos-remove-plasma.service
   ```
 
-  Isso mantém os pacotes; o login ainda usa o greetd/niri até você reativar o `plasmalogin`.
+  Isso mantém os pacotes; o login ainda usa o greetd/Hyprland até você reativar o `plasmalogin`.
 
 ## Coletar informações para pedir ajuda
 
@@ -490,7 +444,7 @@ Inclua no relato:
 
 ```bash
 cat /etc/fedora-release
-niri --version
+command -v Hyprland && Hyprland --version
 systemctl --failed
 systemctl status greetd
 journalctl -b -p warning

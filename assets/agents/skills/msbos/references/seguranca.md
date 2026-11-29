@@ -52,7 +52,7 @@ bk() {
   d="${HOME}/.local/state/msbos/agent-backups/${ts}$(dirname "$(realpath "$f")")"
   mkdir -p "$d" && cp -a "$f" "$d/" && echo "backup: $d/$(basename "$f")"
 }
-bk ~/.config/niri/config.kdl
+bk ~/.config/hypr/hyprland.conf
 ```
 
 Isso mantém `~/.config` limpo. Para restaurar: `cp -a <backup> <original>` e valide.
@@ -62,7 +62,7 @@ Isso mantém `~/.config` limpo. Para restaurar: `cp -a <backup> <original>` e va
 Depois de cada mudança aplicada, acrescente uma linha a `~/.local/state/msbos/agent-changes.log`:
 
 ```
-2026-10-21 14:03  niri/config.kdl: layout.gaps 16 -> 8   | desfazer: cp -a <backup> ~/.config/niri/config.kdl
+2026-10-21 14:03  hypr/hyprland.conf: layout.gaps 16 -> 8   | desfazer: cp -a <backup> ~/.config/hypr/hyprland.conf
 2026-10-21 14:10  dnf-install htop                        | desfazer: dnf history undo 42
 ```
 
@@ -72,23 +72,23 @@ Este registro é seu e o usuário pode editá-lo: **não é trilha de auditoria*
 
 | Situação | O que fazer |
 |---|---|
-| `niri validate` falhou | Restaurar o backup na hora, validar de novo, avisar o usuário |
+| `hyprctl configerrors` falhou | Restaurar o backup na hora, validar de novo, avisar o usuário |
 | Tela sem imagem depois de mudar monitor | Avisar o usuário: pode restaurar com o terminal (`Ctrl+Alt+F3` entra em um TTY) copiando o backup de volta |
-| `pkexec` não abre a janela / falha em silêncio | Verifique se o shell roda com `NoNewPrivs=1` (`grep NoNewPrivs /proc/self/status`). Se sim, use o spawn pelo niri descrito abaixo e confira/foca a janela do polkit. Se não houver agente polkit na sessão, diga isso ao usuário; **não** tente `sudo` |
-| `pkexec` falha com `must be setuid root` | Ambiente com `NoNewPrivs=1`; use `niri msg action spawn -- /usr/bin/pkexec ...` e foque a janela do polkit |
+| `pkexec` não abre a janela / falha em silêncio | Verifique se o shell roda com `NoNewPrivs=1` (`grep NoNewPrivs /proc/self/status`). Se sim, use o spawn pelo Hyprland descrito abaixo e confira/foca a janela do polkit. Se não houver agente polkit na sessão, diga isso ao usuário; **não** tente `sudo` |
+| `pkexec` falha com `must be setuid root` | Ambiente com `NoNewPrivs=1`; use `hyprctl dispatch exec -- /usr/bin/pkexec ...` e foque a janela do polkit |
 | Helper recusou | Explique o motivo; não procure outro caminho |
 | `dnf` falhou no meio | Mostre o erro; `dnf history list` para ver o estado; não repita às cegas |
 | Não sabe o estado do sistema | Pare e pergunte |
 
 ### `pkexec` em ambiente com `NoNewPrivs`
 
-Se o shell do agente estiver dentro do OpenCode Desktop, ele pode herdar `NoNewPrivs=1`; o bit setuid do `pkexec` é ignorado. O caminho que funciona é spawnar o helper pelo niri, sem terminal:
+Se o shell do agente estiver dentro do OpenCode Desktop, ele pode herdar `NoNewPrivs=1`; o bit setuid do `pkexec` é ignorado. O caminho que funciona é spawnar o helper pelo Hyprland, sem terminal:
 
 ```bash
-niri msg action spawn -- /usr/bin/pkexec /usr/local/libexec/msbos-priv <subcomando> [argumentos...]
+hyprctl dispatch exec -- /usr/bin/pkexec /usr/local/libexec/msbos-priv <subcomando> [argumentos...]
 ```
 
-Depois do spawn, procure a janela `org.kde.polkit-kde-authentication-agent-1` em `niri msg --json windows` e foque com `niri msg action focus-window --id <id>`. Se a janela não existir, pare; não use `sudo` e não presuma que o comando rodou. Valide com `rpm -q`, `systemctl status` ou `dnf history list`.
+Depois do spawn, procure a janela `hyprpolkitagent` em `hyprctl clients -j` e foque com `hyprctl dispatch focuswindow address:<address>`. Se a janela não existir, pare; não use `sudo` e não presuma que o comando rodou. Valide com `rpm -q`, `systemctl status` ou `dnf history list`.
 
 ## Se o usuário perder o login gráfico
 

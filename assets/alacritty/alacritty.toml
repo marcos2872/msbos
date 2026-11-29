@@ -1,22 +1,21 @@
 # msbos — Alacritty
 #
-# O msbos não embarca paleta: o tema do Noctalia é a paleta builtin dele. Aqui
+# O msbos não embarca paleta: o shell (quickshell) tem a paleta dele em
+# ~/.config/quickshell/Theme.qml. Aqui
 # fica só o NEUTRO do fundo (preto e cinzas, para combinar com o
 # pure_black_dark do shell) — as 16 cores ANSI vêm do padrão do Alacritty, então
 # nada quebra quando você troca a paleta na GUI.
 #
-# Se quiser o terminal seguindo a paleta do Noctalia automaticamente, o shell
-# tem templates prontos (alacritty, btop, gtk, niri…): configure-os na GUI
-# (Aparência → Templates de tema) e o Noctalia passa a gerar o arquivo.
+# A paleta abaixo é fixa (Breeze Dark): não há geração automática de tema no
+# shell do msbos.
 #
 # Fonte sugerida: jetbrains-mono-fonts (instalada por 20-stack.sh).
 
 [window]
 padding = { x = 1, y = 1 }
 
-# Translúcido, no mesmo espírito da barra do Noctalia. Exige a window-rule do
-# Alacritty em assets/niri/config.kdl: ela liga o blur atrás da janela
-# (background-effect, recurso do niri 26.04+) e desativa o anel de foco
+# Translúcido, no mesmo espírito da barra do shell. O blur é o do compositor
+# (decoration { blur } em assets/hypr/hyprland.conf); aqui só a opacidade.
 # desenhado atrás da janela, que senão apareceria como um tom escuro
 # atravessando a transparência.
 opacity = 0.85

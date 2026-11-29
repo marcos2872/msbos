@@ -3,9 +3,9 @@
 [Português](instalacao.md) · [English](instalacao.en.md)
 
 msbos is installed **on top of an existing Fedora** (route C): there is no custom ISO.
-`install.sh` runs seven base idempotent steps (+ the opt-in zoom step and two migration steps,
+`install.sh` runs seven base idempotent steps (+ two migration steps,
 no-ops on a fresh install), installs packages, configures services and applies the tuning.
-Replacing the Plasma shell with niri/Noctalia only takes effect after a reboot.
+Replacing the Plasma shell with Hyprland/quickshell only takes effect after a reboot.
 
 ## Before you start
 
@@ -40,10 +40,10 @@ signature before installing.
 
 ## Testing in a VM
 
-**niri rejects software rendering** (llvmpipe) by design. **Enable 3D before installing** — once
-the Plasma shell is gone, a VM without 3D is left with a text console only. A VM needs **virtio-gpu with 3D
-acceleration** and **GL on Spice**; otherwise the session stays black. The `qxl` adapter,
-common in VMs, does not work with niri.
+**Hyprland is slow with software rendering** (llvmpipe). **Enable 3D before installing** — once
+the Plasma shell is gone, a VM without 3D runs at a few frames per second (or stays black). A VM
+needs **virtio-gpu with 3D acceleration** and **GL on Spice**. The `qxl` adapter, common in VMs,
+is not enough: prefer virtio-gpu.
 
 ```bash
 virt-install --name msbos --memory 4096 --vcpus 3 --disk size=25 \
@@ -114,13 +114,11 @@ preserving the installation variables.
 |---|---|
 | `--dry-run` | Simulates everything: installs nothing, removes nothing, writes nothing and does not access the network |
 | `--yes`, `-y` | Authorizes destructive operations (Plasma shell removal and old-artifact cleanup) without asking |
-| `--no-greeter` | Does not add the Terra repository; uses greetd's default greeter |
 | `--user NAME` | Target user for the configuration (default: whoever invoked sudo) |
 | `--gpu-profile P` | Forces `auto`, `intel`, `amd`, `nvidia`, `hybrid` or `none` |
 | `--skip-remove` | Never removes packages; only installs and adjusts services |
 | `--with LIST` | Optional apps to install: catalog ids separated by commas (`--with zed,brave,node`), `all` or `none`. Without `--with` and with a terminal, the installer opens the **selection screen** |
 | `--agents ask\|pi\|opencode\|none` | User's AI agent: installs the CLI and `agents-config` (branch `pi` or `main`) + `sync.sh`. `ask` (default) prompts when a terminal is available |
-| `--with-niri-zoom` | Installs niri with per-output zoom (opt-in fork of PR niri#3246; builds in podman and uses `/usr/local/bin/niri`). With a terminal the selection screen already asks — use the flag to install non-interactively |
 | `-h`, `--help` | Shows the help extracted from the `install.sh` header |
 
 The same options work with the bootstrap, for example
@@ -133,11 +131,11 @@ The same options work with the bootstrap, for example
 | Step | Summary |
 |---|---|
 | `10-gpu.sh` | Detects Intel/AMD/NVIDIA (including hybrid setups) and installs the right driver |
-| `20-stack.sh` | Installs niri, Noctalia, greetd, audio, utilities, apps and schedules Plasma shell removal |
+| `20-stack.sh` | Enables the Hyprland COPR, installs compositor + shell (quickshell) + greetd, audio, utilities, apps and schedules Plasma shell removal |
 | `25-devtools.sh` | gcc/make, Rust, Node via nvm, pnpm/yarn and virtualization (KVM/libvirt) |
 | `30-services.sh` | Puts greetd on boot, masks other display managers and disables unnecessary daemons |
 | `40-tuning.sh` | zram, memory sysctls, btrfs compression, CPU governor and oomd |
-| `50-configs.sh` | Configures niri, Noctalia, Breeze Dark, greetd/PAM, wallpapers, Zed, zsh and default apps |
+| `50-configs.sh` | Configures Hyprland, the quickshell shell, Breeze Dark, greetd/PAM, wallpapers, Zed, zsh and default apps |
 | `60-agent-skill.sh` | Installs the privileged helper (polkit), the root lists and the `msbos` skill for AI agents |
 
 Details for each step: [Architecture and steps](arquitetura.en.md).
@@ -149,54 +147,6 @@ transaction.
 
 Each completed step leaves a marker in `/var/lib/msbos/steps/`. If a step fails, the
 installer prints the error code, the history and how to resume.
-
-## Niri zoom (optional)
-
-The Fedora niri has no zoom. msbos ships an optional fork with per-output accessibility zoom,
-**off by default**: the `55-niri-zoom.sh` step only runs when the install is called with
-`--with-niri-zoom`.
-
-```bash
-sudo bash /tmp/msbos.sh --with-niri-zoom   # installing through the bootstrap
-./install.sh --with-niri-zoom              # installing from a clone
-```
-
-On a system that already runs msbos you can run just this step, without repeating the others:
-
-```bash
-sudo env WITH_NIRI_ZOOM=1 bash scripts/55-niri-zoom.sh
-```
-
-The step:
-
-- builds the pinned commit of PR [niri#3246](https://github.com/niri-wm/niri/pull/3246) + the
-  local msbos patch in a Fedora 44 container — it needs `podman` and network, and takes a few
-  minutes;
-- installs the binary at `/usr/local/bin/niri`; the package's `/usr/bin/niri` stays untouched;
-- creates `~/.config/niri/zoom.kdl` and appends `include "zoom.kdl"` to the user's
-  `config.kdl`, with a backup and validation (if the config becomes invalid, the backup is
-  restored);
-- installs the `msbos-zoom-reset` and `msbos-niri-zoom-remove` helpers.
-
-The step is idempotent: the `/usr/local/share/msbos/niri-zoom.commit` marker records the
-commit, the patch and the binary sha256, so re-running the install with the same commit does
-not rebuild. Under `--dry-run` none of that happens — the step simulates without network, podman
-or compilation.
-
-**It takes effect on the next login.** The running session stays on the old niri; log out and
-back in (or reboot). To confirm the new binary is in place:
-
-```bash
-command -v niri                 # should print /usr/local/bin/niri
-cat /usr/local/share/msbos/niri-zoom.commit
-```
-
-The shortcuts are in [Daily use](uso.en.md#niri-zoom-optional). To remove the fork and go back to
-the package's niri:
-
-```bash
-sudo msbos-niri-zoom-remove
-```
 
 ## Unattended install (kickstart + first boot)
 
@@ -243,9 +193,8 @@ Reboot:
 sudo reboot
 ```
 
-On the next boot, the **greetd** screen should appear with the **niri** session available. On
-the first login, the `msbos-greeter-sync` autostart syncs the appearance with the login
-screen; the wallpaper shows up on the next logout/reboot.
+On the next boot, **tuigreet** asks for user and password and starts the **Hyprland** session
+directly; the quickshell bar shows up on the first login, with the repository wallpaper.
 
 Useful checks on the installed system:
 
@@ -257,12 +206,7 @@ free -h ; zramctl                # compressed swap active
 ps aux --sort=-rss | head -12    # top RAM consumers
 ```
 
-The default shell becomes **zsh**; the `libvirt` group only applies on the next login. To
-repeat the appearance sync with the login screen after logging in:
-
-```bash
-noctalia msg greeter-sync
-```
+The default shell becomes **zsh**; the `libvirt` group only applies on the next login.
 
 Wallpapers, shortcuts, default apps and customization: [Daily use](uso.en.md).
 
@@ -288,6 +232,6 @@ to return to the default, delete the file and run the corresponding step.
 
 ## Next steps
 
-- [Daily use](uso.en.md) — shortcuts, Noctalia, theme and configs.
+- [Daily use](uso.en.md) — shortcuts, shell, theme and configs.
 - [Architecture and steps](arquitetura.en.md) — how the installer works internally.
 - [Troubleshooting](solucao-de-problemas.en.md) — if something fails.

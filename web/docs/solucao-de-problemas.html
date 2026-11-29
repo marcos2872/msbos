@@ -92,22 +92,20 @@ sudo bash /tmp/msbos.sh</code></pre></div>
 <h3 id="anacondakickstart-o-script-não-funciona-no-post">Anaconda/Kickstart: o script não funciona no <code>%post</code></h3>
 <p>O <code>%post</code> roda no chroot, sem systemd como PID 1. O msbos precisa de um sistema já inicializado (<code>systemctl daemon-reload</code>, <code>runuser</code>, dconf/gsettings). Use o modo <code>--firstboot</code> do bootstrap (veja <a href="instalacao.html#instalação-desatendida-kickstart--primeiro-boot">Instalação desatendida</a>) — ele instala um serviço que roda a instalação no primeiro boot. Rodar o bootstrap num terminal normal, depois do primeiro boot, continua valendo como plano B.</p>
 <h2 id="vm-com-tela-preta-ou-cursor-invertido">VM com tela preta ou cursor invertido</h2>
-<p>O <strong>niri rejeita renderização por software</strong> (llvmpipe) por design. A VM precisa de <strong>virtio-gpu com aceleração 3D</strong> e <strong>GL no Spice</strong>. O <code>qxl</code> não funciona com o niri.</p>
-<p>Se a tela está preta e o único texto visível é:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span></div><pre><code>Calling import-environment without a list of variable names is deprecated.</code></pre></div>
-<p>…isso <strong>não é a causa</strong>: é um aviso do <code>/usr/bin/niri-session</code> do próprio pacote (ele chama <code>systemctl --user import-environment</code> sem lista de nomes, forma depreciada). O <code>msbos-doctor</code> reporta o problema real — falta de render node de GPU (<code>/dev/dri/renderD*</code>). O ajuste é o abaixo.</p>
+<p>O <strong>Hyprland não tem bom desempenho com renderização por software</strong> (llvmpipe). A VM precisa de <strong>virtio-gpu com aceleração 3D</strong> e <strong>GL no Spice</strong>. O <code>qxl</code> não serve: prefira virtio-gpu.</p>
+<p>Se a tela fica preta (ou a poucos quadros por segundo) e não há mensagem clara no VT, o <code>msbos-doctor</code> reporta o problema real — falta de render node de GPU (<code>/dev/dri/renderD*</code>). Dentro da sessão, <code>hyprctl systeminfo</code> mostra qual GPU o compositor está usando.</p>
 <p>Com a VM <strong>desligada</strong>, ajuste:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>virt-xml --connect qemu:///system NOME_DA_VM --edit \
   --video model.type=virtio,model.acceleration.accel3d=yes
 virt-xml --connect qemu:///system NOME_DA_VM --edit --graphics gl.enable=yes</code></pre></div>
 <p>No virt-manager: <strong>Vídeo → modelo Virtio + Aceleração 3D</strong> e <strong>Display Spice → GL habilitado</strong>.</p>
 <h3 id="o-login-não-completa-e-a-tela-trava">O login não completa e a tela trava</h3>
-<p>Se você digita a senha, a tela mostra aquele aviso de deprecação e trava, é a sessão morrendo: o <code>greetd</code> autentica, o <code>niri</code> não consegue iniciar por falta de GPU e, como o shell do Plasma já saiu de cena, não sobra interface. Do console de texto (<code>Ctrl+Alt+F2</code>):</p>
+<p>Se você digita a senha e a tela volta para o texto (ou trava), é a sessão morrendo: o <code>greetd</code> autentica, o Hyprland não consegue iniciar por falta de GPU e, como o shell do Plasma já saiu de cena, não sobra interface. Do console de texto (<code>Ctrl+Alt+F2</code>):</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>ls /dev/dri/                    # sem renderD128 = sem GPU utilizável
 systemctl status greetd
 journalctl -u greetd -n 50 --no-pager</code></pre></div>
 <p>Duas saídas:</p>
-<ol><li><strong>Corrigir o 3D</strong> (o certo): desligue a VM, aplique os comandos <code>virt-xml</code> acima, religue.</li><li><strong>Ter uma interface agora, sem 3D</strong>: reinstale o shell do Plasma e use a sessão dele — o Plasma funciona com renderização por software, o niri não.</li></ol>
+<ol><li><strong>Corrigir o 3D</strong> (o certo): desligue a VM, aplique os comandos <code>virt-xml</code> acima, religue.</li><li><strong>Ter uma interface agora, sem 3D</strong>: reinstale o shell do Plasma e use a sessão dele — o Plasma funciona com renderização por software; o Hyprland, não.</li></ol>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo dnf install plasma-login-manager plasma-desktop
 sudo systemctl disable greetd
 sudo systemctl mask --runtime greetd
@@ -121,8 +119,8 @@ journalctl -u greetd -n 80</code></pre></div></li><li><p>Confirme que o PAM tem 
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>grep pam_selinux /etc/pam.d/greetd</code></pre></div>
 <p>Se faltar, rode <code>sudo bash scripts/50-configs.sh</code> para restaurar a versão correta.</p></li><li><p>Confirme a sessão configurada:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>cat /etc/greetd/config.toml
-niri --version</code></pre></div>
-<p>O comando deve terminar com <code>--session niri</code> (ou o greeter padrão, sem Noctalia Greeter).</p></li><li>Se o Noctalia Greeter não estiver instalado, o greetd usa o greeter de texto. Para instalar o Noctalia Greeter, rode <code>sudo bash scripts/20-stack.sh</code> sem <code>--no-greeter</code> (o repo Terra é necessário).</li><li><p>Se a sessão volta para o login com erro de SELinux, procure AVCs:</p>
+command -v Hyprland</code></pre></div>
+<p>O <code>command</code> deve terminar com <code>--cmd Hyprland</code> (é o que o <code>50-configs.sh</code> renderiza).</p></li><li>Sem o <code>tuigreet</code>, o greetd cai no greeter em texto padrão (que não sobe a sessão sozinho). Para reinstalar: <code>sudo bash scripts/20-stack.sh</code>.</li><li><p>Se a sessão volta para o login com erro de SELinux, procure AVCs:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>journalctl -b | grep -i avc</code></pre></div>
 <p>O contexto do home do greeter é ajustado por <code>30-services.sh</code>; uma reexecução da etapa reaplica <code>semanage</code>/<code>restorecon</code>.</p></li></ol>
 <h2 id="o-shell-do-plasma-continua-instalado">O shell do Plasma continua instalado</h2>
@@ -130,27 +128,19 @@ niri --version</code></pre></div>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>systemctl status msbos-remove-plasma
 journalctl -u msbos-remove-plasma -n 80
 rpm -q plasma-desktop plasma-workspace plasma-login-manager</code></pre></div>
-<p>Se o serviço falhou (por exemplo, sem rede no boot), ele continua habilitado e tenta de novo no próximo boot. Você também pode executá-lo manualmente <strong>de dentro da sessão niri</strong>:</p>
+<p>Se o serviço falhou (por exemplo, sem rede no boot), ele continua habilitado e tenta de novo no próximo boot. Você também pode executá-lo manualmente <strong>de dentro da sessão Hyprland</strong>:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo systemctl start msbos-remove-plasma</code></pre></div>
-<p>Se você usou <code>--skip-remove</code>, a remoção não foi agendada de propósito; o shell do Plasma permanece instalado, mas o login já usa o greetd/niri.</p>
-<a id="wallpaper-nao-aparece-na-tela-de-login"></a>
-<h2 id="wallpaper-não-aparece-na-tela-de-login">Wallpaper não aparece na tela de login</h2>
-<p>O wallpaper do login é sincronizado pelo <strong>Noctalia Greeter</strong> (Auto-Sync). Numa instalação limpa, o autostart <code>msbos-greeter-sync</code> faz o primeiro sync no login. Se o wallpaper não aparecer, rode manualmente dentro da sessão:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>noctalia msg greeter-sync</code></pre></div>
-<p>Para forçar um novo sync no próximo login, apague o marcador:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>rm -f ~/.local/state/msbos/greeter-sync.done</code></pre></div>
-<p>Depois confira:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo grep -A3 '\[appearance\.wallpaper\]' /var/lib/noctalia-greeter/sync.toml</code></pre></div>
-<ul><li>Se o arquivo não existir ou não tiver wallpaper, rode <code>sudo bash scripts/50-configs.sh</code> e autentique o sync quando pedido.</li><li><p>O <code>pkexec</code> exige que o <strong>shell da sessão</strong> esteja listado em <code>/etc/shells</code>. Confira:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>getent passwd "$USER" | cut -d: -f7
-grep -F "$(getent passwd "$USER" | cut -d: -f7)" /etc/shells</code></pre></div>
-<p>O <code>50-configs.sh</code> garante o <code>/usr/bin/zsh</code> e o shell antigo; se você trocou de shell depois, adicione o caminho manualmente.</p></li><li>O sync sem prompt usa uma regra Polkit restrita à ação do greeter. Se ela não estiver habilitada, o comando pede autenticação; isso é esperado.</li></ul>
-<h2 id="uma-configuração-do-noctalia-não-pega">Uma configuração do Noctalia “não pega”</h2>
-<p>O Noctalia v5 lê <code>~/.config/noctalia/config.toml</code> (estilo) e depois <code>~/.local/state/noctalia/settings.toml</code> (estado escrito pela GUI). O segundo <strong>vence chave a chave</strong>. Se uma mudança de aparência não aparece:</p>
-<ol><li><p>Procure a mesma chave nos dois arquivos:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>grep -n 'nome_da_chave' ~/.config/noctalia/config.toml \
-  ~/.local/state/noctalia/settings.toml</code></pre></div></li><li>Ajuste a aparência pela <strong>GUI do Noctalia</strong> (que reescreve o <code>settings.toml</code>) ou edite o <code>config.toml</code> e remova/alinhe a chave duplicada no <code>settings.toml</code>. Não edite o <code>settings.toml</code> à mão sem necessidade.</li><li>Saia e entre novamente para recarregar o shell.</li></ol>
-<p>Lembrete: <code>~/.config/noctalia/config.toml</code> é instalado <strong>uma vez</strong>; edições suas são preservadas. Já os arquivos <code>90-greeter-sync.toml</code> e <code>91-widget-control-center.toml</code> são atualizados pelo instalador (com backup). O msbos não embarca paleta — a do tema é a builtin do Noctalia ou a que você escolher na GUI, que fica no <code>settings.toml</code> e não é tocada.</p>
+<p>Se você usou <code>--skip-remove</code>, a remoção não foi agendada de propósito; o shell do Plasma permanece instalado, mas o login já usa o greetd/Hyprland.</p>
+<h2 id="o-shell-barradock-não-aparece">O shell (barra/dock) não aparece</h2>
+<p>O quickshell é um <code>exec-once</code> do Hyprland. Se a barra não desenhar, o QML tem erro de sintaxe — e erro de QML é silencioso na tela:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>pgrep -x quickshell                      # está rodando?
+quickshell                               # rode na mão: o erro aparece no terminal</code></pre></div>
+<p>Se o erro apontar um arquivo de <code>~/.config/quickshell/</code>, restaure o backup (<code>.msbos-bak</code>) ou rode <code>sudo bash scripts/50-configs.sh</code> para reinstalar os <code>.qml</code> do projeto. Depois de corrigir, <code>pkill quickshell &amp;&amp; quickshell &amp;</code> volta na hora.</p>
+<h2 id="uma-configuração-do-hyprland-não-pega">Uma configuração do Hyprland “não pega”</h2>
+<p>O Hyprland <strong>não recarrega sozinho</strong> e <strong>ignora em silêncio</strong> a linha que não entende:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>hyprctl reload
+hyprctl configerrors          # o que o compositor recusou</code></pre></div>
+<p>Se a chave não aparecer em <code>configerrors</code> e ainda assim não valer, ela pode ter sido sobrescrita por outra linha no mesmo arquivo (a última vence) ou por um <code>exec-once</code> que roda na sessão. Lembre: <code>~/.config/hypr/hyprland.conf</code> é instalado <strong>uma vez</strong> — suas edições são preservadas, mas os <code>.qml</code> do shell são do projeto e voltam ao padrão na próxima instalação.</p>
 <h2 id="apps-claros-ou-sem-o-breeze-dark">Apps claros ou sem o Breeze Dark</h2>
 <ol><li><p>Confira o <code>kdeglobals</code>:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>kreadconfig6 --file kdeglobals --group General --key ColorScheme
@@ -162,7 +152,7 @@ gsettings get org.gnome.desktop.interface gtk-theme</code></pre></div>
 <p>O esperado é <code>'prefer-dark'</code> e <code>'Breeze'</code>.</p></li><li>Feche e abra o app (apps Qt/GTK leem o tema no start). Se você trocou o tema pelo <strong>System Settings</strong>, essa escolha vence — o msbos só preenche chaves vazias e não regride.</li></ol>
 <p>Se o <code>kwriteconfig6</code> não existir, instale <code>kde-cli-tools</code> e rode <code>sudo bash scripts/50-configs.sh</code>.</p>
 <h2 id="app-electrontauri-não-lê-o-keychain-secret-service">App Electron/Tauri não lê o keychain (Secret Service)</h2>
-<p>Sintoma: <strong>“Couldn't read your saved credentials from the keychain”</strong> ao abrir o Delta, VS Code ou outro app Electron/Tauri. A causa é a ausência de um provedor de <code>org.freedesktop.secrets</code> na sessão: no niri não há Plasma para publicar o serviço, e o <code>ksecretd</code> iniciado pelo <code>pam_kwallet</code> no greetd fica vivo sem dono do nome no D-Bus.</p>
+<p>Sintoma: <strong>“Couldn't read your saved credentials from the keychain”</strong> ao abrir o Delta, VS Code ou outro app Electron/Tauri. A causa é a ausência de um provedor de <code>org.freedesktop.secrets</code> na sessão: no Hyprland não há Plasma para publicar o serviço, e o <code>ksecretd</code> iniciado pelo <code>pam_kwallet</code> no greetd fica vivo sem dono do nome no D-Bus.</p>
 <p>Confira:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>busctl --user list | grep org.freedesktop.secrets</code></pre></div>
 <p>O nome deve aparecer com dono (<code>ksecretd</code>) ou como <code>(activatable)</code>. Se não aparecer:</p>
@@ -175,16 +165,14 @@ sudo bash scripts/50-configs.sh   # instala o service de D-Bus</code></pre></div
 <p>Sintoma: o diálogo de <strong>abrir/salvar</strong> não aparece — baixar um arquivo no navegador, salvar como, abrir uma pasta no Zed. No journal:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>journalctl --user -u xdg-desktop-portal-gnome -b | grep -i 'FileChooser'
 # Delegated FileChooser call failed: The name is not activatable</code></pre></div>
-<p>Causa: o <code>niri-portals.conf</code> usa <code>default=gnome;gtk</code>; com o <code>xdg-desktop-portal-gnome</code> instalado (ScreenCast), ele assume o <code>FileChooser</code> e delega ao <strong>Nautilus</strong>, que o msbos não instala.</p>
-<p>Correção: o msbos instala <code>~/.config/xdg-desktop-portal/niri-portals.conf</code> fixando <code>org.freedesktop.impl.portal.FileChooser=gtk;</code>. Se o arquivo estiver ausente, rode <code>sudo bash scripts/50-configs.sh</code> e reinicie o portal (apps abertos precisam ser reabertos):</p>
+<p>Causa: o <code>hyprland-portals.conf</code> não existe (ou está desatualizado) e o portal cai num backend que delega o <code>FileChooser</code> ao <strong>Nautilus</strong>, que o msbos não instala.</p>
+<p>Correção: o msbos instala <code>~/.config/xdg-desktop-portal/hyprland-portals.conf</code> com <code>default=hyprland;gtk</code> e <code>org.freedesktop.impl.portal.FileChooser=gtk;</code>. Se o arquivo estiver ausente, rode <code>sudo bash scripts/50-configs.sh</code> e reinicie o portal (apps abertos precisam ser reabertos):</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>systemctl --user restart xdg-desktop-portal.service</code></pre></div>
 <h2 id="terminal-sem-transparência-ou-blur">Terminal sem transparência ou blur</h2>
-<p>O blur do alacritty usa <code>background-effect</code>, recurso do <strong>niri 26.04+</strong>. Em uma versão mais antiga, o config inteiro falha ao carregar (nó inesperado). Confira:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>niri --version
-niri validate</code></pre></div>
-<p>Se o <code>niri</code> for mais antigo que 26.04, remova os blocos <code>background-effect { blur true }</code> do <code>~/.config/niri/config.kdl</code> e recarregue:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>niri msg action load-config-file</code></pre></div>
-<p>A transparência do alacritty (<code>opacity = 0.85</code>) é multiplicada pela regra global do niri (<code>opacity 0.90</code>), resultando em ~0.77 na tela. Isso é esperado.</p>
+<p>O blur do alacritty depende do <code>decoration { blur { ... } }</code> do Hyprland e do <code>opacity</code> do próprio alacritty. Se o terminal aparecer opaco:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>hyprctl getoption decoration:blur:enabled     # deve responder int: 1
+hyprctl configerrors                          # chave inválida aparece aqui</code></pre></div>
+<p>A transparência do alacritty (<code>opacity = 0.85</code>) é multiplicada pela regra global do compositor (<code>inactive_opacity = 0.97</code>), então uma janela sem foco fica um pouco mais transparente. Isso é esperado.</p>
 <h2 id="flatpak-not-allowed-to-query-parental-controls-data">Flatpak: “Not allowed to query parental controls data”</h2>
 <p>Se o <code>accounts-daemon</code> da sua versão do Fedora expõe a interface <code>com.endlessm.ParentalControls</code> e o pacote <code>malcontent</code> está ausente, todo <code>flatpak run</code> falha (flatpak/flatpak#6142). O msbos protege/instala o <code>malcontent</code> quando detecta esse build.</p>
 <p>Confira:</p>
@@ -209,11 +197,10 @@ systemctl status dev-zram0.swap</code></pre></div>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo bash scripts/40-tuning.sh
 sudo reboot</code></pre></div>
 <h2 id="monitores-escala-e-rotação">Monitores, escala e rotação</h2>
-<p>Use <code>Super+P</code> (plugin <strong>Niri Displays</strong>) para ligar/desligar saídas, mudar resolução, escala, rotação e posição. Para inspecionar ou aplicar pela linha de comando:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>niri msg outputs
-niri msg output HDMI-A-1 mode 2560x1080@74.991
-niri msg output HDMI-A-1 position set 0 0</code></pre></div>
-<p>O msbos não traz script de layout: os nomes das saídas variam de máquina para máquina. Use os comandos acima como modelo depois de conferir os nomes com <code>niri msg outputs</code>.</p>
+<p>O msbos instala a regra <code>monitor = , preferred, auto, 1</code> (resolução preferida do EDID, escala 1). Para inspecionar ou ajustar pela linha de comando:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>hyprctl monitors all
+hyprctl keyword monitor "HDMI-A-1,2560x1080@74.99,0x0,1"</code></pre></div>
+<p>O <code>hyprctl keyword</code> vale só até o próximo login: para persistir, acrescente a linha <code>monitor = ...</code> em <code>~/.config/hypr/hyprland.conf</code> com o <strong>nome exato</strong> que o <code>hyprctl monitors</code> mostrou. Não existe applet de monitores no shell do msbos — a configuração é por arquivo.</p>
 <h2 id="nvidia-e-híbridos">NVIDIA e híbridos</h2>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>nvidia-smi
 lsmod | grep nvidia
@@ -222,13 +209,13 @@ grep -o 'nvidia-drm.modeset=1' /proc/cmdline</code></pre></div>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>__GLX_VENDOR_LIBRARY_NAME=mesa nome-do-app</code></pre></div></li><li>Se o driver não instalou, rode <code>sudo bash scripts/10-gpu.sh</code> e reinicie.</li></ul>
 <h2 id="recuperar-arquivos-e-voltar-atrás">Recuperar arquivos e voltar atrás</h2>
 <ul><li><p>Todo arquivo sobrescrito tem um backup ao lado, com sufixo <code>.msbos-bak</code>. Para restaurar:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>cp -a /caminho/arquivo.msbos-bak /caminho/arquivo</code></pre></div></li><li>Configs pessoais (<code>niri/config.kdl</code>, <code>noctalia/config.toml</code>, <code>.zshrc</code>, <code>alacritty.toml</code>, <code>zed/*</code>) não são sobrescritas. Para voltar ao padrão, apague o arquivo e rode <code>sudo bash scripts/50-configs.sh</code>.</li><li><strong>Não há desinstalador automático.</strong> O sistema continua sendo Fedora; pacotes instalados podem ser removidos manualmente e configs restauradas pelos backups. Se você quiser voltar a usar o shell do Plasma, reinstale os pacotes do Plasma e reative o <code>plasmalogin</code> (ou reinstale a base). O <code>--skip-remove</code> evita a remoção em uma próxima execução.</li><li><p>Para interromper a remoção agendada do Plasma antes do reboot:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>cp -a /caminho/arquivo.msbos-bak /caminho/arquivo</code></pre></div></li><li>Configs pessoais (<code>hypr/hyprland.conf</code>, <code>.zshrc</code>, <code>alacritty.toml</code>, <code>zed/*</code>) não são sobrescritas. Para voltar ao padrão, apague o arquivo e rode <code>sudo bash scripts/50-configs.sh</code>.</li><li><strong>Não há desinstalador automático.</strong> O sistema continua sendo Fedora; pacotes instalados podem ser removidos manualmente e configs restauradas pelos backups. Se você quiser voltar a usar o shell do Plasma, reinstale os pacotes do Plasma e reative o <code>plasmalogin</code> (ou reinstale a base). O <code>--skip-remove</code> evita a remoção em uma próxima execução.</li><li><p>Para interromper a remoção agendada do Plasma antes do reboot:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo systemctl disable msbos-remove-plasma.service</code></pre></div>
-<p>Isso mantém os pacotes; o login ainda usa o greetd/niri até você reativar o <code>plasmalogin</code>.</p></li></ul>
+<p>Isso mantém os pacotes; o login ainda usa o greetd/Hyprland até você reativar o <code>plasmalogin</code>.</p></li></ul>
 <h2 id="coletar-informações-para-pedir-ajuda">Coletar informações para pedir ajuda</h2>
 <p>Inclua no relato:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>cat /etc/fedora-release
-niri --version
+command -v Hyprland &amp;&amp; Hyprland --version
 systemctl --failed
 systemctl status greetd
 journalctl -b -p warning
@@ -238,7 +225,7 @@ free -h</code></pre></div>
       </div>
       <nav class="doc-pager" aria-label="Paginação"><a href="arquitetura.html" class="prev"><span>Anterior</span>Arquitetura</a><a href="migracao-msbos.html" class="next"><span>Próximo</span>Migração</a></nav>
     </article>
-    <aside class="toc" aria-label="Nesta página"><h2>Nesta página</h2><ul><li class="depth-2"><a href="#diagnóstico-rápido">Diagnóstico rápido</a></li><li class="depth-2"><a href="#a-instalação-falhou">A instalação falhou</a></li><li class="depth-3"><a href="#dnf-checksum-doesnt-match-ou-404-de-repodata">dnf: “checksum doesn't match” ou 404 de repodata</a></li><li class="depth-3"><a href="#sem-espaço-em-disco">Sem espaço em disco</a></li><li class="depth-3"><a href="#o-prompt-não-aparece--instalação-não-interativa">O prompt não aparece / instalação não interativa</a></li><li class="depth-3"><a href="#anacondakickstart-o-script-não-funciona-no-post">Anaconda/Kickstart: o script não funciona no %post</a></li><li class="depth-2"><a href="#vm-com-tela-preta-ou-cursor-invertido">VM com tela preta ou cursor invertido</a></li><li class="depth-3"><a href="#o-login-não-completa-e-a-tela-trava">O login não completa e a tela trava</a></li><li class="depth-2"><a href="#o-login-não-aparece-ou-volta-para-o-greeter">O login não aparece ou volta para o greeter</a></li><li class="depth-2"><a href="#o-shell-do-plasma-continua-instalado">O shell do Plasma continua instalado</a></li><li class="depth-2"><a href="#wallpaper-não-aparece-na-tela-de-login">Wallpaper não aparece na tela de login</a></li><li class="depth-2"><a href="#uma-configuração-do-noctalia-não-pega">Uma configuração do Noctalia “não pega”</a></li><li class="depth-2"><a href="#apps-claros-ou-sem-o-breeze-dark">Apps claros ou sem o Breeze Dark</a></li><li class="depth-2"><a href="#app-electrontauri-não-lê-o-keychain-secret-service">App Electron/Tauri não lê o keychain (Secret Service)</a></li><li class="depth-2"><a href="#janelas-de-abrirsalvar-não-abrem-filechooser-do-portal">Janelas de abrir/salvar não abrem (FileChooser do portal)</a></li><li class="depth-2"><a href="#terminal-sem-transparência-ou-blur">Terminal sem transparência ou blur</a></li><li class="depth-2"><a href="#flatpak-not-allowed-to-query-parental-controls-data">Flatpak: “Not allowed to query parental controls data”</a></li><li class="depth-2"><a href="#ram-acima-do-esperado">RAM acima do esperado</a></li><li class="depth-2"><a href="#zram-não-está-ativo">zram não está ativo</a></li><li class="depth-2"><a href="#monitores-escala-e-rotação">Monitores, escala e rotação</a></li><li class="depth-2"><a href="#nvidia-e-híbridos">NVIDIA e híbridos</a></li><li class="depth-2"><a href="#recuperar-arquivos-e-voltar-atrás">Recuperar arquivos e voltar atrás</a></li><li class="depth-2"><a href="#coletar-informações-para-pedir-ajuda">Coletar informações para pedir ajuda</a></li></ul></aside>
+    <aside class="toc" aria-label="Nesta página"><h2>Nesta página</h2><ul><li class="depth-2"><a href="#diagnóstico-rápido">Diagnóstico rápido</a></li><li class="depth-2"><a href="#a-instalação-falhou">A instalação falhou</a></li><li class="depth-3"><a href="#dnf-checksum-doesnt-match-ou-404-de-repodata">dnf: “checksum doesn't match” ou 404 de repodata</a></li><li class="depth-3"><a href="#sem-espaço-em-disco">Sem espaço em disco</a></li><li class="depth-3"><a href="#o-prompt-não-aparece--instalação-não-interativa">O prompt não aparece / instalação não interativa</a></li><li class="depth-3"><a href="#anacondakickstart-o-script-não-funciona-no-post">Anaconda/Kickstart: o script não funciona no %post</a></li><li class="depth-2"><a href="#vm-com-tela-preta-ou-cursor-invertido">VM com tela preta ou cursor invertido</a></li><li class="depth-3"><a href="#o-login-não-completa-e-a-tela-trava">O login não completa e a tela trava</a></li><li class="depth-2"><a href="#o-login-não-aparece-ou-volta-para-o-greeter">O login não aparece ou volta para o greeter</a></li><li class="depth-2"><a href="#o-shell-do-plasma-continua-instalado">O shell do Plasma continua instalado</a></li><li class="depth-2"><a href="#o-shell-barradock-não-aparece">O shell (barra/dock) não aparece</a></li><li class="depth-2"><a href="#uma-configuração-do-hyprland-não-pega">Uma configuração do Hyprland “não pega”</a></li><li class="depth-2"><a href="#apps-claros-ou-sem-o-breeze-dark">Apps claros ou sem o Breeze Dark</a></li><li class="depth-2"><a href="#app-electrontauri-não-lê-o-keychain-secret-service">App Electron/Tauri não lê o keychain (Secret Service)</a></li><li class="depth-2"><a href="#janelas-de-abrirsalvar-não-abrem-filechooser-do-portal">Janelas de abrir/salvar não abrem (FileChooser do portal)</a></li><li class="depth-2"><a href="#terminal-sem-transparência-ou-blur">Terminal sem transparência ou blur</a></li><li class="depth-2"><a href="#flatpak-not-allowed-to-query-parental-controls-data">Flatpak: “Not allowed to query parental controls data”</a></li><li class="depth-2"><a href="#ram-acima-do-esperado">RAM acima do esperado</a></li><li class="depth-2"><a href="#zram-não-está-ativo">zram não está ativo</a></li><li class="depth-2"><a href="#monitores-escala-e-rotação">Monitores, escala e rotação</a></li><li class="depth-2"><a href="#nvidia-e-híbridos">NVIDIA e híbridos</a></li><li class="depth-2"><a href="#recuperar-arquivos-e-voltar-atrás">Recuperar arquivos e voltar atrás</a></li><li class="depth-2"><a href="#coletar-informações-para-pedir-ajuda">Coletar informações para pedir ajuda</a></li></ul></aside>
   </div>
 </div>
 </main>

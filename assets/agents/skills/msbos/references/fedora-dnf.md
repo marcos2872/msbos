@@ -19,7 +19,7 @@ dnf history list                # transações anteriores
 
 Consultar não é mudança: não precisa de confirmação. Mas **antes de propor instalar**, confirme que o pacote existe (`dnf info`) e diga de qual repositório vem.
 
-> Em ambiente com `NoNewPrivs=1` (OpenCode Desktop), não rode `pkexec` direto. Use `niri msg action spawn -- /usr/bin/pkexec ...` e confira/foca a janela do polkit; veja `references/seguranca.md`.
+> Em ambiente com `NoNewPrivs=1` (OpenCode Desktop), não rode `pkexec` direto. Use `hyprctl dispatch exec -- /usr/bin/pkexec ...` e confira/foca a janela do polkit; veja `references/seguranca.md`.
 
 ## Instalar
 
@@ -40,7 +40,7 @@ Se o pacote só existe em outro repositório (Copr, RPM Fusion, repo de terceiro
 4. Informe como desfazer: `dnf history undo <ID>` (veja o ID em `dnf history list`).
 
 O helper desliga a remoção em cascata de dependências órfãs e **recusa** a operação se:
-- o pacote ou algo que sairia junto estiver na lista de protegidos (sistema base, niri, Noctalia, greetd, polkit, PAM, SELinux, kernel, boot, apps KDE essenciais);
+- o pacote ou algo que sairia junto estiver na lista de protegidos (sistema base, Hyprland, quickshell, greetd, polkit, PAM, SELinux, kernel, boot, apps KDE essenciais);
 - a transação afetar mais de 25 pacotes.
 
 Nesses casos **não tente de novo por outro caminho**. Explique ao usuário.

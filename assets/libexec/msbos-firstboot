@@ -99,7 +99,6 @@ curl -fsSL --retry 3 --retry-delay 2 "${url}" -o "${tmp}/bootstrap.sh" \
 
 rc=0
 args=(--yes --user "${TARGET_USER}")
-[[ ${WITH_NIRI_ZOOM} == 1 ]] && args+=(--with-niri-zoom)
 MSBOS_REF="${MSBOS_REF}" MSBOS_REPO="${MSBOS_REPO}" \
   timeout "${LIMITE_SEGUNDOS}" bash "${tmp}/bootstrap.sh" "${args[@]}" || rc=$?
 

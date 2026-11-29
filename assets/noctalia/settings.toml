@@ -78,10 +78,10 @@ show_label = false
 [widget.summary]
 # Cápsula do plugin tmelik/system-monitor no início da barra. Sem download e
 # upload (o widget de rede do end já cobre) e sem VRAM (a GPU é da radeon).
+# `capsule_padding` e `scale` ficam de fora de propósito: o padrão do plugin
+# (sem escala extra) é o que está em uso.
 capsule = true
-capsule_padding = 7
 capsule_radius = 4
-scale = 1.1000000000000001
 show_download = false
 show_gpu_vram = "off"
 show_upload = false

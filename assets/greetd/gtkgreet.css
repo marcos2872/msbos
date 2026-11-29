@@ -1,0 +1,59 @@
+/* msbos — estilo da tela de login (gtkgreet), no espírito do macOS:
+   fundo escuro, campo e botões em vidro, tipografia do sistema (Inter).
+   Instalado em /etc/greetd/msbos-greet.css pelo 50-configs.sh.
+   Os seletores de id (#body-box, #time) são os que o gtkgreet usa; seletor
+   que não existir é simplesmente ignorado pelo GTK. */
+
+window {
+    background-color: #0b0b0d;
+    color: #f5f5f7;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 14px;
+}
+
+/* caixa central: cartão de vidro */
+#body-box {
+    background-color: rgba(20, 20, 22, 0.72);
+    border-radius: 16px;
+    padding: 28px 32px;
+}
+
+#time {
+    font-size: 56px;
+    font-weight: 300;
+    color: #f5f5f7;
+}
+
+label {
+    color: #f5f5f7;
+}
+
+entry {
+    background-color: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: #f5f5f7;
+    caret-color: #f5f5f7;
+}
+
+entry:focus {
+    border-color: #0A84FF;
+}
+
+button {
+    background-color: rgba(255, 255, 255, 0.10);
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    color: #f5f5f7;
+}
+
+button:hover {
+    background-color: rgba(255, 255, 255, 0.20);
+}
+
+button:active {
+    background-color: #0A84FF;
+    color: #ffffff;
+}

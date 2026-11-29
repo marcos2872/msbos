@@ -121,7 +121,7 @@ O driver efetivo só vale depois do reboot.
 
 ### `20-stack.sh` — stack, apps e curadoria
 
-- **Núcleo**: `greetd` + `tuigreet`, `hyprland`/`hypridle`/`hyprlock`/`hyprpolkitagent`/`hyprshot`
+- **Núcleo**: `greetd` + `tuigreet` + `cage` + `gtkgreet`, `hyprland`/`hypridle`/`hyprlock`/`hyprpolkitagent`/`hyprshot`
   (do COPR `nett00n/hyprland`, habilitado por `assets/yum.repos.d/hyprland-copr.repo`), `quickshell`
   (oficial do Fedora), `xdg-desktop-portal-hyprland`, `jemalloc`, PipeWire/WirePlumber, portais
   (`xdg-desktop-portal` + `-gtk`), polkit/polkit-kde, udisks2/gvfs, NetworkManager,
@@ -239,8 +239,9 @@ Tudo é idempotente: detecta o que já existe e pula.
   `/etc/os-release.d`. O `msbos-doctor` avisa quando os dois arquivos divergem (upgrade do
   Fedora) ou quando o symlink do fedora-release voltou.
 - **Wallpapers**: instala o helper e as imagens em `/usr/share/msbos-walls/`.
-- **greetd**: renderiza `tuigreet --time --remember --remember-user-session --asterisks
-  --cmd start-hyprland` em `/etc/greetd/config.toml`; preserva o `/etc/pam.d/greetd` do pacote
+- **greetd**: renderiza a tela de login em `/etc/greetd/config.toml` — com `cage` + `gtkgreet`
+  (`cage -s -- gtkgreet -c start-hyprland -s /etc/greetd/msbos-greet.css -b <wallpaper>`) quando
+  os dois existem, senão o `tuigreet` em texto; preserva o `/etc/pam.d/greetd` do pacote
   quando ele já tem `pam_selinux`.
 - **Zed**: instala `assets/zed/` uma vez e o kernelspec `zed-python` do REPL.
 - **Agente de IA** (`--agents`, opcional): `pi` instala o Pi (`pi.dev/install.sh`) e clona o

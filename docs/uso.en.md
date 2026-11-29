@@ -238,24 +238,35 @@ Files owned by msbos — the shell `.qml` files in `~/.config/quickshell/`, the
 `hyprland-portals.conf`, theme assets, wallpapers and helpers — are updated with an `.msbos-bak`
 backup.
 
-## Login screen (greetd + tuigreet)
+## Login screen (greetd + gtkgreet)
 
-`greetd` replaces Plasma Login Manager and the msbos greeter is **tuigreet**: a text menu on the
-VT, with a clock and the user remembered between sessions. There is no graphical greeter — no
-toolkit to break when the compositor changes, and a lighter boot.
+`greetd` replaces Plasma Login Manager and the msbos login screen is graphical: **gtkgreet**
+running inside **cage** (a minimal single-window compositor), with the project CSS
+(`/etc/greetd/msbos-greet.css`) and the msbos wallpaper behind it — dark glass card, rounded
+password field and the user listed.
 
 The command comes from `/etc/greetd/config.toml`:
+
+```toml
+command = "cage -s -- gtkgreet -c start-hyprland -s /etc/greetd/msbos-greet.css -b /usr/share/msbos-walls/<wallpaper>"
+```
+
+- `-c start-hyprland` skips session selection: login goes straight to the compositor (the wrapper
+  handles the watchdog and `graphical-session.target`).
+- `-s` on cage allows VT switching (`Ctrl+Alt+F2`), so there is always an escape hatch.
+- `-b` draws the wallpaper 1:1; on other resolutions the CSS keeps the solid dark background.
+
+**Text fallback**: if `gtkgreet`/`cage` are not installed, `50-configs.sh` writes `tuigreet` instead
+(a text menu on the VT). To go back to text on purpose, replace the `command` line with:
 
 ```toml
 command = "tuigreet --time --remember --remember-user-session --asterisks --cmd start-hyprland"
 ```
 
-`--cmd start-hyprland` skips session selection: login goes straight to the compositor. There is no
-appearance sync with the login screen (tuigreet is text), so wallpaper and theme stay inside the
-session.
+After any change to `/etc/greetd/config.toml`, log out (or reboot) to see it.
 
-If the login does not show up, check `systemctl status greetd` and `journalctl -u greetd -n 50`
-— the walkthrough is in
+If the login does not show up, check `systemctl status greetd` and `journalctl -u greetd -n 50` —
+the walkthrough is in
 [Troubleshooting](solucao-de-problemas.en.md#login-does-not-appear-or-returns-to-the-greeter).
 
 ## Plasma shell removal

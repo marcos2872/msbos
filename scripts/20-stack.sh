@@ -133,7 +133,9 @@ warn "COPR nett00n/hyprland habilitado (Hyprland + ecossistema hypr*)"
 # (breeze_cursors) do KDE — entram no CORE para sobreviverem a qualquer
 # limpeza/remoção (a cascata do dnf não leva pacotes instalados como user).
 CORE=(
-  greetd tuigreet jemalloc
+  greetd tuigreet cage gtkgreet jemalloc
+  # tuigreet é o fallback de texto do greeter; cage + gtkgreet dão a tela
+  # de login gráfica (CSS do repo, wallpaper do msbos ao fundo)
   hyprland hyprshot hypridle hyprlock hyprpolkitagent
   quickshell xdg-desktop-portal-hyprland
   pipewire pipewire-pulse wireplumber
@@ -370,11 +372,11 @@ else
   log "stack: sem adaptador Bluetooth — bluez não será instalado"
 fi
 
-# ─── 6. Greeter: texto (tuigreet) ───────────────────────────────────────────
+# ─── 6. Greeter: gráfico (gtkgreet + cage), com tuigreet de reserva ─────────
 # O msbos não usa mais o repo Terra: o único pacote que vinha de lá era o
-# de terceiro. O greeter é o tuigreet (repo do Fedora), apontado
+# de terceiro. O greeter é o gtkgreet (com cage) ou o tuigreet, apontado
 # para o Hyprland na etapa 50-configs.
-log "stack: greeter: tuigreet (repo do Fedora)"
+log "stack: greeter: gtkgreet + cage (gráfico) e tuigreet (reserva), repo do Fedora"
 
 # ─── 7. Aplicativos do usuário ──────────────────────────────────────────────
 # Os editores (Zed e VS Code) e o agente de IA são itens da seleção e vivem no

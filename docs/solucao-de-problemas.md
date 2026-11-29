@@ -189,6 +189,31 @@ sudo systemctl start msbos-remove-plasma
 Se você usou `--skip-remove`, a remoção não foi agendada de propósito; o shell do Plasma
 permanece instalado, mas o login já usa o greetd/Hyprland.
 
+## A tela de login gráfica não aparece (fundo preto no VT)
+
+O login é o `cage` rodando o `gtkgreet`. Se a tela ficar preta:
+
+1. Troque de VT (`Ctrl+Alt+F2`), entre no console e veja o erro:
+
+   ```bash
+   journalctl -u greetd -n 50 --no-pager
+   ```
+
+2. Volte ao login de texto (funciona sem GPU e sem GTK), trocando a linha `command` de
+   `/etc/greetd/config.toml` por:
+
+   ```toml
+   command = "tuigreet --time --remember --remember-user-session --asterisks --cmd start-hyprland"
+   ```
+
+   Depois `sudo systemctl restart greetd` (ou `loginctl reboot`).
+
+3. Para investigar antes de voltar: `cage -s -- gtkgreet -c start-hyprland` no console (com
+   `XDG_RUNTIME_DIR` e um VT livre) mostra o erro na hora.
+
+Causa mais comum em VM: ausência de render node (`/dev/dri/renderD*`) — o `cage` precisa de
+DRM igual ao compositor.
+
 ## O shell (barra/dock) não aparece
 
 O quickshell é um `exec-once` do Hyprland. Se a barra não desenhar, o QML tem erro de sintaxe —

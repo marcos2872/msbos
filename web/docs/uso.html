@@ -45,7 +45,7 @@
         <span class="eyebrow">msbos · Uso diário</span>
         <h1>Uso diário</h1>
         <p>Atalhos do niri, Noctalia, tema, wallpapers e greeter.</p>
-        <div class="doc-meta"><span>9 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/uso.md" rel="noopener">Ver no GitHub</a></div>
+        <div class="doc-meta"><span>10 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/uso.md" rel="noopener">Ver no GitHub</a></div>
       </header>
       <div class="prose">
 
@@ -118,11 +118,14 @@ sudo ./install.sh --with none                         # só o sistema</code></pr
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>rm ~/.config/hypr/hyprland.lua
 sudo bash scripts/50-configs.sh</code></pre></div>
 <p>Já os arquivos que o msbos controla — os <code>.qml</code> do shell em <code>~/.config/quickshell/</code>, o <code>hyprland-portals.conf</code>, os assets de tema, wallpapers e helpers — são atualizados com backup <code>.msbos-bak</code>.</p>
-<h2 id="tela-de-login-greetd--tuigreet">Tela de login (greetd + tuigreet)</h2>
-<p>O <code>greetd</code> substitui o Plasma Login Manager e o greeter do msbos é o <strong>tuigreet</strong>: um menu em texto no VT, com relógio e usuário lembrado entre sessões. Não há greeter gráfico — nada de toolkit para quebrar quando o compositor muda, e o boot fica mais leve.</p>
+<h2 id="tela-de-login-greetd--gtkgreet">Tela de login (greetd + gtkgreet)</h2>
+<p>O <code>greetd</code> substitui o Plasma Login Manager e a tela de login do msbos é gráfica: o <strong>gtkgreet</strong> rodando dentro do <strong>cage</strong> (um compositor mínimo, do tamanho de uma janela), com o CSS do projeto (<code>/etc/greetd/msbos-greet.css</code>) e o wallpaper do msbos ao fundo — cartão escuro de vidro, campo de senha arredondado e o usuário listado.</p>
 <p>O comando vem de <code>/etc/greetd/config.toml</code>:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">toml</span></div><pre><code>command = "cage -s -- gtkgreet -c start-hyprland -s /etc/greetd/msbos-greet.css -b /usr/share/msbos-walls/&lt;wallpaper&gt;"</code></pre></div>
+<ul><li><code>-c start-hyprland</code> dispensa escolher sessão: o login vai direto para o compositor (o wrapper cuida do watchdog e do <code>graphical-session.target</code>).</li><li><code>-s</code> no cage permite trocar de VT (<code>Ctrl+Alt+F2</code>), então sempre há saída de emergência.</li><li><code>-b</code> desenha o wallpaper 1:1; em telas com outra resolução o CSS mantém o fundo escuro sólido.</li></ul>
+<p><strong>Fallback de texto</strong>: se o <code>gtkgreet</code>/<code>cage</code> não estiverem instalados, o <code>50-configs.sh</code> escreve o <code>tuigreet</code> no lugar (menu de texto no VT). Para voltar ao texto de propósito, troque a linha <code>command</code> por:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">toml</span></div><pre><code>command = "tuigreet --time --remember --remember-user-session --asterisks --cmd start-hyprland"</code></pre></div>
-<p>O <code>--cmd start-hyprland</code> dispensa escolher sessão: o login vai direto para o compositor. Não existe sincronização de aparência com a tela de login (o tuigreet é texto), então wallpaper e tema ficam só na sessão.</p>
+<p>Depois de qualquer mudança em <code>/etc/greetd/config.toml</code>, saia da sessão (ou reinicie) para ver.</p>
 <p>Se o login não aparecer, confira <code>systemctl status greetd</code> e <code>journalctl -u greetd -n 50</code> — o passo a passo está em <a href="solucao-de-problemas.html#o-login-não-aparece-ou-volta-para-o-greeter">Solução de problemas</a>.</p>
 <h2 id="remoção-do-shell-do-plasma">Remoção do shell do Plasma</h2>
 <p>No Fedora KDE, o instalador <strong>agenda</strong> a remoção do shell do Plasma para o próximo boot, antes do login, via <code>msbos-remove-plasma.service</code>. A remoção não acontece na sessão viva porque os scriptlets do plasmalogin/plasma-* mexem nos serviços systemd e derrubariam a sessão no meio da transação do dnf.</p>
@@ -147,7 +150,7 @@ sudo fwupdmgr update</code></pre></div>
       </div>
       <nav class="doc-pager" aria-label="Paginação"><a href="instalacao.html" class="prev"><span>Anterior</span>Instalação</a><a href="arquitetura.html" class="next"><span>Próximo</span>Arquitetura</a></nav>
     </article>
-    <aside class="toc" aria-label="Nesta página"><h2>Nesta página</h2><ul><li class="depth-2"><a href="#atalhos">Atalhos</a></li><li class="depth-2"><a href="#o-shell-quickshell">O shell: quickshell</a></li><li class="depth-3"><a href="#wallpaper">Wallpaper</a></li><li class="depth-2"><a href="#tema-dos-apps-breeze-dark">Tema dos apps: Breeze Dark</a></li><li class="depth-2"><a href="#nome-do-sistema-msbos-em-todo-lugar">Nome do sistema (msbos em todo lugar)</a></li><li class="depth-2"><a href="#apps-padrão">Apps padrão</a></li><li class="depth-2"><a href="#apps-opcionais-a-tela-de-seleção">Apps opcionais: a tela de seleção</a></li><li class="depth-2"><a href="#configurações-pessoais">Configurações pessoais</a></li><li class="depth-2"><a href="#tela-de-login-greetd--tuigreet">Tela de login (greetd + tuigreet)</a></li><li class="depth-2"><a href="#remoção-do-shell-do-plasma">Remoção do shell do Plasma</a></li><li class="depth-2"><a href="#atualizações">Atualizações</a></li><li class="depth-2"><a href="#próximos-passos">Próximos passos</a></li></ul></aside>
+    <aside class="toc" aria-label="Nesta página"><h2>Nesta página</h2><ul><li class="depth-2"><a href="#atalhos">Atalhos</a></li><li class="depth-2"><a href="#o-shell-quickshell">O shell: quickshell</a></li><li class="depth-3"><a href="#wallpaper">Wallpaper</a></li><li class="depth-2"><a href="#tema-dos-apps-breeze-dark">Tema dos apps: Breeze Dark</a></li><li class="depth-2"><a href="#nome-do-sistema-msbos-em-todo-lugar">Nome do sistema (msbos em todo lugar)</a></li><li class="depth-2"><a href="#apps-padrão">Apps padrão</a></li><li class="depth-2"><a href="#apps-opcionais-a-tela-de-seleção">Apps opcionais: a tela de seleção</a></li><li class="depth-2"><a href="#configurações-pessoais">Configurações pessoais</a></li><li class="depth-2"><a href="#tela-de-login-greetd--gtkgreet">Tela de login (greetd + gtkgreet)</a></li><li class="depth-2"><a href="#remoção-do-shell-do-plasma">Remoção do shell do Plasma</a></li><li class="depth-2"><a href="#atualizações">Atualizações</a></li><li class="depth-2"><a href="#próximos-passos">Próximos passos</a></li></ul></aside>
   </div>
 </div>
 </main>

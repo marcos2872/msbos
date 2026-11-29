@@ -143,7 +143,7 @@ else
 fi
 
 # ─── 2. login ──────────────────────────────────────────────────────────────
-section 'Login (greetd + tuigreet)'
+section 'Login (greetd + gtkgreet)'
 if rpm_has greetd; then
   ok 'greetd instalado'
 else
@@ -194,9 +194,20 @@ fi
 
 if [[ -r /etc/greetd/config.toml ]]; then
   ok '/etc/greetd/config.toml presente'
-  if grep -q 'tuigreet' /etc/greetd/config.toml; then
+  cfg_greeter="$(grep -m1 '^command' /etc/greetd/config.toml 2>/dev/null || true)"
+  if [[ ${cfg_greeter} == *gtkgreet* ]]; then
+    if have gtkgreet && have cage; then
+      ok 'greeter configurado: gtkgreet via cage (gráfico)'
+      [[ -f /etc/greetd/msbos-greet.css ]] \
+        || av 'CSS do login ausente (/etc/greetd/msbos-greet.css) — reexecute 50-configs.sh'
+    else
+      av 'config aponta para o gtkgreet, mas gtkgreet/cage não estão no PATH'
+    fi
+    [[ ${cfg_greeter} == *'c start-hyprland'* || ${cfg_greeter} == *'-c Hyprland'* ]] \
+      || av 'gtkgreet sem -c start-hyprland — o login pode não abrir a sessão'
+  elif [[ ${cfg_greeter} == *tuigreet* ]]; then
     if have tuigreet; then
-      if grep -qE 'cmd (start-)?Hyprland' /etc/greetd/config.toml; then
+      if [[ ${cfg_greeter} == *'cmd start-hyprland'* || ${cfg_greeter} == *'cmd Hyprland'* ]]; then
         ok 'greeter configurado: tuigreet → Hyprland'
       else
         av 'tuigreet sem --cmd start-hyprland — o login pode não abrir a sessão'

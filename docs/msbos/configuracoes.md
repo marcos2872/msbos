@@ -28,6 +28,7 @@ Regras gerais:
 |---|---|---|---|
 | `quickshell/*.qml` | `~/.config/quickshell/<arquivo>` | `50` | `install_file` (loop; shell do projeto) |
 | `greetd/config.toml` | `/etc/greetd/config.toml` | `50` | `render_file` (`__GREETER_CMD__`) |
+| `greetd/gtkgreet.css` | `/etc/greetd/msbos-greet.css` | `50` | `install_file` (só com gtkgreet + cage) |
 | `pam.d/greetd` | `/etc/pam.d/greetd` | `50` | `install_file` **condicional** (ver §10) |
 | `profile.d/msbos-theme.sh` | `/etc/profile.d/msbos-theme.sh` | `50` | `install_file` |
 | `profile.d/msbos-nvidia.sh` | `/etc/profile.d/msbos-nvidia.sh` | `10` | `install_file` (perfil NVIDIA/híbrido) |

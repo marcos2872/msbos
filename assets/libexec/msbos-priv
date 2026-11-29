@@ -105,7 +105,7 @@ PROTEGIDOS_BASE=(
   'dracut(-.*)?' 'fedora-(release|repos|gpg-keys)(-.*)?' 'openssl(-.*)?' 'glib2'
   'openssh-server' 'firewalld(-.*)?' 'plymouth(-.*)?'
   # stack do msbos
-  'NetworkManager(-.*)?' 'greetd(-.*)?' 'tuigreet' 'hyprland(-.*)?' 'hypr[a-z]*'
+  'NetworkManager(-.*)?' 'greetd(-.*)?' 'tuigreet' 'cage' 'gtkgreet' 'hyprland(-.*)?' 'hypr[a-z]*'
   'quickshell' 'xdg-desktop-portal-hyprland'
   'xdg-desktop-portal(-.*)?' 'pipewire(-.*)?' 'wireplumber(-.*)?' 'tuned(-.*)?'
   'tuned-ppd' 'zram-generator(-.*)?' 'jemalloc' 'udisks2(-.*)?'

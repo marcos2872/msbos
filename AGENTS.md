@@ -120,7 +120,7 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     `auto/intel/amd/nvidia/hybrid/none`; NVIDIA (binário ou `akmod`, `nvidia-drm.modeset=1`,
     offload GL via `/etc/profile.d/msbos-nvidia.sh`).
   - `20-stack.sh` — núcleo (Hyprland + ecossistema `hypr*` do COPR `nett00n/hyprland`, quickshell,
-    greetd + tuigreet, PipeWire, portais), utilitários, zsh + fonte,
+    greetd + gtkgreet/cage (tuigreet de reserva), PipeWire, portais), utilitários, zsh + fonte,
     **apps opcionais da seleção** (`MSBOS_WITH`: Brave, ONLYOFFICE, SSH_Orchestrator, LocalSend,
     Discover/PackageKit e os KDE extras), **curadoria dos apps KDE e do LibreOffice** (remove
     jogos/PIM/ajuda e a suíte LibreOffice — o escritório do msbos é o ONLYOFFICE, item da
@@ -163,7 +163,8 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     Welcome (só a página de novidades pós-update é desativada em `/etc/xdg/plasma-welcomerc`; se
     instalado, o app continua abrível manualmente),
     Breeze Dark (kdeglobals/kcminputrc só com chaves vazias + GTK/dconf/gsettings), greetd/PAM
-    (tuigreet → `Hyprland`), Plymouth/branding, wallpapers, apps padrão
+    (gtkgreet via cage → `start-hyprland`, com tuigreet de reserva e CSS do repo),
+    Plymouth/branding, wallpapers, apps padrão
     (Dolphin/KWrite/Gwenview/Okular/Dragon/Elisa), alacritty/zsh/fastfetch, **autostart do usuário**
     (XwaylandVideoBridge desligado e seapplet com patch),
     Secret Service do KWallet no D-Bus, a **identidade do sistema** em `/etc/os-release`

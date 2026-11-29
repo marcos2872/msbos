@@ -2,7 +2,7 @@
 # 50-configs.sh — configurações finais:
 #   • Hyprland + quickshell (config do usuário, instalada uma vez)
 #   • tema dark dos apps: Breeze Dark (o dark padrão do KDE) + GTK
-#   • greetd + PAM (tuigreet, sessão Hyprland)
+#   • greetd + PAM (gtkgreet via cage; tuigreet de reserva)
 #   • papel de parede padrão + helpers msbos-wallpaper e msbos-doctor
 #   • autostart do primeiro login que sincroniza a aparência com o greeter
 #   • Brave como navegador padrão do usuário
@@ -374,11 +374,28 @@ else
   HYPR_CMD='Hyprland'
 fi
 GREETER_CMD="tuigreet --time --remember --remember-user-session --asterisks --cmd ${HYPR_CMD}"
-if command -v tuigreet >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
+# Greeter gráfico (gtkgreet) quando ele e o cage estão instalados: o cage dá o
+# compositor mínimo que o gtkgreet precisa, e o CSS do repo dá o visual escuro
+# com o wallpaper do msbos ao fundo. Sem qualquer um dos dois, o tuigreet (texto)
+# continua sendo o caminho — é o fallback que não depende de GPU.
+if command -v gtkgreet >/dev/null 2>&1 && command -v cage >/dev/null 2>&1; then
+  install_file "greetd/gtkgreet.css" "/etc/greetd/msbos-greet.css"
+  GREETER_CMD="cage -s -- gtkgreet -c ${HYPR_CMD} -s /etc/greetd/msbos-greet.css"
+  # wallpaper do login: a primeira imagem instalada em /usr/share/msbos-walls.
+  # O gtkgreet desenha 1:1 ancorado no canto; o CSS cuida do fundo sólido.
+  WALL_LOGIN="$(find /usr/share/msbos-walls -maxdepth 1 -type f \
+    \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \) 2>/dev/null | sort | head -n1)"
+  if [[ -n ${WALL_LOGIN} ]]; then
+    GREETER_CMD+=" -b ${WALL_LOGIN}"
+  else
+    warn "greeter: nenhum wallpaper em /usr/share/msbos-walls — login sem imagem de fundo"
+  fi
+  ok "greeter: gtkgreet via cage (gráfico) — fallback de texto: tuigreet"
+elif command -v tuigreet >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
   ok "greeter: tuigreet (sessão Hyprland)"
 else
   GREETER_CMD='greetd'
-  warn "greeter: tuigreet ausente — usando o greeter em texto padrão do greetd"
+  warn "greeter: sem gtkgreet/cage e sem tuigreet — greeter em texto padrão do greetd"
 fi
 render_file "greetd/config.toml" "/etc/greetd/config.toml" "__GREETER_CMD__" "${GREETER_CMD}"
 

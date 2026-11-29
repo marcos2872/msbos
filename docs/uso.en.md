@@ -295,6 +295,14 @@ Everything else is chosen at install time. With a terminal, `install.sh` opens a
 
 The screen is drawn in plain bash (no `dialog`/`newt`): it works over SSH, serial and a VT.
 
+After the 28 apps the same screen makes two single choices, also with `↑↓` and Space:
+
+- **AI agent**: `pi` (Pi + `agents-config` from the `pi` branch), `opencode` (OpenCode CLI +
+  `agents-config` from `main`) or **none** (the default). The chosen one is installed by the
+  `25-devtools.sh` step, together with the config repo's `sync`.
+- **Niri**: **standard** (the Fedora package, already selected) or **with zoom** (the msbos fork
+  in `/usr/local/bin/niri`, built in a container — see [niri zoom](#optional-niri-zoom)).
+
 What comes checked is the developer profile: CLI kit, compilers, Rust, Node, Python (with `uv`),
 GitHub CLI, PostgreSQL client (`psql`, `pg_dump`, `pg_restore`), Azure CLI, AWS CLI v2,
 containers (podman + lazydocker) and virtualization (QEMU/KVM + libvirt + virt-manager).

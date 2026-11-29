@@ -85,6 +85,66 @@ selecao_contem() {
 # tudo, números alternam itens. Define MSBOS_WITH (csv) ou "none". No fim
 # pergunta o niri (padrão do Fedora ou fork com zoom) e define WITH_NIRI_ZOOM.
 # Lê de /dev/tty porque esta função roda antes do re-exec via sudo.
+# escolha_radio <título> <rótulo>... — escolha ÚNICA, navegável com ↑/↓;
+# Espaço ou Enter confirmam. Deixa o índice escolhido em RADIO_ESCOLHA.
+# Em vez de imprimir na saída (a tela já usa stdout), o resultado vai na
+# variável: quem chama não precisa de subshell.
+# RADIO_DICA define a opção inicial (padrão: a primeira).
+escolha_radio() {
+  local titulo="$1" ; shift
+  local -a opts=("$@")
+  local total=${#opts[@]} cur=0 i linhas_radio=0
+  [[ ${RADIO_DICA:-} =~ ^[0-9]+$ ]] && ((RADIO_DICA < total)) && cur=${RADIO_DICA}
+
+  desenha_radio() {
+    local saida='' i
+    saida+="${C_INFO}── ${titulo} ──${C_RST}"$'\n'
+    for ((i = 0; i < total; i++)); do
+      local prefixo='   ' marca=' '
+      ((i == cur)) && prefixo="${C_OK} > ${C_RST}"
+      ((i == cur)) && marca='o'
+      saida+="${prefixo}(${marca}) ${opts[i]}"$'\n'
+    done
+    saida+='  ↑↓ escolhem · Espaço ou Enter confirmam'$'\n'
+    printf '%s' "${saida}"
+    linhas_radio=$(printf '%s' "${saida}" | wc -l)
+  }
+
+  printf '\033[?25l'
+  desenha_radio
+  local tecla resto
+  while :; do
+    IFS= read -rsn1 tecla || tecla=''
+    case "${tecla}" in
+      $'\e')
+        resto=''
+        IFS= read -rsn2 -t 0.2 resto || resto=''
+        case "${resto}" in
+          '[A')
+            if ((cur > 0)); then cur=$((cur - 1)); fi
+            ;;
+          '[B')
+            if ((cur < total - 1)); then cur=$((cur + 1)); fi
+            ;;
+        esac
+        ;;
+      ' '|''|$'\n'|$'\r')
+        break
+        ;;
+      j)
+        if ((cur < total - 1)); then cur=$((cur + 1)); fi
+        ;;
+      k)
+        if ((cur > 0)); then cur=$((cur - 1)); fi
+        ;;
+    esac
+    printf '\033[%dA\033[J' "$((linhas_radio + 1))"
+    desenha_radio
+  done
+  printf '\033[?25h'
+  RADIO_ESCOLHA=${cur}
+}
+
 tela_selecao() {
   if [[ ! -t 0 || ! -t 1 ]]; then
     log 'sem terminal interativo: valem os padrões do catálogo de apps'
@@ -208,19 +268,41 @@ tela_selecao() {
   fi
   ok "apps opcionais: ${MSBOS_WITH}"
 
+  # ── agente de IA (escolha única) ─────────────────────────────────────────
+  # Fica aqui, junto da seleção de apps, em vez de virar pergunta solta lá na
+  # etapa 25 — as duas coisas são "o que instalar no seu perfil".
+  printf '\n'
+  case "${AGENTS}" in
+    pi) RADIO_DICA=0 ;;
+    opencode) RADIO_DICA=1 ;;
+    none|nenhum) RADIO_DICA=2 ;;
+    *) RADIO_DICA=2 ;;
+  esac
+  escolha_radio 'Agente de IA' \
+    'pi        — instala o Pi + agents-config (branch pi) e roda o sync' \
+    'opencode  — instala a CLI do OpenCode + agents-config (branch main) e o sync' \
+    'nenhum    — não instala agente de IA (dá para instalar depois com --agents)'
+  case "${RADIO_ESCOLHA}" in
+    0) AGENTS=pi ;;
+    1) AGENTS=opencode ;;
+    *) AGENTS=none ;;
+  esac
+  unset RADIO_DICA
+  ok "agente de IA: ${AGENTS}"
+
   # ── niri: pacote do Fedora ou o fork com zoom ────────────────────────────
   # Escolha separada do checklist: entra no lugar do pacote, não junto dele.
   # Só é perguntada quando há terminal; sem tela vale o pacote do Fedora, e o
   # caminho não interativo é a flag --with-niri-zoom.
-  printf '\n%s── Niri: padrão ou com zoom ──%s\n' "${C_INFO}" "${C_RST}"
   cat <<'EON'
-  Padrão (pacote do Fedora): niri 26.04 com tiling rolável, sem zoom.
 
-  Com zoom: o fork do msbos (PR niri#3246 + patch local de ancoragem) compila
-  em um container Fedora e é instalado em /usr/local/bin/niri — o pacote do
-  sistema fica intacto e a remoção é `msbos-niri-zoom-remove`. Serve para
-  leitura e apresentação: amplia o monitor inteiro sem mexer no layout das
-  janelas, e o zoom fica parado onde você deixar.
+  O niri padrão é o pacote do Fedora: tiling rolável, sem zoom.
+
+  O fork do msbos (PR niri#3246 + patch local de ancoragem) compila em um
+  container Fedora e é instalado em /usr/local/bin/niri — o pacote do sistema
+  fica intacto e a remoção é `msbos-niri-zoom-remove`. Serve para leitura e
+  apresentação: amplia o monitor inteiro sem mexer no layout das janelas, e o
+  zoom fica parado onde você deixar.
 
     Mod+Alt+scroll   ajusta o zoom no monitor focado
     Mod+Alt+= / -    zoom in/out pelo teclado
@@ -228,15 +310,12 @@ tela_selecao() {
     Mod+Alt+Z        trava/destrava o ponto focal
     Super + mouse    arrasta a área visível (pan) — solte para ancorar
 EON
-  local zoom_atual=${WITH_NIRI_ZOOM} zoom_ans='' zoom_dica='1'
-  [[ ${zoom_atual} == 1 ]] && zoom_dica='2'
-  read -r -p "      [1] padrão  [2] com zoom  [Enter=${zoom_dica}]: " zoom_ans || zoom_ans=''
-  zoom_ans="${zoom_ans:-${zoom_dica}}"
-  case "${zoom_ans}" in
-    2) WITH_NIRI_ZOOM=1 ;;
-    1) WITH_NIRI_ZOOM=0 ;;
-    *) warn "opção inválida: '${zoom_ans}' — mantendo a escolha atual" ;;
-  esac
+  RADIO_DICA=${WITH_NIRI_ZOOM}
+  escolha_radio 'Niri' \
+    'padrão    — pacote do Fedora, tiling rolável, sem zoom' \
+    'com zoom  — fork do msbos em /usr/local/bin/niri (compila em container)'
+  WITH_NIRI_ZOOM=${RADIO_ESCOLHA}
+  unset RADIO_DICA
   if [[ ${WITH_NIRI_ZOOM} == 1 ]]; then
     ok "niri: fork com zoom (compila no 55-niri-zoom.sh)"
   else

@@ -314,6 +314,12 @@ binds {
     Ctrl+Print { screenshot-screen; }
     Alt+Print { screenshot-window; }
 
+    // Alterna o modo "desktop comum": o msbos-niri-float reescreve o
+    // ~/.config/niri/float-all.kdl, que este config inclui, e o niri recarrega
+    // sozinho. Ligado, toda janela abre flutuante (sem colunas nem scroll);
+    // desligado, volta o tiling rolável. Ver docs/uso.md.
+    Mod+Shift+D { spawn "msbos-niri-float" "toggle"; }
+
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
 
     Mod+Shift+E { quit; }

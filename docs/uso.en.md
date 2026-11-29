@@ -26,6 +26,7 @@ file, your choices are preserved when the installer runs again.
 | `Print` | Screenshot (niri UI) |
 | `Ctrl+Print` | Full-screen screenshot |
 | `Alt+Print` | Focused-window screenshot |
+| `Super+Shift+D` | Toggles the normal-desktop mode (everything floating) |
 
 ### Windows and columns (niri)
 
@@ -105,12 +106,47 @@ To remove the fork and return to the package's niri:
 sudo msbos-niri-zoom-remove
 ```
 
+## Normal-desktop mode (everything floating)
+
+niri is a **scrollable-tiling** compositor: windows become columns and the workspace scrolls
+horizontally. There is no "turn tiling off" — but you can make the desktop behave like a regular
+one, with every window **floating** (in niri, a floating window lives on a plain 2D space: no
+columns, no scrolling).
+
+msbos ships this as a switch rather than a fixed config:
+
+```bash
+msbos-niri-float on       # everything floating (normal desktop)
+msbos-niri-float off      # back to scrollable tiling
+msbos-niri-float          # toggle
+msbos-niri-float status   # show the current mode
+```
+
+Or with the **`Super+Shift+D`** shortcut. The change is immediate: the helper rewrites the
+`~/.config/niri/float-all.kdl` fragment (included by `config.kdl`) and niri reloads by itself —
+no window is closed and the state survives logins.
+
+With the mode on:
+
+| Shortcut | Action |
+|---|---|
+| `Super` + left button | Drag the window |
+| `Super` + right button | Resize |
+| `Super+M` | Maximize to the screen edges |
+| `Super+V` | Send the focused window back to tiling (just that one) |
+| `Super+Shift+V` | Switch focus between floating and tiling |
+
+What you lose: there is no half-screen snap shortcut (as in KDE) — two apps side by side become
+manual mouse work. Workspaces, `Alt+Tab`, the `Super+P` display manager, the bar and the lock
+screen stay the same.
+
 ## Noctalia v5
 
 Noctalia is the desktop shell: bar, launcher, notifications, OSD, control center, lock screen
-and wallpaper. The default look is a **translucent bar at the top** with Noctalia's builtin palette
-(`Noctalia`, the same one the shell uses unmodified): translucent top
-bar, half-height auto-hiding dock, glass panels and faster animations.
+and wallpaper. The default look is a **translucent bar at the top** with Noctalia's builtin
+palette (`Noctalia`, the same one the shell uses unmodified): icon-less items, the System Monitor
+capsule at the start, the taskbar in the centre, glass panels and faster animations. The dock is
+off — open apps show up in the taskbar.
 
 ### The two configuration layers
 

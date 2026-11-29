@@ -27,6 +27,7 @@ arquivo, suas escolhas são preservadas nas reexecuções do instalador.
 | `Print` | Screenshot (interface do niri) |
 | `Ctrl+Print` | Screenshot da tela inteira |
 | `Alt+Print` | Screenshot da janela em foco |
+| `Super+Shift+D` | Alterna o modo desktop comum (tudo flutuante) |
 
 ### Janelas e colunas (niri)
 
@@ -104,12 +105,47 @@ Para remover o fork e voltar ao niri do pacote:
 sudo msbos-niri-zoom-remove
 ```
 
+## Modo desktop comum (tudo flutuante)
+
+O niri é um compositor de **tiling rolável**: janelas viram colunas e a área de trabalho rola na
+horizontal. Não existe um "desligar o tiling" — mas dá para fazer o desktop se comportar como um
+comum, com todas as janelas **flutuantes** (no niri, janela flutuante vive num espaço 2D normal:
+sem colunas e sem scroll).
+
+O msbos entrega isso como um interruptor, em vez de config fixa:
+
+```bash
+msbos-niri-float on       # tudo flutuante (desktop comum)
+msbos-niri-float off      # volta ao tiling rolável
+msbos-niri-float          # alterna
+msbos-niri-float status   # mostra o modo atual
+```
+
+Ou pelo atalho **`Super+Shift+D`**. A troca é imediata: o helper reescreve o fragmento
+`~/.config/niri/float-all.kdl` (incluído pelo `config.kdl`) e o niri recarrega sozinho — nenhuma
+janela é fechada e o estado sobrevive a logins.
+
+Com o modo ligado:
+
+| Atalho | Ação |
+|---|---|
+| `Super` + botão esquerdo | Arrasta a janela |
+| `Super` + botão direito | Redimensiona |
+| `Super+M` | Maximiza até as bordas da tela |
+| `Super+V` | Devolve a janela focada ao tiling (só ela) |
+| `Super+Shift+V` | Alterna o foco entre flutuantes e tiling |
+
+O que você perde: não há snap de metade de tela por atalho (como no KDE) — dois apps lado a lado
+viram trabalho manual com o mouse. Workspaces, `Alt+Tab`, `Super+P` dos monitores, barra e lock
+screen continuam iguais.
+
 ## Noctalia v5
 
 O Noctalia é o shell do desktop: barra, launcher, notificações, OSD, control center, lock
-screen e wallpaper. O visual padrão é **barra translúcida no topo** com a paleta builtin do Noctalia
-(`Noctalia`, a mesma que o shell usa sem personalização): barra no topo
-translúcida, dock de meia altura com auto-hide, painéis em vidro e animações mais rápidas.
+screen e wallpaper. O visual padrão é uma **barra translúcida no topo** com a paleta builtin do
+Noctalia (`Noctalia`, a mesma que o shell usa sem personalização): itens sem ícone, cápsula do
+System Monitor no início, taskbar no centro, painéis em vidro e animações mais rápidas. O dock
+fica desligado — os apps abertos aparecem na taskbar.
 
 ### As duas camadas de configuração
 

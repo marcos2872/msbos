@@ -195,7 +195,10 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `xdg-desktop-portal/` (→ `~/.config/xdg-desktop-portal/`).
   `assets/niri-zoom/` não é copiado para o sistema: guarda o patch do fork e o
   `build-in-container.sh` usados só pela etapa `55-niri-zoom.sh`.
-  `assets/bin/` e `assets/libexec/` trazem helpers (`msbos-wallpaper`, `msbos-cpu-governor`,
+  `assets/bin/` e `assets/libexec/` trazem helpers (`msbos-wallpaper`, `msbos-niri-float` —
+  alterna o niri entre tiling e tudo flutuante reescrevendo `~/.config/niri/float-all.kdl`,
+  incluído pelo config, com `niri msg action load-config-file` para valer na hora —,
+  `msbos-cpu-governor`,
   `msbos-seapplet` — cópia do applet do setroubleshoot com patch do GLib.GError —,
   `msbos-doctor` — diagnóstico somente-leitura do sistema instalado —,
   `msbos-greeter-sync` — sync da aparência com o greeter no primeiro login —,

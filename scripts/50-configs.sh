@@ -415,6 +415,11 @@ fi
 # ─── 3. Papel de parede + helpers ───────────────────────────────────────────
 install_file "bin/msbos-wallpaper" "/usr/local/bin/msbos-wallpaper"
 run_cmd chmod 755 /usr/local/bin/msbos-wallpaper
+# Alterna o niri entre tiling rolável e "desktop comum" (tudo flutuante).
+# É chamado pelo atalho Mod+Shift+D; o estado vive em ~/.config/niri/float-all.kdl
+# e o include desse fragmento é criado pelo próprio helper na primeira execução.
+install_file "bin/msbos-niri-float" "/usr/local/bin/msbos-niri-float"
+run_cmd chmod 755 /usr/local/bin/msbos-niri-float
 # Diagnóstico somente-leitura do sistema instalado (não altera nada).
 install_file "bin/msbos-doctor" "/usr/local/bin/msbos-doctor"
 run_cmd chmod 755 /usr/local/bin/msbos-doctor

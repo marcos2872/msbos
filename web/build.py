@@ -526,8 +526,8 @@ def mermaid_svg(code: str, lang: str = "pt") -> str:
                 lx, ly = (ax + bx) / 2, mid_y - 7
                 head = f"M {bx - 4.5:.1f} {by - 8:.1f} L {bx + 4.5:.1f} {by - 8:.1f} L {bx:.1f} {by:.1f} Z"
         edge_svg.append(
-            f'<path d="{d}" fill="none" stroke="rgba(163,161,248,.55)" stroke-width="1.4"/>'
-            f'<path d="{head}" fill="rgba(163,161,248,.85)"/>'
+            f'<path d="{d}" fill="none" stroke="rgba(139,137,240,.45)" stroke-width="1.4"/>'
+            f'<path d="{head}" fill="rgba(139,137,240,.7)"/>'
         )
         if label:
             lines = wrap(label, 20)
@@ -549,8 +549,8 @@ def mermaid_svg(code: str, lang: str = "pt") -> str:
     for ident, label in nodes.items():
         x, y = pos[ident]
         is_endpoint = all(ident not in (s, d) for s, d, _ in edges) or ident in ("E",)
-        stroke = "rgba(124,122,242,.55)" if not is_endpoint else "rgba(124,122,242,.9)"
-        fill = "rgba(124,122,242,.13)" if not is_endpoint else "rgba(124,122,242,.2)"
+        stroke = "rgba(139,137,240,.35)" if not is_endpoint else "rgba(139,137,240,.7)"
+        fill = "rgba(139,137,240,.08)" if not is_endpoint else "rgba(139,137,240,.14)"
         lines = wrap(label, 22 if direction == "TD" else 15)
         node_svg.append(
             f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell_w}" height="{cell_h}" rx="10" '
@@ -996,7 +996,7 @@ sudo reboot"""
          "Fedora 44/45 · systemd · SELinux · dnf"),
     ]
     layers_html = "".join(
-        f"<li><strong>{esc(nome)}</strong> — {esc(desc)}</li>" for nome, desc in layers
+        f"<li><strong>{esc(nome)}</strong><span>{esc(desc)}</span></li>" for nome, desc in layers
     )
 
     # ── etapas ──────────────────────────────────────────────────────────────
@@ -1022,7 +1022,7 @@ sudo reboot"""
     ]
     stages = stages_pt if lang == "pt" else stages_en
     stages_html = "".join(
-        f"<li><code>{name}</code> — <strong>{esc(title)}</strong>: {desc}</li>"
+        f"<li><code>{name}</code><span><strong>{esc(title)}</strong> — {desc}</span></li>"
         for name, title, desc in stages
     )
 
@@ -1056,8 +1056,8 @@ sudo reboot"""
         desc = d[5] if lang == "pt" else d[6]
         href = f"docs/{k}.html" if lang == "pt" else f"en/docs/{k}.html"
         docs_items.append(
-            f'<li><a href="{rel(page, href)}">{esc(label)}</a>'
-            f"<small>{esc(desc)}</small></li>"
+            f'<li><a href="{rel(page, href)}">{esc(label)}'
+            f"<small>{esc(desc)}</small></a></li>"
         )
     docs_html = "".join(docs_items)
 
@@ -1070,24 +1070,33 @@ sudo reboot"""
 
     body = f"""<section class="lede">
   <div class="container">
-    <img src="{root}/assets/img/msbos-logo.png" alt="" width="56" height="56">
-    <h1>msbos</h1>
-    <p class="lede__tag">{L("Um Fedora com niri e Noctalia v5, enxuto por padrão e feito para programar.",
+    <div class="hero">
+      <div class="hero__text">
+        <span class="eyebrow"><img src="{root}/assets/img/msbos-logo.png" alt="" width="18" height="18">{L("Fedora 44/45 · niri · Noctalia v5", "Fedora 44/45 · niri · Noctalia v5")}</span>
+        <h1>msbos</h1>
+        <p class="lede__tag">{L("Um Fedora com niri e Noctalia v5, enxuto por padrão e feito para programar.",
                             "A Fedora with niri and Noctalia v5, lean by default and built for programming.")}</p>
-    <p>{L("Um orquestrador de scripts bash idempotentes troca o shell do Plasma pelo niri, instala o driver da GPU, corta os daemons que não servem a um desktop de desenvolvimento e ajusta memória — mantendo os apps do KDE e o Breeze Dark.",
+        <p class="hero__body">{L("Um orquestrador de scripts bash idempotentes troca o shell do Plasma pelo niri, instala o driver da GPU, corta os daemons que não servem a um desktop de desenvolvimento e ajusta memória — mantendo os apps do KDE e o Breeze Dark.",
          "An orchestrator of idempotent bash scripts swaps the Plasma shell for niri, installs the GPU driver, trims the daemons that a development desktop does not need and tunes memory — keeping the KDE apps and Breeze Dark.")}</p>
-    <p class="lede__links">
-      <a href="{rel(page, 'docs/instalacao.html' if lang == 'pt' else 'en/docs/instalacao.html')}">{L("Instalação", "Installation")}</a>
-      <a href="{rel(page, 'docs/arquitetura.html' if lang == 'pt' else 'en/docs/arquitetura.html')}">{L("Arquitetura", "Architecture")}</a>
-      <a href="{rel(page, 'docs/uso.html' if lang == 'pt' else 'en/docs/uso.html')}">{L("Uso diário", "Daily use")}</a>
-      <a href="{REPO}" rel="noopener">GitHub</a>
-    </p>
-    <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>{esc(install_cmd)}</code></pre></div>
+        <p class="lede__links">
+          <a href="{rel(page, 'docs/instalacao.html' if lang == 'pt' else 'en/docs/instalacao.html')}">{L("Instalação", "Installation")}</a>
+          <a href="{rel(page, 'docs/arquitetura.html' if lang == 'pt' else 'en/docs/arquitetura.html')}">{L("Arquitetura", "Architecture")}</a>
+          <a href="{rel(page, 'docs/uso.html' if lang == 'pt' else 'en/docs/uso.html')}">{L("Uso diário", "Daily use")}</a>
+          <a href="{REPO}" rel="noopener">GitHub</a>
+        </p>
+      </div>
+      <div class="hero__panel">
+        <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>{esc(install_cmd)}</code></pre></div>
+        <p class="hero__note">{L("O <code>--dry-run</code> mostra cada etapa sem alterar nada.\nO reboot só vale depois que a instalação termina.",
+                                     "<code>--dry-run</code> shows every step without touching anything.\nThe reboot only counts after the install finishes.")}</p>
+      </div>
+    </div>
   </div>
 </section>
 
 <section class="section" id="minimal">
   <div class="container">
+    <span class="eyebrow">{L("01 / Stack", "01 / Stack")}</span>
     <h2>{L("O que entra no minimal", "What goes into the minimal")}</h2>
     <p class="section-intro">{L("O msbos instala só o sistema mais o necessário para o desktop funcionar: sessão, som, rede, portais, tema e os apps KDE que respondem pelos arquivos do dia a dia. Todo o resto é escolha sua na instalação.",
                                 "The msbos installs only the system plus what the desktop needs to work: session, sound, network, portals, theme and the KDE apps that handle everyday files. Everything else is your choice at install time.")}</p>
@@ -1102,6 +1111,7 @@ sudo reboot"""
 
 <section class="section" id="selecao">
   <div class="container">
+    <span class="eyebrow">{L("02 / Seleção", "02 / Selection")}</span>
     <h2>{L("O resto você marca", "The rest is up to you")}</h2>
     <p class="section-intro">{L("Com terminal, o instalador abre uma tela em bash puro (roda em SSH, serial e VT, sem instalar nada antes) com 28 itens em três grupos: apps do dia a dia, escritório/navegador e desenvolvimento. Setas navegam, Espaço marca, <code>a</code> marca tudo, <code>n</code> limpa e Enter confirma. No fim a mesma tela escolhe o <strong>agente de IA</strong> (pi, opencode ou nenhum) e o <strong>niri</strong> (pacote do Fedora ou fork com zoom).",
                                 "With a terminal, the installer opens a plain-bash screen (works over SSH, serial and VT, installing nothing first) with 28 items in three groups: everyday apps, office/browser and development. Arrows navigate, Space toggles, <code>a</code> selects all, <code>n</code> clears and Enter confirms. At the end the same screen picks the <strong>AI agent</strong> (pi, opencode or none) and <strong>niri</strong> (Fedora package or the zoom fork).")}</p>
@@ -1113,6 +1123,7 @@ sudo reboot"""
 
 <section class="section" id="camadas">
   <div class="container">
+    <span class="eyebrow">{L("03 / Camadas", "03 / Layers")}</span>
     <h2>{L("Em camadas", "Layered")}</h2>
     <p class="section-intro">{L("A troca acontece na camada de sessão e de shell. O sistema continua sendo Fedora — systemd, SELinux, dnf e o kernel que já estavam lá.",
                                 "The swap happens at the session and shell layers. The system is still Fedora — the systemd, SELinux, dnf and kernel that were already there.")}</p>
@@ -1123,6 +1134,7 @@ sudo reboot"""
 
 <section class="section" id="etapas">
   <div class="container">
+    <span class="eyebrow">{L("04 / Etapas", "04 / Steps")}</span>
     <h2>{L("As etapas", "The steps")}</h2>
     <p class="section-intro">{L("O <code>install.sh</code> descobre <code>scripts/NN-*.sh</code> em ordem e para na primeira falha. Toda etapa detecta antes de agir: rodar de novo é seguro. Em instalação nova, <code>00-migrate-names.sh</code> e <code>99-cleanup-legacy.sh</code> são no-op.",
                                 "<code>install.sh</code> discovers <code>scripts/NN-*.sh</code> in order and stops at the first failure. Every step detects before acting: re-running is safe. On a fresh install, <code>00-migrate-names.sh</code> and <code>99-cleanup-legacy.sh</code> are no-ops.")}</p>
@@ -1132,6 +1144,7 @@ sudo reboot"""
 
 <section class="section" id="atalhos">
   <div class="container">
+    <span class="eyebrow">{L("05 / Atalhos", "05 / Shortcuts")}</span>
     <h2>{L("Atalhos essenciais", "Essential shortcuts")}</h2>
     <p class="section-intro">{L("Os padrões instalados em <code>~/.config/niri/config.kdl</code>; suas edições são preservadas nas reexecuções.",
                                 "The defaults installed in <code>~/.config/niri/config.kdl</code>; your edits are preserved across re-runs.")}</p>
@@ -1141,6 +1154,7 @@ sudo reboot"""
 
 <section class="section" id="documentacao">
   <div class="container">
+    <span class="eyebrow">{L("06 / Documentação", "06 / Docs")}</span>
     <h2>{TEXT[lang]['docs']}</h2>
     <ul class="docs-list">{docs_html}</ul>
   </div>
@@ -1148,6 +1162,7 @@ sudo reboot"""
 
 <section class="section" id="creditos">
   <div class="container">
+    <span class="eyebrow">{L("07 / Créditos", "07 / Credits")}</span>
     <h2>{L("Créditos", "Credits")}</h2>
     <p class="section-intro">{L('O msbos é só a cola pessoal entre projetos excelentes: <a href="https://fedoraproject.org" rel="noopener">Fedora</a> (sistema, dnf, SELinux), <a href="https://kde.org" rel="noopener">KDE</a> (apps e Breeze Dark), <a href="https://github.com/YaLTeR/niri" rel="noopener">niri</a> (compositor, por YaLTeR), <a href="https://noctalia.dev" rel="noopener">Noctalia</a> (shell e greeter) e <a href="https://github.com/kennylevinsen/greetd" rel="noopener">greetd</a> (login). Projeto pessoal, licença MIT, sem afiliação com os upstream.',
                                 'The msbos is just the personal glue between excellent projects: <a href="https://fedoraproject.org" rel="noopener">Fedora</a> (system, dnf, SELinux), <a href="https://kde.org" rel="noopener">KDE</a> (apps and Breeze Dark), <a href="https://github.com/YaLTeR/niri" rel="noopener">niri</a> (compositor, by YaLTeR), <a href="https://noctalia.dev" rel="noopener">Noctalia</a> (shell and greeter) and <a href="https://github.com/kennylevinsen/greetd" rel="noopener">greetd</a> (login). Personal project, MIT license, not affiliated with the upstreams.')}</p>

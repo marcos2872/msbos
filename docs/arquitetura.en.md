@@ -40,7 +40,6 @@ scripts/50-configs.sh   # niri, Noctalia, Breeze, greetd, wallpapers, Zed, zsh
 scripts/60-agent-skill.sh # privileged helper (polkit), root lists and agent skill
 assets/                 # installed files (configs, helpers, units, wallpapers)
 .github/workflows/ci.yml# bash -n, shellcheck and dry-run on Fedora 44
-pessoal-pc.sh           # personal script (monitor layout + Chrome), outside install
 ```
 
 ### What each file does
@@ -55,9 +54,6 @@ pessoal-pc.sh           # personal script (monitor layout + Chrome), outside ins
 - **`lib/common.sh`** — sourced by every step. Provides logs, `run_cmd`/`run_sh` (respect
   `DRY_RUN`), `exige_ok` (gate for destructive operations), `require_fedora`,
   `resolve_target_user`, `user_home`, `install_file`, `install_file_once` and `render_file`.
-- **`pessoal-pc.sh`** — a **personal** script, not run by `install.sh`: it applies a two-monitor
-  layout through `niri msg` and installs/sets Google Chrome. It serves as an output
-  configuration example; it is not part of the installable product.
 
 ## `lib/common.sh`
 
@@ -360,7 +356,7 @@ is:
 # "bash -n f1 f2 f3" only validates the FIRST file (the others become $1, $2...).
 # Hence the loop and the shebang filter (assets/bin/msbos-seapplet is Python).
 scripts=()
-for f in install.sh bootstrap.sh pessoal-pc.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
   first="$(head -n1 "$f")"
   case "$first" in
     *bash*|*'/sh'*|*dash*|*ksh*) scripts+=("$f") ;;

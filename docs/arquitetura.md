@@ -40,7 +40,6 @@ scripts/50-configs.sh   # niri, Noctalia, Breeze, greetd, wallpapers, Zed, zsh
 scripts/60-agent-skill.sh # helper privilegiado (polkit), listas de root e skill de agentes
 assets/                 # arquivos instalados (configs, helpers, units, wallpapers)
 .github/workflows/ci.yml# bash -n, shellcheck e dry-run no Fedora 44
-pessoal-pc.sh           # script pessoal (layout de monitores + Chrome), fora do install
 ```
 
 ### O que cada arquivo faz
@@ -55,9 +54,6 @@ pessoal-pc.sh           # script pessoal (layout de monitores + Chrome), fora do
 - **`lib/common.sh`** — carregado por todas as etapas. Define logs, `run_cmd`/`run_sh`
   (respeitam `DRY_RUN`), `exige_ok` (portão de operações destrutivas), `require_fedora`,
   `resolve_target_user`, `user_home`, `install_file`, `install_file_once` e `render_file`.
-- **`pessoal-pc.sh`** — script **pessoal**, não executado pelo `install.sh`: aplica um layout
-  de dois monitores via `niri msg` e instala/define o Google Chrome. Serve de exemplo de
-  configuração de saída; não faz parte do produto instalável.
 
 ## `lib/common.sh`
 
@@ -355,7 +351,7 @@ Não há `package.json`, `Makefile` ou testes automatizados no repo. A verifica�
 # bash -n com vários arquivos só valida o PRIMEIRO (os demais viram $1, $2...).
 # Por isso o loop, e o filtro de shebang (assets/bin/msbos-seapplet é Python).
 scripts=()
-for f in install.sh bootstrap.sh pessoal-pc.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
   first="$(head -n1 "$f")"
   case "$first" in
     *bash*|*'/sh'*|*dash*|*ksh*) scripts+=("$f") ;;

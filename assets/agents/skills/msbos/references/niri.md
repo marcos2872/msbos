@@ -47,7 +47,6 @@ output "eDP-1" {
 - Liste com `niri msg outputs` (nomes, modos, escala, posição). Use os nomes exatos que ele mostrar.
 - Mudar modo, escala ou posição pode deixar o monitor sem imagem. **Sempre peça confirmação** e deixe o backup à mão.
 - O atalho `Super+P` do msbos abre o controle de monitores do Noctalia. Se o usuário só quer ajustar rapidamente, sugira isso antes de editar arquivo.
-- O repositório tem `pessoal-pc.sh` como exemplo de layout via `niri msg`. É pessoal, não use como base.
 
 ## Atalhos padrão do msbos
 

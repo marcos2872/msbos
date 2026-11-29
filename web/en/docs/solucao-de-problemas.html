@@ -201,7 +201,7 @@ sudo reboot</code></pre></div>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>niri msg outputs
 niri msg output HDMI-A-1 mode 2560x1080@74.991
 niri msg output HDMI-A-1 position set 0 0</code></pre></div>
-<p><code>pessoal-pc.sh</code> is a <strong>personal</strong> example of a two-monitor layout; it is not run by the installer and output names vary from machine to machine.</p>
+<p>msbos ships no layout script: output names differ from machine to machine. Use the commands above as a model after checking the names with <code>niri msg outputs</code>. installer and output names vary from machine to machine.</p>
 <h2 id="nvidia-and-hybrid-setups">NVIDIA and hybrid setups</h2>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>nvidia-smi
 lsmod | grep nvidia

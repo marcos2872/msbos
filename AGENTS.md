@@ -58,7 +58,7 @@ Verificação local (os jobs de sintaxe/lint da CI rodam os mesmos comandos):
 ```bash
 # assets/bin/msbos-seapplet é Python: filtre só arquivos com shebang shell.
 scripts=()
-for f in install.sh bootstrap.sh pessoal-pc.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/* assets/niri-zoom/*.sh; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/* assets/niri-zoom/*.sh; do
   first="$(head -n1 "$f")"
   case "$first" in
     *bash*|*'/sh'*|*dash*|*ksh*) scripts+=("$f") ;;
@@ -106,7 +106,6 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `msbos-firstboot`/unit e habilita a instalação no primeiro boot (veja `kickstart/`).
 - `kickstart/msbos-firstboot.ks` — exemplo de `%post` para instalação desatendida; o `%post`
   não roda o `install.sh` (chroot sem systemd como PID 1), só prepara o `--firstboot`.
-- `pessoal-pc.sh` — script pessoal de layout de monitores + Chrome; **não** entra no `install.sh`.
 - `lib/common.sh` — carregado (`source`) por toda etapa. Fornece: `log/ok/warn/err`,
   `run_cmd`/`run_sh` (respeitam `DRY_RUN`), `exige_ok` (portão de operações destrutivas),
   `require_fedora`, `resolve_target_user`, `user_home`, `install_file` (com backup `.msbos-bak`),

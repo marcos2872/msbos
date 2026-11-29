@@ -406,8 +406,8 @@ niri msg output HDMI-A-1 mode 2560x1080@74.991
 niri msg output HDMI-A-1 position set 0 0
 ```
 
-O `pessoal-pc.sh` é um exemplo **pessoal** de layout com dois monitores; ele não é executado
-pelo instalador e os nomes das saídas variam de máquina para máquina.
+O msbos não traz script de layout: os nomes das saídas variam de máquina para máquina. Use
+os comandos acima como modelo depois de conferir os nomes com `niri msg outputs`.
 
 ## NVIDIA e híbridos
 

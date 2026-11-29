@@ -82,7 +82,7 @@ Sintaxe e lint (o host pode não ter `shellcheck`; o container abaixo cobre):
 
 ```bash
 scripts=()
-for f in install.sh bootstrap.sh pessoal-pc.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
   first="$(head -n1 "$f")"
   case "$first" in
     *bash*|*'/sh'*|*dash*|*ksh*) scripts+=("$f") ;;
@@ -98,7 +98,7 @@ Sem `shellcheck` no host:
 podman run --rm -v "$PWD:/src:Z" -w /src fedora:44 bash -c '
   dnf -q -y install ShellCheck >/dev/null 2>&1 || exit 1
   scripts=()
-  for f in install.sh bootstrap.sh pessoal-pc.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
+  for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
     first="$(head -n1 "$f")"
     case "$first" in
       *bash*|*"/sh"*|*dash*|*ksh*) scripts+=("$f") ;;

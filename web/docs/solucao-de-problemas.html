@@ -202,7 +202,7 @@ sudo reboot</code></pre></div>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>niri msg outputs
 niri msg output HDMI-A-1 mode 2560x1080@74.991
 niri msg output HDMI-A-1 position set 0 0</code></pre></div>
-<p>O <code>pessoal-pc.sh</code> é um exemplo <strong>pessoal</strong> de layout com dois monitores; ele não é executado pelo instalador e os nomes das saídas variam de máquina para máquina.</p>
+<p>O msbos não traz script de layout: os nomes das saídas variam de máquina para máquina. Use os comandos acima como modelo depois de conferir os nomes com <code>niri msg outputs</code>.</p>
 <h2 id="nvidia-e-híbridos">NVIDIA e híbridos</h2>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>nvidia-smi
 lsmod | grep nvidia

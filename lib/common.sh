@@ -405,13 +405,6 @@ pergunta_escolha() {
   done
 }
 
-# tem_render_node — existe alguma GPU utilizável (/dev/dri/renderD*)? O niri
-# recusa renderização por software, então sem render node ele não inicia — o que
-# numa VM significa virtio-gpu sem accel3d + GL.
-tem_render_node() {
-  compgen -G '/dev/dri/renderD*' >/dev/null 2>&1
-}
-
 # require_fedora — valida que estamos num Fedora (ou derivada) com dnf
 require_fedora() {
   [[ -r /etc/os-release ]] || { err "não encontrei /etc/os-release"; exit 1; }

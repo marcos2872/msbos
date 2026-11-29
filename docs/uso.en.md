@@ -43,12 +43,15 @@ The desktop shell is **quickshell** running the `.qml` files in `~/.config/quick
 | File | Role |
 |---|---|
 | `shell.qml` | entry point: loads the bar, the launcher and the dock |
-| `Bar.qml` | top bar: workspaces (1…5), focused window title, tray and clock |
-| `Launcher.qml` | app search, opened with `Super+Space` |
-| `Dock.qml` | floating bottom dock with pinned apps and hover magnification |
-| `Theme.qml` | palette and measurements (background `#0B0B0D`, blue accent, 4/8/12 spacing) |
+| `Bar.qml` | menu bar: logo (system menu), focused app name, File/View/Window/Help menus and, on the right, tray, notifications, Wi-Fi, battery, control center and clock |
+| `MenuPopup.qml` | reusable drop-down (glass, 22 px items, shortcut on the right) |
+| `Launcher.qml` | Spotlight-style app search, opened with `Super+Space` |
+| `Dock.qml` | floating bottom dock with hover magnification, running dot and trash |
+| `Notifications.qml` | notification server + notification center cards |
+| `ControlCenter.qml` | Wi-Fi, Bluetooth, volume, brightness, battery and session |
+| `Theme.qml` | tokens (Inter, bar height, radii, glass, blue accent) |
 
-The five files belong to the project: the installer updates them on every run, with a
+All of them belong to the project: the installer updates them on every run, with a
 `.msbos-bak` backup. To customise for real, change the `.qml` in the repository
 (`assets/quickshell/`) and run it again — or edit the file in your home knowing the next install
 overwrites it.

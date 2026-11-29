@@ -180,8 +180,8 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   instalação. O README é enxuto (o que é + instalação básica + créditos); os detalhes ficam em
   `docs/`.
 - `assets/` espelha os caminhos de destino e é instalado via `install_file`/`render_file`:
-  `hypr/` (hyprland.lua + hypridle.conf + hyprlock.conf), `quickshell/` (shell.qml, Bar, Launcher,
-  Dock, Theme), `greetd/`, `pam.d/` (não sobrescrever o pam_selinux do pacote!),
+  `hypr/` (hyprland.lua + hypridle.conf + hyprlock.conf), `quickshell/` (shell.qml + Bar,
+  MenuPopup, Dock, Launcher, Notifications, ControlCenter, Theme), `greetd/`, `pam.d/` (não sobrescrever o pam_selinux do pacote!),
   `alacritty/`, `zsh/`, `fastfetch/` (config.jsonc: só o que descreve o msbos — Hyprland, zram, monitores),
   `gtk-3.0/` + `gtk-4.0/` (settings.ini com Breeze), `dconf/db/local.d/00-msbos-dark`,
   `dbus-1/services/` (→ `~/.local/share/dbus-1/services/`), `profile.d/`, `sysctl.d/`,

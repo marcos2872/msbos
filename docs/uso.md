@@ -43,12 +43,15 @@ O shell do desktop é o **quickshell** rodando os `.qml` de `~/.config/quickshel
 | Arquivo | Papel |
 |---|---|
 | `shell.qml` | entrada: carrega a barra, o launcher e o dock |
-| `Bar.qml` | barra superior: workspaces (1…5), título da janela em foco, bandeja e relógio |
-| `Launcher.qml` | busca de aplicativos, aberta com `Super+Space` |
-| `Dock.qml` | dock flutuante na borda de baixo com os apps fixos, com ampliação no hover |
-| `Theme.qml` | paleta e medidas (fundo `#0B0B0D`, destaque azul, espaçamento 4/8/12) |
+| `Bar.qml` | menu bar: logo (menu do sistema), nome do app em foco, menus Arquivo/Exibir/Janela/Ajuda e, à direita, bandeja, notificações, Wi-Fi, bateria, central de controle e relógio |
+| `MenuPopup.qml` | menu suspenso reutilizável (vidro, item de 22 px, atalho à direita) |
+| `Launcher.qml` | busca de aplicativos no estilo Spotlight, aberta com `Super+Space` |
+| `Dock.qml` | dock flutuante na base, com ampliação no hover, bolinha de app aberto e lixeira |
+| `Notifications.qml` | servidor de notificações + central com cartões |
+| `ControlCenter.qml` | Wi-Fi, Bluetooth, volume, brilho, bateria e sessão |
+| `Theme.qml` | tokens (Inter, altura da barra, raios, vidro, destaque azul) |
 
-Os cinco arquivos são **do projeto**: o instalador atualiza a cada execução, com backup
+Todos são **do projeto**: o instalador atualiza a cada execução, com backup
 `.msbos-bak`. Para personalizar de verdade, mude o `.qml` no repositório
 (`assets/quickshell/`) e rode de novo — ou edite o arquivo no home, sabendo que a próxima
 instalação sobrescreve.

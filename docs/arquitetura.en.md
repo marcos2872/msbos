@@ -217,8 +217,10 @@ Everything is idempotent: it detects what already exists and skips it.
 - **Hyprland**: installs `~/.config/hypr/hyprland.lua`, `hypridle.conf` and `hyprlock.conf`
   once (shortcuts and lock timings belong to the user; there is no system fallback because
   Hyprland does not read `/etc/xdg`).
-- **Shell (quickshell)**: the five `.qml` files (`shell`, `Bar`, `Launcher`, `Dock`, `Theme`)
-  belong to the project and are **always** updated, with a `.msbos-bak` backup. quickshell
+- **Shell (quickshell)**: the `.qml` files (`shell`, `Bar`, `MenuPopup`, `Dock`, `Launcher`,
+  `Notifications`, `ControlCenter`, `Theme`) belong to the project and are **always** updated,
+  with a `.msbos-bak` backup. The look follows macOS (Inter, glass with blur, 24 px bar, 22 px
+  menu items) and the blur comes from the `hl.layer_rule` on the `quickshell` namespace. quickshell
   hot-reloads on save, and the launcher answers `quickshell ipc call launcher toggle` (what
   `Super+Space` calls).
 - **Hyprland portal**: `~/.config/xdg-desktop-portal/hyprland-portals.conf` keeps

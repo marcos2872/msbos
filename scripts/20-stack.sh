@@ -145,6 +145,8 @@ CORE=(
   tuned
   curl git xdg-utils
   google-noto-sans-fonts google-noto-sans-mono-fonts
+  # Inter: fonte do shell (o mais próximo do SF Pro do macOS entre as livres)
+  rsms-inter-fonts
   # grim/slurp: backend do hyprshot (captura de tela do Hyprland)
   grim slurp wl-clipboard
   breeze-icon-theme breeze-cursor-theme

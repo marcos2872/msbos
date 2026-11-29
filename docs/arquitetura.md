@@ -215,8 +215,10 @@ Tudo é idempotente: detecta o que já existe e pula.
 - **Hyprland**: instala `~/.config/hypr/hyprland.lua`, `hypridle.conf` e `hyprlock.conf`
   uma única vez (os atalhos e os tempos de bloqueio são do usuário; o msbos não tem fallback
   de sistema porque o Hyprland não lê `/etc/xdg`).
-- **Shell (quickshell)**: os cinco `.qml` (`shell`, `Bar`, `Launcher`, `Dock`, `Theme`) são do
-  projeto e **sempre** atualizados, com backup `.msbos-bak`. O quickshell faz hot-reload ao
+- **Shell (quickshell)**: os `.qml` (`shell`, `Bar`, `MenuPopup`, `Dock`, `Launcher`,
+  `Notifications`, `ControlCenter`, `Theme`) são do projeto e **sempre** atualizados, com backup
+  `.msbos-bak`. O visual segue a linguagem do macOS (Inter, vidro com blur, barra de 24 px,
+  menus de 22 px) e o blur vem da `hl.layer_rule` do namespace `quickshell`. O quickshell faz hot-reload ao
   salvar; o launcher atende `quickshell ipc call launcher toggle` (é o que o `Super+Space` chama).
 - **Portal do Hyprland**: `~/.config/xdg-desktop-portal/hyprland-portals.conf` deixa
   `default=hyprland;gtk`, o `FileChooser` no GTK e o `Secret` no KWallet (com o gnome-keyring

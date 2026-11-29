@@ -1,93 +1,169 @@
-// msbos — dock flutuante (o Dock do macOS).
-// Fica na borda de baixo, centralizado, sem ocupar espaço (exclusiveZone 0):
-// as janelas passam por trás dele. Ícones fixos, com ampliação no hover.
-// O comando é o "desktop entry" resolvido por nome — se o app não estiver
-// instalado, o ícone simplesmente não aparece.
+// msbos — dock, no estilo do Dock do macOS: flutuante, centralizado na base,
+// translúcido, com ampliação no hover, indicador de app aberto e lixeira.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 
 PanelWindow {
     id: dock
 
     Theme { id: theme }
 
-    readonly property var pinned: ["Dolphin", "Alacritty", "Brave", "Zed", "KWrite"]
+    // apps fixos, resolvidos por nome (DesktopEntries) — o que não estiver
+    // instalado simplesmente não aparece
+    readonly property var fixos: ["Dolphin", "Alacritty", "Brave", "Zed", "KWrite", "Gwenview", "systemsettings"]
+    // janelas abertas no Hyprland, para o indicador de "app rodando"
+    readonly property var abertas: Hyprland.toplevels?.values ?? []
 
     anchors {
         bottom: true
     }
     margins {
-        bottom: theme.gap
+        bottom: 6
     }
-    implicitWidth: card.width
-    implicitHeight: card.height
+    implicitWidth: barra.width
+    implicitHeight: barra.height
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.namespace: "quickshell"
+
+    function rodando(entrada) {
+        if (!entrada)
+            return false;
+        const classe = (entrada.startupClass || entrada.id || "").toLowerCase();
+        return dock.abertas.some(t => {
+            const c = (t.lastIpcObject?.class ?? "").toLowerCase();
+            return c !== "" && (classe.includes(c) || c.includes(classe.split(".").pop()));
+        });
+    }
 
     Rectangle {
-        id: card
+        id: barra
 
-        width: row.width + theme.pad * 2
-        height: 56
-        radius: 16
-        color: theme.bg
+        width: linha.width + theme.dockPad * 2
+        height: theme.dockHeight
+        radius: theme.dockRadius
+        color: theme.dockBg
         border.width: 1
-        border.color: theme.border
+        border.color: theme.separator
 
         RowLayout {
-            id: row
+            id: linha
 
             anchors.centerIn: parent
-            spacing: 6
+            spacing: 4
 
             Repeater {
-                model: dock.pinned
+                model: dock.fixos
 
                 delegate: Item {
                     id: slot
 
                     required property string modelData
-                    readonly property var entry: DesktopEntries.heuristicLookup(modelData)
+                    readonly property var entrada: DesktopEntries.heuristicLookup(slot.modelData)
 
-                    visible: entry !== null
-                    Layout.preferredWidth: 44
-                    Layout.preferredHeight: 44
-                    Layout.alignment: Qt.AlignVCenter
+                    visible: entrada !== null
+                    Layout.preferredWidth: theme.dockIcon + 8
+                    Layout.preferredHeight: theme.dockHeight
 
-                    scale: hovered.hovered ? 1.35 : 1.0
-
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: 120
-                            easing.type: Easing.OutCubic
-                        }
+                    // ampliação: o ícone sob o cursor cresce; os vizinhos, menos
+                    readonly property real escala: {
+                        if (!hover.hovered)
+                            return 1.0;
+                        return theme.dockMagnify;
                     }
 
                     Image {
-                        anchors.centerIn: parent
-                        width: 34
-                        height: 34
-                        source: slot.entry ? Quickshell.iconPath(slot.entry.icon, "image-missing") : ""
-                        sourceSize.width: 34
-                        sourceSize.height: 34
+                        id: icone
+
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenterOffset: -2
+                        width: theme.dockIcon * slot.escala
+                        height: width
+                        source: slot.entrada ? Quickshell.iconPath(slot.entrada.icon, "image-missing") : ""
+                        sourceSize.width: Math.round(theme.dockIcon * theme.dockMagnify)
+                        sourceSize.height: Math.round(theme.dockIcon * theme.dockMagnify)
                         smooth: true
+                        fillMode: Image.PreserveAspectFit
+
+                        Behavior on width {
+                            NumberAnimation {
+                                duration: 110
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                    }
+
+                    // bolinha de app aberto
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 1
+                        width: 4
+                        height: 4
+                        radius: 2
+                        color: theme.fg
+                        opacity: dock.rodando(slot.entrada) ? 0.9 : 0.0
                     }
 
                     HoverHandler {
-                        id: hovered
+                        id: hover
                     }
 
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (slot.entry)
-                                slot.entry.execute();
+                            if (slot.entrada)
+                                slot.entrada.execute();
                         }
                     }
+                }
+            }
+
+            // separador + lixeira (como no Dock)
+            Rectangle {
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: theme.dockIcon - 8
+                Layout.alignment: Qt.AlignVCenter
+                color: theme.separator
+            }
+
+            Item {
+                id: lixeira
+
+                Layout.preferredWidth: theme.dockIcon + 8
+                Layout.preferredHeight: theme.dockHeight
+
+                Image {
+                    anchors.centerIn: parent
+                    width: theme.dockIcon * (hoverLixo.hovered ? theme.dockMagnify : 1.0)
+                    height: width
+                    source: Quickshell.iconPath("user-trash-symbolic", "image-missing")
+                    sourceSize.width: Math.round(theme.dockIcon * theme.dockMagnify)
+                    sourceSize.height: Math.round(theme.dockIcon * theme.dockMagnify)
+                    smooth: true
+
+                    Behavior on width {
+                        NumberAnimation {
+                            duration: 110
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+                }
+
+                HoverHandler {
+                    id: hoverLixo
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Quickshell.execDetached(["dolphin", "trash:/"])
                 }
             }
         }

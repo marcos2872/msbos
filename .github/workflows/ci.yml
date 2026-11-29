@@ -37,8 +37,9 @@ jobs:
       - name: guarda da config do Hyprland
         shell: bash
         run: |
-          # luajit compila o hyprland.lua sem executar (a base lê Lua, não hyprlang)
-          dnf -q -y install luajit >/dev/null
+          # luajit compila o hyprland.lua sem executar (a base lê Lua, não hyprlang);
+          # qmllint faz o parse dos .qml do shell (vem no -devel do qtdeclarative)
+          dnf -q -y install luajit qt6-qtdeclarative-devel >/dev/null
           ./tests/hyprland-config-guard.sh
 
   lint:

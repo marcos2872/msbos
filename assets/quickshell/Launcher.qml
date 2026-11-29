@@ -1,7 +1,5 @@
-// msbos — launcher (o "Spotlight" do macOS).
-// Abre com Super+Space; digitar filtra os .desktop, Enter abre o primeiro,
-// Esc (ou clique fora) fecha. O IPC é o que o hyprland.lua chama:
-//   quickshell ipc call launcher toggle
+// msbos — launcher no estilo do Spotlight: campo central, lista compacta,
+// vidro escuro. Abre com Super+Space (quickshell ipc call launcher toggle).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -17,13 +15,11 @@ PanelWindow {
     property string query: ""
     property int selected: 0
 
-    // A lista é recalculada a cada abertura/tecla: são poucas centenas de
-    // .desktop e o custo é menor que manter um modelo sincronizado.
     readonly property var matches: {
         const all = DesktopEntries.applications.values.filter(e => !e.noDisplay);
         const q = root.query.trim().toLowerCase();
         const found = q === "" ? all : all.filter(e => e.name.toLowerCase().includes(q));
-        return found.slice(0, 8);
+        return found.slice(0, 7);
     }
 
     function toggle() {
@@ -60,7 +56,7 @@ PanelWindow {
     exclusiveZone: 0
     visible: root.open
     WlrLayershell.layer: WlrLayer.Overlay
-    // precisa do teclado: é um campo de busca, não um OSD
+    WlrLayershell.namespace: "quickshell"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     onQueryChanged: root.selected = 0
@@ -68,7 +64,7 @@ PanelWindow {
     // fundo: clique fora fecha
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.35)
+        color: Qt.rgba(0, 0, 0, 0.30)
 
         MouseArea {
             anchors.fill: parent
@@ -80,47 +76,43 @@ PanelWindow {
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
-            anchors.topMargin: 140
-            width: 560
-            height: input.height + list.height + theme.pad * 2
+            anchors.topMargin: parent.height * 0.22
+            width: 620
+            height: campo.height + lista.height + 16
 
-            radius: 14
-            color: theme.bgCard
+            radius: theme.radiusCard
+            color: theme.cardBg
             border.width: 1
-            border.color: theme.border
+            border.color: theme.separator
 
-            // o clique no cartão não deve fechar o launcher
             MouseArea {
                 anchors.fill: parent
             }
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: theme.pad
-                spacing: theme.gap
+                anchors.margins: 8
+                spacing: 4
 
-                Rectangle {
-                    id: input
+                Item {
+                    id: campo
 
                     Layout.fillWidth: true
-                    implicitHeight: 40
-                    radius: 8
-                    color: Qt.rgba(1, 1, 1, 0.06)
+                    implicitHeight: 38
 
                     TextInput {
-                        id: field
+                        id: input
 
                         anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
                         verticalAlignment: TextInput.AlignVCenter
                         color: theme.fg
-                        font.family: theme.fontFamily
-                        font.pointSize: 11
+                        font.family: theme.font
+                        font.pixelSize: theme.fsTitle
                         selectionColor: theme.accent
                         clip: true
 
-                        // o campo é dono do texto: o launcher só lê
                         onTextChanged: root.query = text
                         onAccepted: root.launch(root.matches[root.selected] ?? null)
 
@@ -136,8 +128,8 @@ PanelWindow {
                         target: root
                         function onOpenChanged() {
                             if (root.open) {
-                                field.text = "";
-                                field.forceActiveFocus();
+                                input.text = "";
+                                input.forceActiveFocus();
                             }
                         }
                     }
@@ -146,18 +138,27 @@ PanelWindow {
                         anchors.fill: parent
                         anchors.leftMargin: 12
                         verticalAlignment: Text.AlignVCenter
-                        visible: field.text === ""
+                        visible: input.text === ""
                         text: "Buscar aplicativos…"
                         color: theme.fgDim
-                        font: field.font
+                        font.family: theme.font
+                        font.pixelSize: theme.fsTitle
+                    }
+
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 1
+                        color: theme.separator
                     }
                 }
 
                 Column {
-                    id: list
+                    id: lista
 
                     Layout.fillWidth: true
-                    spacing: 2
+                    spacing: 0
 
                     Repeater {
                         model: root.matches
@@ -168,35 +169,36 @@ PanelWindow {
                             required property var modelData
                             required property int index
 
-                            width: list.width
+                            width: lista.width
                             height: 34
-                            radius: 8
-                            color: index === root.selected ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                            radius: 6
+                            color: index === root.selected ? theme.accent : "transparent"
 
                             Image {
-                                id: icon
+                                id: icone
 
                                 anchors.left: parent.left
                                 anchors.leftMargin: 8
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 18
-                                height: 18
+                                width: 20
+                                height: 20
                                 source: Quickshell.iconPath(row.modelData.icon, "image-missing")
-                                sourceSize.width: 18
-                                sourceSize.height: 18
+                                sourceSize.width: 20
+                                sourceSize.height: 20
+                                smooth: true
                             }
 
                             Text {
-                                anchors.left: icon.right
+                                anchors.left: icone.right
                                 anchors.leftMargin: 10
                                 anchors.right: parent.right
                                 anchors.rightMargin: 8
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: row.modelData.name
                                 elide: Text.ElideRight
-                                color: theme.fg
-                                font.family: theme.fontFamily
-                                font.pointSize: 10
+                                color: index === root.selected ? "#FFFFFF" : theme.fg
+                                font.family: theme.font
+                                font.pixelSize: theme.fsMenu
                             }
 
                             MouseArea {

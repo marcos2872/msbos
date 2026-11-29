@@ -54,7 +54,7 @@ hl.config({
     },
 
     decoration = {
-        rounding         = 10,
+        rounding         = 6,
         active_opacity   = 1.0,
         inactive_opacity = 0.97,
 
@@ -107,14 +107,16 @@ hl.config({
 hl.curve("msbos_smooth", { type = "bezier", points = { {0.25, 0.46}, {0.45, 0.94} } })
 hl.curve("msbos_out",    { type = "bezier", points = { {0.23, 1},    {0.32, 1}    } })
 
-hl.animation({ leaf = "global",    enabled = true, speed = 8,    bezier = "msbos_smooth" })
-hl.animation({ leaf = "windows",   enabled = true, speed = 5,    bezier = "msbos_out", style = "popin 90%" })
-hl.animation({ leaf = "windowsOut", enabled = true, speed = 4,   bezier = "msbos_smooth", style = "popin 90%" })
-hl.animation({ leaf = "windowsMove", enabled = true, speed = 4,  bezier = "msbos_smooth" })
-hl.animation({ leaf = "border",    enabled = true, speed = 10,   bezier = "default" })
-hl.animation({ leaf = "fade",      enabled = true, speed = 6,    bezier = "msbos_smooth" })
-hl.animation({ leaf = "layers",    enabled = true, speed = 3,    bezier = "msbos_smooth" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = 5,   bezier = "msbos_smooth", style = "slide" })
+-- speed é a DURAÇÃO em decissegundos (1 = 100 ms): número menor, animação
+-- mais curta. O msbos usa 2–3 (200–300 ms) para o desktop parecer imediato.
+hl.animation({ leaf = "global",    enabled = true, speed = 3,    bezier = "msbos_smooth" })
+hl.animation({ leaf = "windows",   enabled = true, speed = 3,    bezier = "msbos_out", style = "popin 90%" })
+hl.animation({ leaf = "windowsOut", enabled = true, speed = 2,   bezier = "msbos_smooth", style = "popin 90%" })
+hl.animation({ leaf = "windowsMove", enabled = true, speed = 2,  bezier = "msbos_smooth" })
+hl.animation({ leaf = "border",    enabled = true, speed = 3,    bezier = "default" })
+hl.animation({ leaf = "fade",      enabled = true, speed = 3,    bezier = "msbos_smooth" })
+hl.animation({ leaf = "layers",    enabled = true, speed = 2,    bezier = "msbos_smooth" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 3,   bezier = "msbos_smooth", style = "slide" })
 
 -- Três dedos no touchpad trocam de workspace (como no macOS).
 hl.gesture({
@@ -197,6 +199,20 @@ hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), { loc
 -- mouse: arrastar e redimensionar com Super
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+-------------------------------
+---- VIDRO DO SHELL  ---------
+-------------------------------
+
+-- O shell do msbos usa alfa baixo nas superfícies (barra, menus, dock) e conta
+-- com o blur do compositor atrás delas. O namespace "quickshell" é o que o
+-- quickshell registra em cada camada sua.
+hl.layer_rule({
+    name  = "msbos-shell-blur",
+    match = { namespace = "^(quickshell)$" },
+    blur  = true,
+    ignore_alpha = 0.2,
+})
 
 -----------------------
 ---- REGRAS  ----------

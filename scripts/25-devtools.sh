@@ -251,6 +251,11 @@ esac
 
 # agents-config: mesmo repo, branch conforme o agente. Idempotente: se já está
 # clonado, troca para a branch escolhida e atualiza; senão, clona.
+# O sync.sh roda como o usuário-alvo, mas a etapa roda como root: o PATH do root
+# não tem os binários do usuário (o pi da branch `pi` mora em ~/.pi/agent/bin, e
+# o sync aborta com "comando 'pi' não encontrado no PATH"). Passamos um PATH
+# explícito com os diretórios que os instaladores oficiais usam.
+AGENTS_PATH="${TU_HOME}/.local/bin:${TU_HOME}/.pi/agent/bin:${TU_HOME}/.opencode/bin:${TU_HOME}/.cargo/bin:/usr/local/bin:/usr/bin:/bin"
 if [[ -n ${AGENTS_BRANCH} ]]; then
   log "dev: agents-config (branch ${AGENTS_BRANCH})"
   if [[ ${DRY_RUN} == 1 ]]; then
@@ -258,16 +263,22 @@ if [[ -n ${AGENTS_BRANCH} ]]; then
   elif [[ -d ${AGENTS_DIR}/.git ]]; then
     run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" git -C "${AGENTS_DIR}" fetch origin \
       || warn "dev: falha no git fetch do agents-config"
+    if ! runuser -u "${TU}" -- env "HOME=${TU_HOME}" \
+         git -C "${AGENTS_DIR}" rev-parse --verify --quiet "origin/${AGENTS_BRANCH}" >/dev/null 2>&1; then
+      warn "dev: a branch '${AGENTS_BRANCH}' não existe em ${AGENTS_REPO} — usando a cópia local"
+    fi
     run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" git -C "${AGENTS_DIR}" checkout "${AGENTS_BRANCH}" \
       || warn "dev: falha ao trocar o agents-config para a branch ${AGENTS_BRANCH}"
     run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" git -C "${AGENTS_DIR}" pull --ff-only \
       || warn "dev: falha no git pull do agents-config (seguindo com a cópia local)"
-    run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" bash "${AGENTS_DIR}/sync.sh" \
+    run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "PATH=${AGENTS_PATH}" \
+      bash "${AGENTS_DIR}/sync.sh" \
       || warn "dev: falha ao aplicar o sync.sh do agents-config"
   else
     run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" git clone \
       --branch "${AGENTS_BRANCH}" "${AGENTS_REPO}" "${AGENTS_DIR}" \
-      && run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" bash "${AGENTS_DIR}/sync.sh" \
+      && run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "PATH=${AGENTS_PATH}" \
+        bash "${AGENTS_DIR}/sync.sh" \
       || warn "dev: falha ao instalar o agents-config (clone/sync)"
   fi
 fi

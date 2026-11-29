@@ -79,13 +79,23 @@ rotate_album_art = true
 show_label = false
 
 [widget.summary]
-# Cápsula do plugin tmelik/system-monitor no início da barra. Sem download e
-# upload (o widget de rede do end já cobre) e sem VRAM (a GPU é da radeon).
+# Cápsula do plugin tmelik/system-monitor no início da barra, com todas as
+# métricas: CPU (uso + temperatura), GPU (uso + temperatura), RAM (em %), swap
+# e disco. Sem rede (o widget de rede do end já cobre) e sem VRAM.
 # `capsule_padding` e `scale` ficam de fora de propósito: o padrão do plugin
 # (sem escala extra) é o que está em uso.
 capsule = true
 capsule_radius = 4
-show_download = false
+show_cpu_usage = true
+show_cpu_temperature = true
+show_gpu_usage = "auto"
+show_gpu_temperature = "auto"
 show_gpu_vram = "off"
+show_ram = true
+ram_display_mode = "percentage"
+show_swap = true
+show_disk = true
+show_download = false
 show_upload = false
+show_separators = true
 type = "tmelik/system-monitor:summary"

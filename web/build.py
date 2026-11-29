@@ -1071,8 +1071,8 @@ sudo reboot"""
     <h1>msbos</h1>
     <p class="lede__tag">{L("Um Fedora com niri e Noctalia v5, enxuto por padrão e feito para programar.",
                             "A Fedora with niri and Noctalia v5, lean by default and built for programming.")}</p>
-    <p>{L("Rota C, sem ISO própria: um orquestrador de scripts bash idempotentes troca o shell do Plasma pelo niri, instala o driver da GPU, corta os daemons que não servem a um desktop de desenvolvimento e ajusta memória — mantendo os apps do KDE e o Breeze Dark.",
-         "Route C, no custom ISO: an orchestrator of idempotent bash scripts swaps the Plasma shell for niri, installs the GPU driver, trims the daemons that a development desktop does not need and tunes memory — keeping the KDE apps and Breeze Dark.")}</p>
+    <p>{L("Um orquestrador de scripts bash idempotentes troca o shell do Plasma pelo niri, instala o driver da GPU, corta os daemons que não servem a um desktop de desenvolvimento e ajusta memória — mantendo os apps do KDE e o Breeze Dark.",
+         "An orchestrator of idempotent bash scripts swaps the Plasma shell for niri, installs the GPU driver, trims the daemons that a development desktop does not need and tunes memory — keeping the KDE apps and Breeze Dark.")}</p>
     <p class="lede__links">
       <a href="{rel(page, 'docs/instalacao.html' if lang == 'pt' else 'en/docs/instalacao.html')}">{L("Instalação", "Installation")}</a>
       <a href="{rel(page, 'docs/arquitetura.html' if lang == 'pt' else 'en/docs/arquitetura.html')}">{L("Arquitetura", "Architecture")}</a>

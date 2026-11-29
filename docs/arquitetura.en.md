@@ -158,9 +158,9 @@ The effective driver only applies after reboot.
 - **Bluetooth**: installs `bluez` only when an adapter exists.
 - **Greeter**: without `--no-greeter`, adds the Terra repo and installs `noctalia-greeter`; on
   failure it warns and greetd uses the default greeter.
-- **User apps**: Zed and OpenCode v2 through their official scripts (with a `/usr/local/bin`
-  symlink), Brave and ONLYOFFICE through official repos, SSH_Orchestrator through the GitHub
-  release RPM and LocalSend through the official Flathub flatpak.
+- **User apps**: Zed (always) through its official script, with a `/usr/local/bin` symlink.
+  With `--extras`: Brave and ONLYOFFICE through official repos, SSH_Orchestrator through the
+  GitHub release RPM and LocalSend through the official Flathub flatpak.
 - **Plasma shell**: unless `--skip-remove` is set, simulates the transaction with
   `dnf remove --assumeno` and aborts if any kept app/support package appears in the plan; only
   then asks through `exige_ok` and **schedules** removal for the next boot with
@@ -233,6 +233,12 @@ Everything is idempotent: it detects what already exists and skips it.
   resident).
 - **Plymouth and branding**: creates the `msbos` boot theme from the spinner, replaces the
   watermark, installs the logo and avatar (`~/.face`).
+- **System identity**: generates `/etc/os-release` from `/usr/lib/os-release`, changing only
+  `NAME`/`PRETTY_NAME` (becomes `msbos (base Fedora <version>)`); `ID`, `ID_LIKE`, `VERSION_ID`,
+  `CPE_NAME` and `REDHAT_*` stay untouched because dnf, the repos and `require_fedora` depend on
+  them. There is no official drop-in — `os-release(5)` on systemd 262 has no
+  `/etc/os-release.d`. `msbos-doctor` warns when the two files diverge (Fedora upgrade) or when
+  the fedora-release symlink is back.
 - **Wallpapers**: installs the helper and images in `/usr/share/msbos-walls/`.
 - **greetd**: chooses Noctalia Greeter (with the mascot bundle) or the default greeter;
   preserves the package's `/etc/pam.d/greetd` when it already has `pam_selinux`; enables
@@ -240,7 +246,9 @@ Everything is idempotent: it detects what already exists and skips it.
   exists; on a clean install, the `msbos-greeter-sync` autostart does the first sync at
   login).
 - **Zed**: installs `assets/zed/` once and the `zed-python` REPL kernelspec.
-- **OpenCode**: clones/updates `agents-config` and runs `sync.sh`.
+- **AI agent** (`--agents`, optional): `pi` installs Pi (`pi.dev/install.sh`) and clones
+  `agents-config` from the `pi` branch; `opencode` installs the v2 CLI and clones `main`. Both run
+  the repo's `sync.sh`.
 - **Defaults**: Brave as browser; Dolphin, KWrite, Gwenview, Okular, Dragon and Elisa through
   `xdg-mime`.
 - **Terminal**: alacritty and `.zshrc` once; sets zsh as the shell and ensures the path is in

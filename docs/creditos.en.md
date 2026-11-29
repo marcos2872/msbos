@@ -46,8 +46,9 @@ these projects open and well documented.
 | Project | Role in msbos | Where |
 |---|---|---|
 | **Zed** | Code editor and REPL/Jupyter | <https://zed.dev> |
-| **OpenCode** | AI in the terminal; configuration via `agents-config` | <https://opencode.ai> |
-| **agents-config** | OpenCode agents, skills, commands and plugins | <https://github.com/marcos2872/agents-config> |
+| **Pi** | AI agent in the terminal (optional, `--agents=pi`) | <https://pi.dev> |
+| **OpenCode** | AI agent in the terminal (optional, `--agents=opencode`) | <https://opencode.ai> |
+| **agents-config** | Agents, skills, commands and plugins of the chosen agent (`pi` and `main` branches) | <https://github.com/marcos2872/agents-config> |
 | **Brave** | Default browser | <https://brave.com> |
 | **ONLYOFFICE** | Office suite | <https://www.onlyoffice.com> |
 | **LocalSend** | LAN file sharing (flatpak) | <https://localsend.org> |

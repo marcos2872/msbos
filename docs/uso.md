@@ -130,12 +130,15 @@ Arquivos complementares em `~/.config/noctalia/`:
   `custom_palette` no `config.toml`.
 
 Plugins habilitados por padrão no `settings.toml`: **tmelik/system-monitor** (CPU/RAM na
-cápsula da barra), **raycursive/niri-displays** (monitores, em `Super+P`) e
-**msbos/agent-usage** (uso dos agentes de IA — OpenCode Go e GitHub Copilot — em abas no
-painel). Plugins de comunidade ficam em `~/.local/state/noctalia/plugins/`; plugins locais
-ficam em `~/.local/share/noctalia/plugins/` (os do msbos — `niri-displays`, `agent-usage` e
-`materialized` — são copiados de `assets/noctalia/`). O instalador só copia um plugin se ele
-ainda não existir.
+cápsula da barra) e **raycursive/niri-displays** (monitores, em `Super+P`). Plugins de
+comunidade ficam em `~/.local/state/noctalia/plugins/`; plugins locais ficam em
+`~/.local/share/noctalia/plugins/` (o do msbos — `niri-displays` — é copiado de
+`assets/noctalia/`). O instalador só copia um plugin se ele ainda não existir.
+
+Os plugins de chat/agente saíram do msbos. Se um `agent-usage` (ou o antigo `opencode-go`)
+estiver instalado no seu home, o instalador o arquiva em
+`~/.local/share/noctalia/plugin-archives/` e remove o id do `settings.toml` (com backup
+`.msbos-bak`); para voltar, basta mover o diretório de volta para `plugins/`.
 
 ### Wallpaper
 
@@ -175,6 +178,37 @@ O instalador só **preenche chaves ainda vazias**. Se você trocar o tema pelo *
 Settings**, essa escolha é sua para sempre: o msbos não regride. Os arquivos de tema que
 o projeto controla (GTK, dconf, `profile.d`) são atualizados com backup.
 
+## Nome do sistema (`msbos` em todo lugar)
+
+O sistema se apresenta como **msbos** em qualquer lugar que leia a identidade da distro — o
+`hostnamectl`, o "Sobre o sistema" do KDE, o `fastfetch` e os relatórios de bug. Para isso, a
+etapa `50-configs.sh` gera um `/etc/os-release` a partir da base do Fedora trocando só
+`NAME` e `PRETTY_NAME`:
+
+```
+NAME="msbos"
+PRETTY_NAME="msbos (base Fedora Linux 45)"
+```
+
+`ID`, `ID_LIKE`, `VERSION_ID`, `CPE_NAME` e as chaves `REDHAT_*` **não** mudam: o dnf, os
+repositórios e o próprio instalador continuam identificando a base como Fedora (é o que mantém
+as atualizações e os relatórios funcionando). Um `fastfetch` fica assim:
+
+```
+marcos@msbos
+OS: msbos (base Fedora Linux 45) x86_64
+```
+
+O `msbos-doctor` avisa em dois casos: quando um upgrade do Fedora deixa a versão citada
+defasada, e quando um upgrade do pacote `fedora-release` restaura o symlink do sistema. Rodar a
+etapa de novo resolve os dois. Para voltar ao nome original:
+
+```bash
+sudo rm /etc/os-release && sudo ln -s ../usr/lib/os-release /etc/os-release
+```
+
+O conteúdo original fica em `/etc/os-release.msbos-bak`.
+
 ## Apps padrão
 
 O instalador define, para o usuário-alvo:
@@ -200,6 +234,7 @@ Estes arquivos são instalados **somente se ainda não existirem** (`install_fil
 - `~/.config/niri/config.kdl`
 - `~/.config/noctalia/config.toml`
 - `~/.config/alacritty/alacritty.toml`
+- `~/.config/fastfetch/config.jsonc`
 - `~/.zshrc`
 - `~/.config/zed/settings.json` e demais arquivos de `assets/zed/`
 - `~/.face` (avatar padrão)
@@ -253,10 +288,11 @@ O shell removido inclui `plasma-desktop`, `plasma-workspace`, `plasma-login-mana
 configuração `/etc/xdg/plasma-welcomerc` desativa somente a página de novidades pós-update, sem
 desativar o app.
 
-A loja Discover, o notifier e todos os pacotes `plasma-discover*` já instalados são mantidos e
-marcados como user-installed, assim como PackageKit quando presente; o msbos não instala pacotes
-Discover ausentes. Notificações e atualizações via Discover continuam disponíveis. Atualizações
-também podem ser feitas manualmente pelo DNF. Os demais apps KDE
+A loja Discover, o notifier e todos os pacotes `plasma-discover*` só existem com `--extras`
+(`all`, ou respondendo sim à pergunta da instalação): com eles, os pacotes já instalados são
+mantidos e marcados como user-installed, assim como PackageKit, e notificações/atualizações via
+Discover continuam disponíveis. Sem extras, o msbos **remove** Discover e PackageKit e as
+atualizações ficam com o DNF. Os demais apps KDE
 selecionados (Dolphin, Konsole, Kate/KWrite, Okular, Gwenview, Spectacle, Dragon, Elisa…) e os pacotes que
 mantêm o visual e os portais do KDE funcionando (`plasma-integration`, `plasma-breeze`,
 `plasma-systemsettings`, `polkit-kde`, `xdg-desktop-portal-kde`, `pam-kwallet`, `kde-gtk-config`,
@@ -302,7 +338,8 @@ sudo ./install.sh
 ```
 
 Ele reaplica o que falta, preserva suas configs pessoais e atualiza os arquivos que o projeto
-controla (com backup). Zed e OpenCode se auto-atualizam pelos instaladores oficiais; o
+controla (com backup). Zed se auto-atualiza pelo instalador oficial e o agente de IA (Pi ou
+OpenCode, escolhido com `--agents`) também; o
 `lazydocker` pode ser reinstalado pela etapa `20-stack.sh`.
 
 ## Próximos passos

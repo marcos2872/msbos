@@ -130,10 +130,9 @@ Supporting files in `~/.config/noctalia/`:
   `custom_palette` in `config.toml` to it.
 
 Default plugins enabled in `settings.toml`: **tmelik/system-monitor** (CPU/RAM in the bar
-capsule), **raycursive/niri-displays** (displays, on `Super+P`) and **msbos/agent-usage**
-(AI agent usage — OpenCode Go and GitHub Copilot — in panel tabs). Community plugins live in
+capsule) and **raycursive/niri-displays** (displays, on `Super+P`). Community plugins live in
 `~/.local/state/noctalia/plugins/`; local plugins live in `~/.local/share/noctalia/plugins/`
-(the msbos ones — `niri-displays`, `agent-usage` and `materialized` — are copied from
+(the msbos one — `niri-displays` — is copied from
 `assets/noctalia/`). The installer only copies a plugin when it does not exist yet.
 
 ### Wallpaper
@@ -172,6 +171,36 @@ The installer only **fills keys that are still empty**. If you change the theme 
 **System Settings**, that choice is yours forever: msbos does not override it. Theme files
 owned by the project (GTK, dconf, `profile.d`) are updated with a backup.
 
+## System name (`msbos` everywhere)
+
+The system presents itself as **msbos** wherever the distro identity is read — `hostnamectl`,
+the KDE "About this system", `fastfetch` and bug reports. To do that, the `50-configs.sh` step
+generates an `/etc/os-release` from the Fedora base, changing only `NAME` and `PRETTY_NAME`:
+
+```
+NAME="msbos"
+PRETTY_NAME="msbos (base Fedora Linux 45)"
+```
+
+`ID`, `ID_LIKE`, `VERSION_ID`, `CPE_NAME` and the `REDHAT_*` keys do **not** change: dnf, the
+repos and the installer itself keep identifying the base as Fedora (that is what keeps updates
+and reports working). A `fastfetch` looks like this:
+
+```
+marcos@msbos
+OS: msbos (base Fedora Linux 45) x86_64
+```
+
+`msbos-doctor` warns in two cases: when a Fedora upgrade leaves the quoted version stale, and
+when an upgrade of the `fedora-release` package restores the system symlink. Re-running the step
+fixes both. To go back to the original name:
+
+```bash
+sudo rm /etc/os-release && sudo ln -s ../usr/lib/os-release /etc/os-release
+```
+
+The original content is kept at `/etc/os-release.msbos-bak`.
+
 ## Default apps
 
 The installer sets these for the target user:
@@ -196,6 +225,7 @@ These files are installed **only when they do not exist yet** (`install_file_onc
 - `~/.config/niri/config.kdl`
 - `~/.config/noctalia/config.toml`
 - `~/.config/alacritty/alacritty.toml`
+- `~/.config/fastfetch/config.jsonc`
 - `~/.zshrc`
 - `~/.config/zed/settings.json` and the other files from `assets/zed/`
 - `~/.face` (default avatar)
@@ -296,8 +326,9 @@ sudo ./install.sh
 ```
 
 It reapplies whatever is missing, preserves your personal configs and updates the files owned
-by the project (with backup). Zed and OpenCode update themselves through their official
-installers; `lazydocker` can be reinstalled by the `20-stack.sh` step.
+by the project (with backup). Zed updates itself through its official installer, and so does the
+AI agent (Pi or OpenCode, chosen with `--agents`); `lazydocker` can be reinstalled by the
+`20-stack.sh` step.
 
 ## Next steps
 

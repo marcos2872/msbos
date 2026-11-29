@@ -46,8 +46,9 @@ projetos abertos e documentados.
 | Projeto | Papel no msbos | Onde |
 |---|---|---|
 | **Zed** | Editor de código e REPL/Jupyter | <https://zed.dev> |
-| **OpenCode** | IA no terminal; configuração via `agents-config` | <https://opencode.ai> |
-| **agents-config** | Agentes, skills, commands e plugins do OpenCode | <https://github.com/marcos2872/agents-config> |
+| **Pi** | Agente de IA no terminal (opcional, `--agents=pi`) | <https://pi.dev> |
+| **OpenCode** | Agente de IA no terminal (opcional, `--agents=opencode`) | <https://opencode.ai> |
+| **agents-config** | Agentes, skills, commands e plugins do agente escolhido (branches `pi` e `main`) | <https://github.com/marcos2872/agents-config> |
 | **Brave** | Navegador padrão | <https://brave.com> |
 | **ONLYOFFICE** | Suíte de escritório | <https://www.onlyoffice.com> |
 | **LocalSend** | Compartilhamento de arquivos na LAN (flatpak) | <https://localsend.org> |

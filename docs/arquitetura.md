@@ -156,9 +156,9 @@ O driver efetivo só vale depois do reboot.
 - **Bluetooth**: instala `bluez` apenas se houver adaptador.
 - **Greeter**: sem `--no-greeter`, adiciona o repo Terra e instala `noctalia-greeter`; se
   falhar, avisa e o greetd usa o greeter padrão.
-- **Apps do usuário**: Zed e OpenCode v2 pelos scripts oficiais (com symlink em
-  `/usr/local/bin`), Brave e ONLYOFFICE pelos repos oficiais, SSH_Orchestrator pelo RPM da
-  release no GitHub e LocalSend pelo flatpak oficial do Flathub.
+- **Apps do usuário**: Zed (sempre) pelo script oficial, com symlink em `/usr/local/bin`.
+  Com `--extras`: Brave e ONLYOFFICE pelos repos oficiais, SSH_Orchestrator pelo RPM da release
+  no GitHub e LocalSend pelo flatpak oficial do Flathub.
 - **Shell do Plasma**: se não houver `--skip-remove`, simula a transação com
   `dnf remove --assumeno` e aborta se algum app/suporte mantido aparecer no plano; só então
   pergunta via `exige_ok` e **agenda** a remoção para o próximo boot com
@@ -232,13 +232,21 @@ Tudo é idempotente: detecta o que já existe e pula.
   continua residente).
 - **Plymouth e marca**: cria o tema de boot `msbos` a partir do spinner, troca o watermark,
   instala logo e avatar (`~/.face`).
+- **Identidade do sistema**: gera `/etc/os-release` a partir de `/usr/lib/os-release` trocando
+  só `NAME`/`PRETTY_NAME` (vira `msbos (base Fedora <versão>`); `ID`, `ID_LIKE`, `VERSION_ID`,
+  `CPE_NAME` e `REDHAT_*` ficam intactos porque o dnf, os repositórios e o `require_fedora`
+  dependem deles. Não existe drop-in oficial — `os-release(5)` do systemd 262 não tem
+  `/etc/os-release.d`. O `msbos-doctor` avisa quando os dois arquivos divergem (upgrade do
+  Fedora) ou quando o symlink do fedora-release voltou.
 - **Wallpapers**: instala o helper e as imagens em `/usr/share/msbos-walls/`.
 - **greetd**: escolhe Noctalia Greeter (com bundle de mascote) ou o greeter padrão; preserva o
   `/etc/pam.d/greetd` do pacote quando ele já tem `pam_selinux`; habilita o sync sem prompt via
   Polkit e dispara o Sync Now (se já houver uma sessão Noctalia; em instalação limpa, o
   autostart `msbos-greeter-sync` faz o primeiro sync no login).
 - **Zed**: instala `assets/zed/` uma vez e o kernelspec `zed-python` do REPL.
-- **OpenCode**: clona/atualiza o `agents-config` e roda o `sync.sh`.
+- **Agente de IA** (`--agents`, opcional): `pi` instala o Pi (`pi.dev/install.sh`) e clona o
+  `agents-config` na branch `pi`; `opencode` instala a CLI v2 e clona a branch `main`. Nos dois
+  casos roda o `sync.sh` do repo.
 - **Padrões**: Brave como navegador; Dolphin, KWrite, Gwenview, Okular, Dragon e Elisa por
   `xdg-mime`.
 - **Terminal**: alacritty e `.zshrc` uma vez; define zsh como shell e garante o caminho em

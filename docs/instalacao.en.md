@@ -117,6 +117,8 @@ preserving the installation variables.
 | `--user NAME` | Target user for the configuration (default: whoever invoked sudo) |
 | `--gpu-profile P` | Forces `auto`, `intel`, `amd`, `nvidia`, `hybrid` or `none` |
 | `--skip-remove` | Never removes packages; only installs and adjusts services |
+| `--extras all\|none\|ask` | Optional apps (ONLYOFFICE, Brave, LocalSend, SSH_Orchestrator, Discover/PackageKit). `ask` (default) prompts when a terminal is available; without a terminal or with `--yes` it means `none` |
+| `--agents ask\|pi\|opencode\|none` | User's AI agent: installs the CLI and `agents-config` (branch `pi` or `main`) + `sync.sh`. `ask` (default) prompts when a terminal is available |
 | `--with-niri-zoom` | Installs niri with per-output zoom (opt-in fork of PR niri#3246; builds in podman and uses `/usr/local/bin/niri`) |
 | `-h`, `--help` | Shows the help extracted from the `install.sh` header |
 

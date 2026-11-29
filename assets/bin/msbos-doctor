@@ -267,6 +267,16 @@ for f in hypridle.conf hyprlock.conf; do
   [[ -f ${TU_HOME}/.config/hypr/${f} ]] || av "config ausente: ~/.config/hypr/${f}"
 done
 
+# agente polkit: sem ele o pkexec não abre a janela (o helper do msbos depende
+# dele). É uma unit de usuário, iniciada pelo exec-once do hyprland.lua.
+if [[ ${XDG_CURRENT_DESKTOP:-} == *Hyprland* ]]; then
+  if pgrep -u "${TU}" -f 'hyprpolkitagent' >/dev/null 2>&1; then
+    ok 'hyprpolkitagent rodando (pkexec abre a janela de senha)'
+  else
+    av 'hyprpolkitagent não está rodando — systemctl --user start hyprpolkitagent.service'
+  fi
+fi
+
 if rpm_has konsole; then
   ok 'Konsole presente (terminal do dia a dia)'
 else

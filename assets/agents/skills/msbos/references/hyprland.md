@@ -70,7 +70,8 @@ o acesso ao terminal ou ao launcher.
 reduzida. Nunca ponha ali nada copiado de fonte externa sem o usuário ler.
 
 O msbos sobe no `hyprland.start`: `quickshell` (shell), `msbos-wallpaper`, `hypridle`,
-`/usr/libexec/hyprpolkitagent` e o `dbus-update-activation-environment`. **O agente polkit depende
+`systemctl --user start hyprpolkitagent.service` e o `dbus-update-activation-environment`.
+**O agente polkit depende
 disso**: sem ele o `pkexec` não abre a janela de senha.
 
 ## Monitores

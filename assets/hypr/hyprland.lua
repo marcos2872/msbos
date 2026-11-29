@@ -134,8 +134,10 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("msbos-wallpaper")
     -- bloqueio por inatividade
     hl.exec_cmd("hypridle")
-    -- agente polkit do Hyprland (o pkexec depende dele para abrir a janela)
-    hl.exec_cmd("/usr/libexec/hyprpolkitagent")
+    -- agente polkit do Hyprland (o pkexec depende dele para abrir a janela).
+    -- O pacote traz a unit de usuário hyprpolkitagent.service + ativação por
+    -- D-Bus; subir pela unit evita um segundo processo quando o D-Bus ativar.
+    hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
     -- portais e apps D-Bus herdam o ambiente da sessão
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE")
 end)

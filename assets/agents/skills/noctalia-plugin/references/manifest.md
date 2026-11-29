@@ -85,7 +85,7 @@ entry = "service.luau"
 | `[[shortcut]]` | Tile do control center | `id`, `entry`; `shortcut.*` no script. |
 | `[[launcher_provider]]` | Resultados no launcher | `id`, `entry`, `prefix`; opcionais `glyph`, `include_in_global_search`, `debounce_ms`. |
 | `[[desktop_widget]]` | Tile no desktop | `id`, `entry`; `[[desktop_widget.setting]]`. |
-| `[[layer]]` | Layer-shell do plugin (API 36) | `id`, `entry`, `layer`, `anchors`, `width`, `height`, `margins`, `exclusive_zone`, `keyboard`, `click_through`, `output`, `visible`. Não disponível no Noctalia 5.3.0. |
+| `[[layer]]` | Layer-shell do plugin (requer `plugin_api` ≥ 36 — aceito pelo 5.6.0) | `id`, `entry`, `layer`, `anchors`, `width`, `height`, `margins`, `exclusive_zone`, `keyboard`, `click_through`, `output`, `visible`. |
 
 Cada `id` de entrada é único dentro do plugin. O ID completo para IPC/painel é `<author>/<plugin>:<entry>`.
 
@@ -201,7 +201,7 @@ noctalia plugins lint ~/.local/share/noctalia/plugins/meu-plugin
 
 - O lint cruza settings declarados com `noctalia.getConfig` no código.
 - Ele não valida toda a semântica de UI; teste o plugin carregado.
-- No 5.3.0, `plugin_api` acima de 34 é rejeitado (verificado: `supported range is 3-34`); o
+- `plugin_api` acima do teto do host é rejeitado (no 5.6.0, medido: 56); o
   plugin aparece como `incompatible` em `noctalia msg plugins list` e o lint **não** acusa. A
   documentação lista 35–39 como “Unreleased”.
 - Use o menor nível que cubra o que o plugin usa. Isso mantém compatibilidade com versões anteriores.

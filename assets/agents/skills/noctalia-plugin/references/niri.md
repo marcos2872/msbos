@@ -233,7 +233,7 @@ No script, `onIpc(event, payload)` recebe payload string. Para JSON, `noctalia.j
 |---|---|
 | `niri` não encontrado | `dependencies = ["niri"]`; `noctalia.commandExists("niri")`; mostre erro no widget. |
 | `NIRI_SOCKET` ausente | O plugin está fora da sessão niri; informe o usuário; não tente “adivinhar” o socket. |
-| `focusedOutputName()` retorna `nil` | Acontece no 5.3.0 mesmo com output focado; caia para `noctalia.outputs()` e pegue o item com `focused = true`. |
+| `focusedOutputName()` retorna `nil` | Já aconteceu com output focado em versões anteriores; caia para `noctalia.outputs()` e pegue o item com `focused = true`. |
 | `exitCode ~= 0` | Mostre `stderr`; não descarte o último snapshot bom sem indicar erro. |
 | JSON inválido | `noctalia.json.decode` pode retornar `nil`; valide antes de indexar. |
 | Saída grande | `runAsync` trunca stdout; use `--json` e campos específicos. |

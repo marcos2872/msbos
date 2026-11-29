@@ -104,7 +104,9 @@ Adicione `noctalia.d.luau` ao `luau-lsp` para autocomplete; ele é apenas tipos,
    grep -RIn 'noctalia\.minhaFuncao' ~/.local/share/noctalia/plugins
    ```
 5. Teste em um plugin descartável e veja o log.
-6. Se a doc mostrar API 35–39 e o binário for 5.3.0, trate como indisponível.
+6. Se a doc mostrar uma API acima do teto do host (5.6.0: 56), trate como indisponível — o teste
+   rápido é um manifesto mínimo com esse `plugin_api`: `incompatible` em `noctalia msg plugins list`
+   significa que o host não aceita.
 
 ## Como decidir se uma prop de UI existe
 

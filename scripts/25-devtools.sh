@@ -338,7 +338,6 @@ if [[ -n ${AGENTS_BRANCH} ]]; then
       continue
     fi
     AGENTS_CHECKOUT="${_cam}"
-    AGENTS_ENTRADA="${_entrada}"
     break
   done < <(pacotes_pi)
 

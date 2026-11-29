@@ -34,6 +34,13 @@ jobs:
           done
           echo "sintaxe OK em ${#scripts[@]} arquivo(s) shell"
 
+      - name: guarda da config do Hyprland
+        shell: bash
+        run: |
+          # luajit compila o hyprland.lua sem executar (a base lê Lua, não hyprlang)
+          dnf -q -y install luajit >/dev/null
+          ./tests/hyprland-config-guard.sh
+
   lint:
     name: shellcheck
     runs-on: ubuntu-latest

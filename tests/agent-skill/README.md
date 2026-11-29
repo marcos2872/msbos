@@ -20,7 +20,7 @@ da trilha de auditoria.
   instalados). O teste **não instala** a skill; ele valida o que está instalado.
 - `hyprpolkitagent` instalado **e** iniciado pelo Hyprland:
   `spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"` no
-  `~/.config/hypr/hyprland.conf` (fora do bloco `binds`).
+  `~/.config/hypr/hyprland.lua` (fora do bloco `binds`).
 - Terminal dentro da sessão Hyprland (com `DBUS_SESSION_BUS_ADDRESS` e
   `XDG_SESSION_ID`), para o `pkexec` conseguir falar com o agente polkit.
 - O repositório desta branch disponível (o teste lê `scripts/60-agent-skill.sh`
@@ -230,7 +230,7 @@ Observações de método:
 - O `tuned` é apenas reiniciado; nenhuma configuração é alterada.
 - A fase 3 deixa entradas no `dnf history` (desfazíveis com
   `dnf history undo <ID>`) e no log de auditoria.
-- O teste não edita `~/.config/hypr/hyprland.conf`,
+- O teste não edita `~/.config/hypr/hyprland.lua`,
   `/etc`, PAM, greetd, SELinux, fstab ou GRUB.
 - O único `sudo` é o do passo manual de leitura do log (fase 5), executado pelo
   usuário.

@@ -1,6 +1,6 @@
 // msbos — launcher (o "Spotlight" do macOS).
 // Abre com Super+Space; digitar filtra os .desktop, Enter abre o primeiro,
-// Esc (ou clique fora) fecha. O IPC é o que o hyprland.conf chama:
+// Esc (ou clique fora) fecha. O IPC é o que o hyprland.lua chama:
 //   quickshell ipc call launcher toggle
 import QtQuick
 import QtQuick.Layouts

@@ -214,7 +214,7 @@ hyprctl configerrors          # what the compositor rejected
 
 If the key is not in `configerrors` and still does not apply, another line in the same file may
 override it (the last one wins) or an `exec-once` may be resetting it in the session. Remember:
-`~/.config/hypr/hyprland.conf` is installed **once** — your edits are preserved, but the shell
+`~/.config/hypr/hyprland.lua` is installed **once** — your edits are preserved, but the shell
 `.qml` files belong to the project and go back to defaults on the next install.
 
 ## Apps look light or lack Breeze Dark
@@ -388,7 +388,7 @@ hyprctl keyword monitor "HDMI-A-1,2560x1080@74.99,0x0,1"
 ```
 
 `hyprctl keyword` only lasts until the next login: to persist it, add a `monitor = ...` line to
-`~/.config/hypr/hyprland.conf` with the exact name `hyprctl monitors` printed. There is no
+`~/.config/hypr/hyprland.lua` with the exact name `hyprctl monitors` printed. There is no
 display applet in the msbos shell — configuration is file-based.
 installer and output names vary from machine to machine.
 
@@ -426,7 +426,7 @@ grep -o 'nvidia-drm.modeset=1' /proc/cmdline
   cp -a /path/file.msbos-bak /path/file
   ```
 
-- Personal configs (`hypr/hyprland.conf`, `.zshrc`, `alacritty.toml`,
+- Personal configs (`hypr/hyprland.lua`, `.zshrc`, `alacritty.toml`,
   `zed/*`) are not overwritten. To return to the default, delete the file and run
   `sudo bash scripts/50-configs.sh`.
 

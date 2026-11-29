@@ -76,7 +76,7 @@ Important details:
 - `install_file` uses `install -D -m` to create parent directories, set the destination's
   owner/SELinux context and preserve the asset mode. A `cp -a` would inherit the owner of
   whoever cloned the repo.
-- `install_file_once` guarantees that `~/.config/hypr/hyprland.conf`, `~/.zshrc` and other
+- `install_file_once` guarantees that `~/.config/hypr/hyprland.lua`, `~/.zshrc` and other
   personal files are **never** overwritten.
 - `render_file` exists for files that need a computed value (for example, `__MINFREE__` in the
   sysctl and `__TU_HOME__` in the control-center widget).
@@ -214,7 +214,7 @@ Everything is idempotent: it detects what already exists and skips it.
 - **Plasma Welcome**: installs `/etc/xdg/plasma-welcomerc`, locking only
   `ShowUpdatePage[$i]=false`; the post-update news page is hidden, but Welcome stays installed
   and, when installed, can still be opened manually.
-- **Hyprland**: installs `~/.config/hypr/hyprland.conf`, `hypridle.conf` and `hyprlock.conf`
+- **Hyprland**: installs `~/.config/hypr/hyprland.lua`, `hypridle.conf` and `hyprlock.conf`
   once (shortcuts and lock timings belong to the user; there is no system fallback because
   Hyprland does not read `/etc/xdg`).
 - **Shell (quickshell)**: the five `.qml` files (`shell`, `Bar`, `Launcher`, `Dock`, `Theme`)
@@ -284,7 +284,7 @@ CIL modules installed through `semodule`, not copied files.
 
 | Type | Examples | Policy |
 |---|---|---|
-| Personal config | `hypr/hyprland.conf`, `hypr/hypridle.conf`, `hypr/hyprlock.conf`, `.zshrc`, `alacritty.toml`, `zed/*` | `install_file_once` — never overwrites |
+| Personal config | `hypr/hyprland.lua`, `hypr/hypridle.conf`, `hypr/hyprlock.conf`, `.zshrc`, `alacritty.toml`, `zed/*` | `install_file_once` — never overwrites |
 | Project config | `quickshell/*.qml`, `/etc/xdg/plasma-welcomerc`, GTK/dconf theme, `profile.d`, wallpapers, helpers, `applications/msbos-usuarios.desktop`, `xdg-desktop-portal/hyprland-portals.conf` | `install_file` — updates with backup |
 | Third-party repo | `yum.repos.d/hyprland-copr.repo` (the `nett00n/hyprland` COPR, with `excludepkgs=quickshell*`) | `install_file` |
 | SELinux modules | `assets/selinux/*.cil` | Installed through `semodule` |

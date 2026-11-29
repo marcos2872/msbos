@@ -302,15 +302,15 @@ phase0() {
   else
     fail "PRE-POLKIT-AGENT" \
       "hyprpolkitagent não está rodando; confira o exec-once dele em"$'\n' \
-      '  ~/.config/hypr/hyprland.conf'
+      '  ~/.config/hypr/hyprland.lua'
   fi
 
-  if [[ -f "$HOME/.config/hypr/hyprland.conf" ]]; then
+  if [[ -f "$HOME/.config/hypr/hyprland.lua" ]]; then
     assert_grep "PRE-HYPR-POLKIT" \
       "config do Hyprland inicia o agente polkit" \
-      'hyprpolkitagent' "$HOME/.config/hypr/hyprland.conf"
+      'hyprpolkitagent' "$HOME/.config/hypr/hyprland.lua"
   else
-    fail "PRE-HYPR-POLKIT" "config do Hyprland ausente: $HOME/.config/hypr/hyprland.conf"
+    fail "PRE-HYPR-POLKIT" "config do Hyprland ausente: $HOME/.config/hypr/hyprland.lua"
   fi
 
   local missing=() p
@@ -363,11 +363,11 @@ phase0() {
     fi
   fi
 
-  if command -v Hyprland >/dev/null 2>&1 && [[ -f "$HOME/.config/hypr/hyprland.conf" ]]; then
+  if command -v Hyprland >/dev/null 2>&1 && [[ -f "$HOME/.config/hypr/hyprland.lua" ]]; then
     run Hyprland --verify-config
     assert_cmd "PRE-HYPR-VALIDATE" "config atual do Hyprland é válida" 0
   else
-    skip "PRE-HYPR-VALIDATE" "Hyprland ou hyprland.conf ausente"
+    skip "PRE-HYPR-VALIDATE" "Hyprland ou hyprland.lua ausente"
   fi
 }
 

@@ -52,7 +52,7 @@ bk() {
   d="${HOME}/.local/state/msbos/agent-backups/${ts}$(dirname "$(realpath "$f")")"
   mkdir -p "$d" && cp -a "$f" "$d/" && echo "backup: $d/$(basename "$f")"
 }
-bk ~/.config/hypr/hyprland.conf
+bk ~/.config/hypr/hyprland.lua
 ```
 
 Isso mantém `~/.config` limpo. Para restaurar: `cp -a <backup> <original>` e valide.
@@ -62,7 +62,7 @@ Isso mantém `~/.config` limpo. Para restaurar: `cp -a <backup> <original>` e va
 Depois de cada mudança aplicada, acrescente uma linha a `~/.local/state/msbos/agent-changes.log`:
 
 ```
-2026-10-21 14:03  hypr/hyprland.conf: layout.gaps 16 -> 8   | desfazer: cp -a <backup> ~/.config/hypr/hyprland.conf
+2026-10-21 14:03  hypr/hyprland.lua: layout.gaps 16 -> 8   | desfazer: cp -a <backup> ~/.config/hypr/hyprland.lua
 2026-10-21 14:10  dnf-install htop                        | desfazer: dnf history undo 42
 ```
 

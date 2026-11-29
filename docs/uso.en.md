@@ -8,7 +8,7 @@ stay available and use **Breeze Dark**.
 
 ## Shortcuts
 
-The shortcuts below are the defaults installed in `~/.config/hypr/hyprland.conf`. That file is
+The shortcuts below are the defaults installed in `~/.config/hypr/hyprland.lua`. That file is
 installed **once**: your choices survive re-runs of the installer.
 
 | Shortcut | Action |
@@ -34,7 +34,7 @@ installed **once**: your choices survive re-runs of the installer.
 | `XF86Audio*` / `XF86MonBrightness*` | Volume, media and brightness |
 
 The full compositor reference is at <https://wiki.hyprland.org>. Anything not listed above does
-not exist: to add it, edit `hyprland.conf` and press `Super+Shift+R`.
+not exist: to add it, edit `hyprland.lua` and press `Super+Shift+R`.
 
 ## The shell: quickshell
 
@@ -215,7 +215,7 @@ Discover/PackageKit: outside the selection it is removed and updates stay with D
 
 These files are installed **only when they do not exist yet** (`install_file_once`):
 
-- `~/.config/hypr/hyprland.conf`, `hypridle.conf` and `hyprlock.conf`
+- `~/.config/hypr/hyprland.lua`, `hypridle.conf` and `hyprlock.conf`
 - `~/.config/alacritty/alacritty.toml`
 - `~/.config/fastfetch/config.jsonc`
 - `~/.zshrc`
@@ -227,7 +227,7 @@ Re-running the installer does not overwrite these files. To return to the msbos 
 delete the file and run the responsible step:
 
 ```bash
-rm ~/.config/hypr/hyprland.conf
+rm ~/.config/hypr/hyprland.lua
 sudo bash scripts/50-configs.sh
 ```
 

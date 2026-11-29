@@ -10,7 +10,7 @@
 #   • ~/.agents/skills/msbos/                 skill (references/local.md: uma vez)
 #
 # Pré-requisito em runtime: um agente polkit rodando na sessão (o hyprpolkitagent
-# é um exec-once do hyprland.conf), senão o pkexec não consegue abrir a janela.
+# é um exec-once do hyprland.lua), senão o pkexec não consegue abrir a janela.
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
 require_fedora
@@ -71,7 +71,7 @@ fi
 if command -v pgrep >/dev/null 2>&1 \
    && ! pgrep -u "${TU}" -f 'hyprpolkitagent' >/dev/null 2>&1; then
   warn "agent-skill: hyprpolkitagent não está rodando na sessão de ${TU}"
-  warn "  confira o exec-once do hyprpolkitagent em ${TU_HOME}/.config/hypr/hyprland.conf"
+  warn "  confira o exec-once do hyprpolkitagent em ${TU_HOME}/.config/hypr/hyprland.lua"
 fi
 
 # a política foi carregada? (só em modo real)

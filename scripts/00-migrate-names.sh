@@ -196,7 +196,7 @@ for f in /etc/dnf/protected.d/*.omyfedora-off /etc/dnf/protected.d/*.myos-off; d
 done
 
 # ─── 4. Configs do usuário que o install_file_once não atualiza ─────────────
-patch_user_file "${TU_HOME}/.config/hypr/hyprland.conf" \
+patch_user_file "${TU_HOME}/.config/hypr/hyprland.lua" \
   -e 's|/usr/share/omyfedora-walls|/usr/share/msbos-walls|g' \
   -e 's|/usr/share/omyfedora|/usr/share/msbos|g' \
   -e 's|/usr/local/bin/omyfedora-|/usr/local/bin/msbos-|g' \

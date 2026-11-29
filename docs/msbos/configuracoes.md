@@ -64,7 +64,7 @@ Regras gerais:
 
 | Asset | Destino | Etapa | Modo |
 |---|---|---|---|
-| `hypr/hyprland.conf` | `~/.config/hypr/hyprland.conf` | `50` | `install_file_once` |
+| `hypr/hyprland.lua` | `~/.config/hypr/hyprland.lua` | `50` | `install_file_once` |
 | `xdg-desktop-portal/hyprland-portals.conf` | `~/.config/xdg-desktop-portal/hyprland-portals.conf` | `50` | `install_file` |
 | `gtk-3.0/settings.ini` | `~/.config/gtk-3.0/settings.ini` | `50` | `install_file` |
 | `gtk-4.0/settings.ini` | `~/.config/gtk-4.0/settings.ini` | `50` | `install_file` |
@@ -188,7 +188,7 @@ Nenhum outro asset usa `__VAR__`; os demais são instalados literalmente.
 | Config | Condição |
 |---|---|
 | `pam.d/greetd` | não sobrescreve o arquivo do pacote (que já traz `pam_selinux`): só restaura `greetd.msbos-bak`/`greetd.omyfedora-bak` ou instala o asset quando o arquivo falta ou perdeu `pam_selinux` |
-| `hypr/hyprland.conf` (home) | `install_file_once` — atalhos e tempos de idle nunca são sobrescritos (`hypridle.conf`/`hyprlock.conf` idem) |
+| `hypr/hyprland.lua` (home) | `install_file_once` — atalhos e tempos de idle nunca são sobrescritos (`hypridle.conf`/`hyprlock.conf` idem) |
 | `dbus-1/services/org.freedesktop.secrets.service` | só se `/usr/bin/ksecretd` existe (ou em dry-run) |
 | `jupyter/kernels/zed-python` | só se `python3-ipykernel` está instalado (ou em dry-run) |
 | `oomd.conf` | só se `/usr/lib/systemd/system/systemd-oomd.service` existe |

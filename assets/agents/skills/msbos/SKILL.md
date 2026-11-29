@@ -151,7 +151,7 @@ sudo — e a regra do root continua: só pelo helper do polkit. Para um item só
 
 ## Onde está cada coisa
 
-- Config do usuário (pode editar, com confirmação): `~/.config/hypr/hyprland.conf` (atalhos), `~/.config/hypr/hypridle.conf` e `hyprlock.conf` (idle/bloqueio), `~/.zshrc`, `~/.config/alacritty/alacritty.toml`, `~/.config/fastfetch/config.jsonc`
+- Config do usuário (pode editar, com confirmação): `~/.config/hypr/hyprland.lua` (atalhos), `~/.config/hypr/hypridle.conf` e `hyprlock.conf` (idle/bloqueio), `~/.zshrc`, `~/.config/alacritty/alacritty.toml`, `~/.config/fastfetch/config.jsonc`
 - **Não edite** (o msbos sobrescreve na atualização): `/etc/os-release` (a identidade do sistema) e `~/.config/quickshell/*.qml` (o shell do projeto).
 - Detalhes por assunto:
   - `references/hyprland.md` — sintaxe, validação, binds, monitores, idle

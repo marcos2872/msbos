@@ -41,7 +41,7 @@ pending; run it again with `--yes` to finish.
 - `/etc/msbos/allowed-units.list` and `protected.list`;
 - `/var/log/msbos/actions.log` (the old trail is appended);
 - wallpapers in `~/.config/msbos-walls/` and `/usr/share/msbos-walls/`;
-- `~/.config/hypr/hyprland.conf` and `~/.config/quickshell/*.qml` (paths are
+- `~/.config/hypr/hyprland.lua` and `~/.config/quickshell/*.qml` (paths are
   fixed, customizations stay);
 - `~/.agents/skills/msbos/references/local.md` and the
   `~/.local/state/msbos/agent-changes.log` history;

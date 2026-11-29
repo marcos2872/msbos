@@ -214,7 +214,7 @@ hyprctl configerrors          # o que o compositor recusou
 
 Se a chave não aparecer em `configerrors` e ainda assim não valer, ela pode ter sido sobrescrita
 por outra linha no mesmo arquivo (a última vence) ou por um `exec-once` que roda na sessão.
-Lembre: `~/.config/hypr/hyprland.conf` é instalado **uma vez** — suas edições são preservadas,
+Lembre: `~/.config/hypr/hyprland.lua` é instalado **uma vez** — suas edições são preservadas,
 mas os `.qml` do shell são do projeto e voltam ao padrão na próxima instalação.
 
 ## Apps claros ou sem o Breeze Dark
@@ -385,7 +385,7 @@ hyprctl keyword monitor "HDMI-A-1,2560x1080@74.99,0x0,1"
 ```
 
 O `hyprctl keyword` vale só até o próximo login: para persistir, acrescente a linha
-`monitor = ...` em `~/.config/hypr/hyprland.conf` com o **nome exato** que o `hyprctl monitors`
+`monitor = ...` em `~/.config/hypr/hyprland.lua` com o **nome exato** que o `hyprctl monitors`
 mostrou. Não existe applet de monitores no shell do msbos — a configuração é por arquivo.
 
 ## NVIDIA e híbridos
@@ -421,7 +421,7 @@ grep -o 'nvidia-drm.modeset=1' /proc/cmdline
   cp -a /caminho/arquivo.msbos-bak /caminho/arquivo
   ```
 
-- Configs pessoais (`hypr/hyprland.conf`, `.zshrc`, `alacritty.toml`, `zed/*`) não são
+- Configs pessoais (`hypr/hyprland.lua`, `.zshrc`, `alacritty.toml`, `zed/*`) não são
   sobrescritas. Para voltar ao padrão, apague o arquivo e rode
   `sudo bash scripts/50-configs.sh`.
 

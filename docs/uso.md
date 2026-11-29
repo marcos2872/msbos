@@ -8,7 +8,7 @@ continuam disponíveis e usam o **Breeze Dark**.
 
 ## Atalhos
 
-Os atalhos abaixo são os padrões instalados em `~/.config/hypr/hyprland.conf`. O arquivo é
+Os atalhos abaixo são os padrões instalados em `~/.config/hypr/hyprland.lua`. O arquivo é
 instalado **uma vez**: suas escolhas são preservadas nas reexecuções do instalador.
 
 | Atalho | Ação |
@@ -34,7 +34,7 @@ instalado **uma vez**: suas escolhas são preservadas nas reexecuções do insta
 | `XF86Audio*` / `XF86MonBrightness*` | Volume, mídia e brilho |
 
 A referência completa do compositor está em <https://wiki.hyprland.org>. O que não estiver
-mapeado acima não existe: para adicionar, edite o `hyprland.conf` e rode `Super+Shift+R`.
+mapeado acima não existe: para adicionar, edite o `hyprland.lua` e rode `Super+Shift+R`.
 
 ## O shell: quickshell
 
@@ -220,7 +220,7 @@ manter).
 
 Estes arquivos são instalados **somente se ainda não existirem** (`install_file_once`):
 
-- `~/.config/hypr/hyprland.conf`, `hypridle.conf` e `hyprlock.conf`
+- `~/.config/hypr/hyprland.lua`, `hypridle.conf` e `hyprlock.conf`
 - `~/.config/alacritty/alacritty.toml`
 - `~/.config/fastfetch/config.jsonc`
 - `~/.zshrc`
@@ -232,7 +232,7 @@ Uma reexecução do instalador não sobrescreve esses arquivos. Para voltar ao p
 msbos, apague o arquivo e rode a etapa responsável:
 
 ```bash
-rm ~/.config/hypr/hyprland.conf
+rm ~/.config/hypr/hyprland.lua
 sudo bash scripts/50-configs.sh
 ```
 

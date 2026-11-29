@@ -2,10 +2,12 @@
 
 ## Arquivos
 
-- **Config do usuário:** `~/.config/hypr/hyprland.conf` (instalada uma vez pelo msbos; é do usuário).
-- **Idle/bloqueio:** `~/.config/hypr/hypridle.conf` e `~/.config/hypr/hyprlock.conf` (instalados uma vez).
+- **Config do usuário:** `~/.config/hypr/hyprland.lua` (instalada uma vez pelo msbos; é do usuário).
+  O compositor desta base (0.57+) lê **Lua** — o antigo `hyprland.conf` do hyprlang **não é mais
+  lido**. Se o usuário falar em "hyprland.conf", explique isso antes de editar qualquer coisa.
+- **Idle/bloqueio:** `~/.config/hypr/hypridle.conf` e `hyprlock.conf` (esses dois continuam no
+  formato `.conf` simples; são projetos separados).
 - O Hyprland **não tem fallback de sistema** (`/etc/xdg`): o que vale é o arquivo do home.
-- Recarrega **ao salvar**? Não. Depois de editar: `hyprctl reload` (atalho `Super+Shift+R` no msbos).
 - O shell (barra, launcher, dock) é o **quickshell** do msbos: ver `references/quickshell.md`.
 
 ## Fluxo seguro de edição
@@ -13,52 +15,61 @@
 ```bash
 # 1. backup (ver seguranca.md)
 # 2. editar o arquivo
-# 3. recarregar
+# 3. validar SEM abrir sessão (é o único teste que não depende de GUI)
+Hyprland --verify-config          # imprime "config ok" ou a linha do erro
+# 4. aplicar na sessão em curso
 hyprctl reload
-# 4. conferir o que o compositor reclamou (erros de sintaxe aparecem aqui)
-hyprctl configerrors
-# 5. se falhar: restaurar o backup e recarregar de novo
+hyprctl configerrors              # o que o compositor recusou ao recarregar
 ```
 
-`hyprctl configerrors` é a validação de fato: o Hyprland ignora a linha inválida e segue com o
-resto, então "não quebrou" não quer dizer "aplicou".
+`Hyprland --verify-config` lê `~/.config/hypr/hyprland.lua` por padrão. Erro de Lua derruba a
+config **inteira** (não é como o hyprlang, que ignorava a linha): valide antes de recarregar.
 
-## Sintaxe (hyprlang)
+## Sintaxe (Lua, API `hl.*`)
 
-- Linha é `chave = valor` (fora de blocos) ou `chave = valor` dentro de um bloco `nome { ... }`.
-- Comentário: `#`. Variável: `$mod = SUPER` (usada como `$mod` nas binds).
-- Blocos principais: `general`, `decoration`, `animations`, `input`, `misc`, `xwayland`.
-- **Não invente chaves.** Confira `hyprctl --version` e a wiki da versão instalada
-  (https://wiki.hyprland.org) antes de usar uma chave que você não tem certeza que existe.
-- Chave desconhecida não derruba a sessão: entra em `hyprctl configerrors`.
+- Comentário: `--` (linha). Tabela: `{ chave = valor }`.
+- `hl.config({ general = {...}, decoration = {...}, input = {...}, misc = {...} })` — opções
+  agrupadas pelos mesmos nomes do antigo hyprlang, com `_` no lugar de `-`
+  (`gaps_in`, `tap_to_click`, `disable_hyprland_logo`).
+- `hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })`.
+- `hl.env("NOME", "valor")`.
+- `hl.curve(nome, { type = "bezier", points = { {x,y}, {x,y} } })` e
+  `hl.animation({ leaf = "windows", enabled = true, speed = 5, bezier = "nome" })`.
+- `hl.bind(teclas, acao, { opções })` — a ação é um `hl.dsp.*`, **não** uma string:
+  `hl.dsp.exec_cmd("alacritty")`, `hl.dsp.window.close()`, `hl.dsp.window.float({ action = "toggle" })`,
+  `hl.dsp.focus({ direction = "left" })`, `hl.dsp.focus({ workspace = 2 })`,
+  `hl.dsp.window.move({ workspace = 2 })`, `hl.dsp.window.drag()` (com `{ mouse = true }`),
+  `hl.dsp.exit()`, `hl.dsp.reload_config()`.
+- `hl.window_rule({ name = "x", match = { class = "^(pavucontrol)$" }, float = true })`.
+- `hl.on("hyprland.start", function() hl.exec_cmd("...") end)` — é o `exec-once` daqui.
+- `hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })`.
+- **Não invente nomes**: a lista de opções válidas está em `/usr/share/hypr/stubs/hl.meta.lua`
+  (instalado pelo pacote) e na wiki (<https://wiki.hypr.land>). Chave inexistente = erro na
+  validação.
 
 ## Atalhos e binds
 
-```ini
-bind = $mod, Return, exec, alacritty
-bind = $mod, Q, killactive
-bindm = $mod, mouse:272, movewindow
-bindel = , XF86AudioRaiseVolume, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+
+```lua
+local mod = "SUPER"
+hl.bind(mod .. " + Return", hl.dsp.exec_cmd("alacritty"))
+hl.bind(mod .. " + Q",      hl.dsp.window.close())
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+"),
+        { locked = true, repeating = true })
 ```
-
-- `bind` (com repetição), `bindl` (só no press), `bindel` (press e repeat), `bindm` (mouse).
-- O executável é o **último** campo e vai até o fim da linha: `exec, swaybg -i /caminho`.
-- Atenção: dentro do `exec`, `$` continua sendo variável do hyprlang. Para shell de verdade,
-  escreva um script em `~/.local/bin` e chame o script.
 
 Atalhos do msbos: `Super+Space` launcher · `Super+Return` terminal · `Super+B` Brave ·
 `Super+E` Zed · `Super+F` Dolphin · `Super+Q` fechar janela · `Super+W` tiling/flutuante ·
-`Super+1..5` workspaces · `Super+L` bloquear · `Super+Shift+M` sair · `Print` captura de região.
-Antes de **remover ou trocar** um desses, avise: o usuário pode perder o acesso ao terminal ou ao
-launcher.
+`Super+1..5` workspaces · `Super+L` bloquear · `Super+Shift+M` sair · `Super+Shift+R` recarregar ·
+`Print` captura de região. Antes de **remover ou trocar** um desses, avise: o usuário pode perder
+o acesso ao terminal ou ao launcher.
 
 ## O que executa comandos (tratar como execução de código)
 
-`exec-once = ...`, `exec = ...` dentro de `bind`, e `windowrule`. Mostre o comando exato na
-confirmação, mesmo no modo de confirmação reduzida. Nunca ponha ali nada copiado de fonte externa
-sem o usuário ler.
+`hl.exec_cmd(...)` (inclusive dentro do `hl.on("hyprland.start", ...)`) e qualquer ação
+`hl.dsp.exec_cmd` em um bind. Mostre o comando exato na confirmação, mesmo no modo de confirmação
+reduzida. Nunca ponha ali nada copiado de fonte externa sem o usuário ler.
 
-No msbos, o `exec-once` sobe: `quickshell` (shell), `msbos-wallpaper`, `hypridle`,
+O msbos sobe no `hyprland.start`: `quickshell` (shell), `msbos-wallpaper`, `hypridle`,
 `/usr/libexec/hyprpolkitagent` e o `dbus-update-activation-environment`. **O agente polkit depende
 disso**: sem ele o `pkexec` não abre a janela de senha.
 
@@ -66,8 +77,8 @@ disso**: sem ele o `pkexec` não abre a janela de senha.
 
 - Liste com `hyprctl monitors all` (nome, modo, escala, posição).
 - Mudar modo/escala/posição pode deixar o monitor sem imagem. **Sempre peça confirmação**.
-- A config do msbos usa uma regra só: `monitor = , preferred, auto, 1`. Para multi-monitor,
-  acrescente uma linha por monitor com o **nome exato** que o `hyprctl` mostrou.
+- A config do msbos usa uma regra só (`hl.monitor` com `output = ""`). Para multi-monitor,
+  acrescente uma chamada por monitor com o **nome exato** que o `hyprctl` mostrou.
 
 ## Bloqueio e idle
 

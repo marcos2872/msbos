@@ -4,7 +4,7 @@ O msbos separa o que é **do usuário** (nunca sobrescrito) do que é **do proje
 
 | Tipo | Exemplos | Política do msbos | Você pode editar? |
 |---|---|---|---|
-| Config pessoal | `~/.config/hypr/hyprland.conf`, `~/.zshrc`, `~/.config/alacritty/alacritty.toml`, `~/.config/zed/*` | Instalada uma vez, nunca sobrescrita | **Sim**, com confirmação |
+| Config pessoal | `~/.config/hypr/hyprland.lua`, `~/.zshrc`, `~/.config/alacritty/alacritty.toml`, `~/.config/zed/*` | Instalada uma vez, nunca sobrescrita | **Sim**, com confirmação |
 | Config do projeto | `~/.config/quickshell/*.qml`, `/etc/os-release` (identidade do sistema), tema GTK/dconf, `/etc/profile.d/msbos-*`, wallpapers, helpers em `/usr/local/bin` | Atualizada a cada instalação (backup `.msbos-bak`) | **Não** |
 | Paleta do tema | `settings.toml` (`[theme]`, escrita pela GUI) | Não é tocada pelo msbos | **Não**; use a GUI ou crie a sua |
 | Módulos SELinux | `assets/selinux/*.cil` | Instalados via `semodule` | **Nunca** |

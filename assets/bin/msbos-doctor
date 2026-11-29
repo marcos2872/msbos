@@ -230,7 +230,7 @@ else
   av 'sem render node de GPU (/dev/dri/renderD*) — veja o driver da GPU'
 fi
 
-hypr_cfg="${TU_HOME}/.config/hypr/hyprland.conf"
+hypr_cfg="${TU_HOME}/.config/hypr/hyprland.lua"
 if [[ -f ${hypr_cfg} ]]; then
   ok "config do Hyprland: ${hypr_cfg}"
 else
@@ -256,7 +256,7 @@ if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
   if pgrep -u "${TU}" -x quickshell >/dev/null 2>&1; then
     ok 'quickshell rodando na sessão'
   else
-    av 'quickshell não está rodando (confira o exec-once do hyprland.conf)'
+    av 'quickshell não está rodando (confira o exec-once do hyprland.lua)'
   fi
 else
   skip 'sem sessão Hyprland ativa — shell em execução não avaliado'

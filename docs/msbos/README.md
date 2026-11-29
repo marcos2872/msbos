@@ -234,7 +234,7 @@ erro visível no boot.
 ### 7.7 `50-configs.sh`
 
 Configura o ambiente do usuário e do sistema: `plasma-welcomerc` (só a página de novidades),
-config do Hyprland (`hyprland.conf`/`hypridle.conf`/`hyprlock.conf`, uma vez no home), o shell do
+config do Hyprland (`hyprland.lua`/`hypridle.conf`/`hyprlock.conf`, uma vez no home), o shell do
 quickshell (os cinco `.qml` sempre atualizados — é o shell do projeto), o portal do Hyprland,
 Breeze Dark (kdeglobals/kcminputrc só com chaves
 vazias, GTK3/4, dconf, gsettings), Plymouth/branding, wallpapers, apps padrão via `xdg-mime`/

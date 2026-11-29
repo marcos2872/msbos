@@ -42,7 +42,7 @@ pendente; rode de novo com `--yes` quando quiser concluir.
 - `/etc/msbos/allowed-units.list` e `protected.list`;
 - `/var/log/msbos/actions.log` (a trilha antiga é anexada);
 - wallpapers em `~/.config/msbos-walls/` e `/usr/share/msbos-walls/`;
-- `~/.config/hypr/hyprland.conf` e `~/.config/quickshell/*.qml` (paths são
+- `~/.config/hypr/hyprland.lua` e `~/.config/quickshell/*.qml` (paths são
   ajustados, personalizações ficam);
 - `~/.agents/skills/msbos/references/local.md` e o histórico
   `~/.local/state/msbos/agent-changes.log`;

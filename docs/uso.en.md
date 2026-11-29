@@ -277,16 +277,23 @@ Everything else is chosen at install time. With a terminal, `install.sh` opens a
 ```
 ── Apps opcionais ──
   Apps do dia a dia (KDE)
-    1) [ ] Captura de tela com anotação (Spectacle)
-    ...
+ > [ ] Captura de tela com anotação (Spectacle)
+   [ ] Calculadora (KCalc)
+   ...
   Desenvolvimento
-   15) [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
-   16) [x] Compiladores C/C++ (gcc, g++, make)
+   [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
+   [x] Compiladores C/C++ (gcc, g++, make)
+
+  11 de 28 marcados · ↑↓ navegam · Espaço marca ·
+  a = todos · n = nenhum · Enter confirma
 ```
 
-- **numbers** toggle the item (`15 17` flips two);
+- **↑ / ↓** move the cursor (the `>` marks the current line; `k`/`j` work too);
+- **Space** toggles the item under the cursor;
 - **a** selects all, **n** clears all;
-- **Enter** confirms whatever is checked.
+- **Enter** confirms whatever is checked, **Ctrl+C** aborts the installation.
+
+The screen is drawn in plain bash (no `dialog`/`newt`): it works over SSH, serial and a VT.
 
 What comes checked is the developer profile: CLI kit, compilers, Rust, Node, Python (with `uv`),
 GitHub CLI, PostgreSQL client (`psql`, `pg_dump`, `pg_restore`), Azure CLI, AWS CLI v2,

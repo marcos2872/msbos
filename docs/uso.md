@@ -285,16 +285,23 @@ Todo o resto é escolhido na hora de instalar. Com terminal, o `install.sh` abre
 ```
 ── Apps opcionais ──
   Apps do dia a dia (KDE)
-    1) [ ] Captura de tela com anotação (Spectacle)
-    ...
+ > [ ] Captura de tela com anotação (Spectacle)
+   [ ] Calculadora (KCalc)
+   ...
   Desenvolvimento
-   15) [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
-   16) [x] Compiladores C/C++ (gcc, g++, make)
+   [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
+   [x] Compiladores C/C++ (gcc, g++, make)
+
+  11 de 28 marcados · ↑↓ navegam · Espaço marca ·
+  a = todos · n = nenhum · Enter confirma
 ```
 
-- **números** alternam o item (`15 17` liga/desliga dois);
+- **↑ / ↓** movem o cursor (o `>` marca a linha atual; `k`/`j` também valem);
+- **Espaço** marca ou desmarca o item sob o cursor;
 - **a** marca tudo, **n** desmarca tudo;
-- **Enter** confirma o que está marcado.
+- **Enter** confirma o que está marcado, **Ctrl+C** aborta a instalação.
+
+A tela é desenhada em bash puro (sem `dialog`/`newt`): funciona em SSH, serial e VT.
 
 O que já vem marcado é o perfil de desenvolvedor: kit CLI, compiladores, Rust, Node, Python (com
 `uv`), GitHub CLI, cliente PostgreSQL (`psql`, `pg_dump`, `pg_restore`), Azure CLI, AWS CLI v2,

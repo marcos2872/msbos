@@ -973,11 +973,14 @@ sudo reboot"""
 
     tela = """── Apps opcionais ──
   Desenvolvimento
-   15) [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
-   16) [x] Compiladores C/C++ (gcc, g++, make)
+ > [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
+   [x] Compiladores C/C++ (gcc, g++, make)
    ...
-   23) [ ] Editor Zed
-   24) [ ] Editor VS Code"""
+   [ ] Editor Zed
+   [ ] Editor VS Code
+
+  11 de 28 marcados · ↑↓ navegam · Espaço marca ·
+  a = todos · n = nenhum · Enter confirma"""
 
     # ── camadas ─────────────────────────────────────────────────────────────
     layers = [
@@ -1100,8 +1103,8 @@ sudo reboot"""
 <section class="section" id="selecao">
   <div class="container">
     <h2>{L("O resto você marca", "The rest is up to you")}</h2>
-    <p class="section-intro">{L("Com terminal, o instalador abre uma tela em bash puro (roda em SSH, serial e VT, sem instalar nada antes) com 28 itens em três grupos: apps do dia a dia, escritório/navegador e desenvolvimento. Números alternam, <code>a</code> marca tudo, <code>n</code> limpa e Enter confirma.",
-                                "With a terminal, the installer opens a plain-bash screen (works over SSH, serial and VT, installing nothing first) with 28 items in three groups: everyday apps, office/browser and development. Numbers toggle, <code>a</code> selects all, <code>n</code> clears and Enter confirms.")}</p>
+    <p class="section-intro">{L("Com terminal, o instalador abre uma tela em bash puro (roda em SSH, serial e VT, sem instalar nada antes) com 28 itens em três grupos: apps do dia a dia, escritório/navegador e desenvolvimento. Setas navegam, Espaço marca, <code>a</code> marca tudo, <code>n</code> limpa e Enter confirma.",
+                                "With a terminal, the installer opens a plain-bash screen (works over SSH, serial and VT, installing nothing first) with 28 items in three groups: everyday apps, office/browser and development. Arrows navigate, Space toggles, <code>a</code> selects all, <code>n</code> clears and Enter confirms.")}</p>
     <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>{esc(tela)}</code></pre></div>
     <p class="section-intro">{L("O que já vem marcado é o perfil de dev: kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…), gcc, Rust, Node, Python com uv, GitHub CLI, cliente PostgreSQL (<code>pg_dump</code>/<code>pg_restore</code>), Azure e AWS CLI, contêineres e virtualização. Editores (Zed, VS Code) e DataGrip começam desmarcados. Sem terminal valem os mesmos padrões; para escolher sem interação, <code>--with zed,datagrip</code>, <code>--with all</code> ou <code>--with none</code>.",
                                 "What comes checked is the dev profile: CLI kit (rg, fd, bat, jq, delta, btop, direnv, strace…), gcc, Rust, Node, Python with uv, GitHub CLI, PostgreSQL client (<code>pg_dump</code>/<code>pg_restore</code>), Azure and AWS CLI, containers and virtualization. Editors (Zed, VS Code) and DataGrip start unchecked. Without a terminal the same defaults apply; to choose non-interactively use <code>--with zed,datagrip</code>, <code>--with all</code> or <code>--with none</code>.")}</p>

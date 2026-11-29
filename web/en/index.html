@@ -69,14 +69,17 @@ sudo reboot</code></pre></div>
 <section class="section" id="selecao">
   <div class="container">
     <h2>The rest is up to you</h2>
-    <p class="section-intro">With a terminal, the installer opens a plain-bash screen (works over SSH, serial and VT, installing nothing first) with 28 items in three groups: everyday apps, office/browser and development. Numbers toggle, <code>a</code> selects all, <code>n</code> clears and Enter confirms.</p>
+    <p class="section-intro">With a terminal, the installer opens a plain-bash screen (works over SSH, serial and VT, installing nothing first) with 28 items in three groups: everyday apps, office/browser and development. Arrows navigate, Space toggles, <code>a</code> selects all, <code>n</code> clears and Enter confirms.</p>
     <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>── Apps opcionais ──
   Desenvolvimento
-   15) [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
-   16) [x] Compiladores C/C++ (gcc, g++, make)
+ &gt; [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
+   [x] Compiladores C/C++ (gcc, g++, make)
    ...
-   23) [ ] Editor Zed
-   24) [ ] Editor VS Code</code></pre></div>
+   [ ] Editor Zed
+   [ ] Editor VS Code
+
+  11 de 28 marcados · ↑↓ navegam · Espaço marca ·
+  a = todos · n = nenhum · Enter confirma</code></pre></div>
     <p class="section-intro">What comes checked is the dev profile: CLI kit (rg, fd, bat, jq, delta, btop, direnv, strace…), gcc, Rust, Node, Python with uv, GitHub CLI, PostgreSQL client (<code>pg_dump</code>/<code>pg_restore</code>), Azure and AWS CLI, containers and virtualization. Editors (Zed, VS Code) and DataGrip start unchecked. Without a terminal the same defaults apply; to choose non-interactively use <code>--with zed,datagrip</code>, <code>--with all</code> or <code>--with none</code>.</p>
   </div>
 </section>

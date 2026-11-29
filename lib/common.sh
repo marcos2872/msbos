@@ -86,52 +86,117 @@ selecao_contem() {
 # pergunta o niri (padrão do Fedora ou fork com zoom) e define WITH_NIRI_ZOOM.
 # Lê de /dev/tty porque esta função roda antes do re-exec via sudo.
 tela_selecao() {
+  if [[ ! -t 0 || ! -t 1 ]]; then
+    log 'sem terminal interativo: valem os padrões do catálogo de apps'
+    return 0
+  fi
+
   local -A sel=()
-  local linha id grupo padrao rotulo i ans n=0 num g
-  local -a ids=()
+  local -a ids=() rotulos=() grupos=()
+  local linha id grupo padrao rotulo i
   for linha in "${MSBOS_CATALOGO[@]}"; do
     IFS='|' read -r id grupo padrao rotulo <<< "${linha}"
-    n=$((n + 1)); ids[n]="${id}"
+    ids+=("${id}")
+    rotulos+=("${rotulo}")
+    grupos+=("${grupo}")
     [[ ${padrao} == 1 ]] && sel[${id}]=1
   done
-  while :; do
-    printf '\n%s── Apps opcionais ──%s\n' "${C_INFO}" "${C_RST}"
-    printf 'O sistema e os apps essenciais (arquivos, terminal, editor simples, PDF,\n'
-    printf 'imagens, compactados e Configurações) já vêm sempre. Marque o resto:\n'
-    num=0
-    for g in 1 2 3; do
-      printf '\n  %s%s%s\n' "${C_INFO}" "${GRUPO_NOME[${g}]}" "${C_RST}"
-      for linha in "${MSBOS_CATALOGO[@]}"; do
-        IFS='|' read -r id grupo padrao rotulo <<< "${linha}"
-        [[ ${grupo} == "${g}" ]] || continue
-        num=$((num + 1))
-        printf '   %2d) [%s] %s\n' "${num}" "$([[ -n ${sel[${id}]:-} ]] && printf 'x' || printf ' ')" "${rotulo}"
-      done
+  local total=${#ids[@]} cur=0 linhas=0
+
+  # conta_marcados — quantos itens estão marcados agora
+  conta_marcados() {
+    local c=0 k
+    for k in "${ids[@]}"; do
+      [[ -n ${sel[${k}]:-} ]] && c=$((c + 1))
     done
-    # shellcheck disable=SC2059
-    read -r -p "${C_WARN}[? ]${C_RST} números para alternar · a=todos · n=nenhum · Enter=confirmar: " ans || ans=''
-    case "${ans}" in
-      '')
+    echo "${c}"
+  }
+
+  # desenha — imprime a tela e guarda quantas linhas usou, para redesenhar por
+  # cima (sem limpar a tela inteira e sem piscar)
+  desenha() {
+    local saida='' g_atual=''
+    saida+="${C_INFO}── Apps opcionais ──${C_RST}"$'\n'
+    # Atenção: toda linha desta tela tem de caber em 80 colunas — o redesenho
+    # conta linhas, e uma linha que quebra desalinha o cursor.
+    saida+='Os apps essenciais (arquivos, terminal, editor simples, PDF, imagens,'$'\n'
+    saida+='compactados e Configurações) já vêm sempre. Marque o resto (28 itens):'$'\n'
+    for ((i = 0; i < total; i++)); do
+      if [[ ${grupos[i]} != "${g_atual}" ]]; then
+        g_atual="${grupos[i]}"
+        saida+=$'\n'"  ${C_INFO}${GRUPO_NOME[${g_atual}]}${C_RST}"$'\n'
+      fi
+      local marca=' ' prefixo='   '
+      [[ -n ${sel[${ids[i]}]:-} ]] && marca='x'
+      if ((i == cur)); then prefixo="${C_OK} > ${C_RST}"; fi
+      saida+="${prefixo}[${marca}] ${rotulos[i]}"$'\n'
+    done
+    saida+=$'\n'"  $(conta_marcados) de ${total} marcados · ↑↓ navegam · Espaço marca ·"$'\n'
+    saida+='  a = todos · n = nenhum · Enter confirma'$'\n'
+    printf '%s' "${saida}"
+    linhas=$(printf '%s' "${saida}" | wc -l)
+  }
+
+  # redesenha — sobe o cursor as linhas da última tela e apaga o excedente
+  redesenha() {
+    printf '\033[%dA\033[J' "$((linhas + 1))"
+    desenha
+  }
+
+  # alterna <índice>
+  alterna() {
+    local k="${ids[$1]}"
+    if [[ -n ${sel[${k}]:-} ]]; then unset 'sel[${k}]'; else sel[${k}]=1; fi
+  }
+
+  # Restaura o cursor e sai de verdade no Ctrl+C (senão o read volta ao loop e
+  # o usuário fica preso na tela).
+  trap 'printf "\033[?25h\n"; exit 130' INT TERM
+  printf '\033[?25l'   # esconde o cursor durante a navegação
+  desenha
+
+  local tecla resto
+  while :; do
+    IFS= read -rsn1 tecla || tecla=''
+    case "${tecla}" in
+      $'\e')
+        # Setas chegam como ESC [ A / ESC [ B. O timeout cobre o ESC sozinho
+        # (0.2s de folga: mais curto, um pedaço da sequência se perde).
+        resto=''
+        IFS= read -rsn2 -t 0.2 resto || resto=''
+        case "${resto}" in
+          '[A')
+            if ((cur > 0)); then cur=$((cur - 1)); fi
+            ;;
+          '[B')
+            if ((cur < total - 1)); then cur=$((cur + 1)); fi
+            ;;
+        esac
+        ;;
+      ' ')
+        alterna "${cur}"
+        ;;
+      ''|$'\n'|$'\r')
         break
         ;;
       a|A)
-        for linha in "${MSBOS_CATALOGO[@]}"; do sel[${linha%%|*}]=1; done
+        for i in "${ids[@]}"; do sel[${i}]=1; done
         ;;
       n|N)
         sel=()
         ;;
-      *)
-        for num in ${ans//,/ }; do
-          if [[ ${num} =~ ^[0-9]+$ ]] && ((num >= 1 && num <= ${#ids[@]})); then
-            id="${ids[num]}"
-            if [[ -n ${sel[${id}]:-} ]]; then unset 'sel[${id}]'; else sel[${id}]=1; fi
-          else
-            warn "item inválido: '${num}' (use 1-${#ids[@]}, a ou n)"
-          fi
-        done
+      j)
+        if ((cur < total - 1)); then cur=$((cur + 1)); fi
+        ;;
+      k)
+        if ((cur > 0)); then cur=$((cur - 1)); fi
         ;;
     esac
+    redesenha
   done
+  printf '\033[?25h'   # devolve o cursor
+  trap - INT TERM
+
   local escolhidos=()
   for id in "${ids[@]}"; do
     [[ -n ${sel[${id}]:-} ]] && escolhidos+=("${id}")

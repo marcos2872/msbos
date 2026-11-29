@@ -92,8 +92,8 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
 `assets/**` (arquivos instalados no sistema).
 
 - `lib/common.sh` também guarda o **catálogo de apps opcionais** (`MSBOS_CATALOGO`:
-  `id|grupo|padrão|rótulo`) e a **tela de seleção** (`tela_selecao`, checklist numerado em bash
-  puro — sem `dialog`/`newt`, funciona em SSH/serial/VT). O `install.sh` mostra a tela quando há
+  `id|grupo|padrão|rótulo`) e a **tela de seleção** (`tela_selecao`, checklist navegável em bash
+  puro — setas movem, Espaço marca, `a`/`n`/Enter, sem `dialog`/`newt`; funciona em SSH/serial/VT). O `install.sh` mostra a tela quando há
   terminal e não veio `--with`/`--yes`; as etapas só consultam `selecao_contem <id>`. Sem
   `MSBOS_WITH` (etapa rodada avulsa), valem os padrões do catálogo; `MSBOS_WITH=none` desliga
   tudo.

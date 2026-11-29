@@ -117,12 +117,17 @@ OS: msbos (base Fedora Linux 45) x86_64</code></pre></div>
 <p>Todo o resto é escolhido na hora de instalar. Com terminal, o <code>install.sh</code> abre uma tela:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span></div><pre><code>── Apps opcionais ──
   Apps do dia a dia (KDE)
-    1) [ ] Captura de tela com anotação (Spectacle)
-    ...
+ &gt; [ ] Captura de tela com anotação (Spectacle)
+   [ ] Calculadora (KCalc)
+   ...
   Desenvolvimento
-   15) [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
-   16) [x] Compiladores C/C++ (gcc, g++, make)</code></pre></div>
-<ul><li><strong>números</strong> alternam o item (<code>15 17</code> liga/desliga dois);</li><li><strong>a</strong> marca tudo, <strong>n</strong> desmarca tudo;</li><li><strong>Enter</strong> confirma o que está marcado.</li></ul>
+   [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
+   [x] Compiladores C/C++ (gcc, g++, make)
+
+  11 de 28 marcados · ↑↓ navegam · Espaço marca ·
+  a = todos · n = nenhum · Enter confirma</code></pre></div>
+<ul><li><strong>↑ / ↓</strong> movem o cursor (o <code>&gt;</code> marca a linha atual; <code>k</code>/<code>j</code> também valem);</li><li><strong>Espaço</strong> marca ou desmarca o item sob o cursor;</li><li><strong>a</strong> marca tudo, <strong>n</strong> desmarca tudo;</li><li><strong>Enter</strong> confirma o que está marcado, <strong>Ctrl+C</strong> aborta a instalação.</li></ul>
+<p>A tela é desenhada em bash puro (sem <code>dialog</code>/<code>newt</code>): funciona em SSH, serial e VT.</p>
 <p>O que já vem marcado é o perfil de desenvolvedor: kit CLI, compiladores, Rust, Node, Python (com <code>uv</code>), GitHub CLI, cliente PostgreSQL (<code>psql</code>, <code>pg_dump</code>, <code>pg_restore</code>), Azure CLI, AWS CLI v2, contêineres (podman + lazydocker) e virtualização (QEMU/KVM + libvirt + virt-manager). <strong>Editores</strong> (Zed, VS Code) e <strong>DataGrip</strong> vêm desmarcados: são escolha sua.</p>
 <p>Sem terminal (CI, kickstart, <code>--yes</code>) a tela não aparece e valem esses mesmos padrões. Para escolher sem interação:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo ./install.sh --with zed,vscode,datagrip,brave   # ids separados por vírgula

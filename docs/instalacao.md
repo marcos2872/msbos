@@ -115,7 +115,7 @@ variáveis da instalação.
 | `--user NOME` | Usuário-alvo da configuração (padrão: quem chamou o sudo) |
 | `--gpu-profile P` | Força `auto`, `intel`, `amd`, `nvidia`, `hybrid` ou `none` |
 | `--skip-remove` | Nunca remove pacotes; apenas instala e ajusta serviços |
-| `--extras all\|none\|ask` | Apps opcionais (ONLYOFFICE, Brave, LocalSend, SSH_Orchestrator, Discover/PackageKit). `ask` (padrão) pergunta quando há terminal; sem terminal ou com `--yes` vale `none` |
+| `--with LISTA` | Apps opcionais a instalar: ids do catálogo separados por vírgula (`--with zed,brave,node`), `all` ou `none`. Sem `--with` e com terminal, o instalador abre a **tela de seleção** |
 | `--agents ask\|pi\|opencode\|none` | Agente de IA do usuário: instala a CLI e o `agents-config` (branch `pi` ou `main`) + `sync.sh`. `ask` (padrão) pergunta quando há terminal |
 | `--with-niri-zoom` | Instala o niri com zoom por output (fork opt-in do PR niri#3246; compila em podman e usa `/usr/local/bin/niri`) |
 | `-h`, `--help` | Mostra a ajuda extraída do cabeçalho do `install.sh` |

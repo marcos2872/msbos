@@ -42,7 +42,7 @@ meta numérica de RAM: o consumo varia com o kernel, os drivers, a GPU e o hardw
 | Sessão gráfica | **niri** — compositor Wayland com tiling rolável |
 | Shell | **Noctalia v5** — barra, launcher, notificações, OSD e lock screen |
 | Login | **greetd** + Noctalia Greeter (substitui o Plasma Login Manager) |
-| Apps | Apps do **KDE** essenciais + Zed, lazydocker… (ONLYOFFICE, Brave, LocalSend e SSH_Orchestrator com `--extras`) |
+| Apps | Apps do **KDE** essenciais + o que você marcar na **tela de seleção** do instalador (editores, escritório, navegador, bancos, nuvem…) |
 | Tema dos apps | **Breeze Dark** (Qt via `kdeglobals`, GTK via dconf/`settings.ini`) |
 | Terminal | **alacritty** translúcido com blur + **zsh** com autocomplete + **fastfetch** enxuto |
 | Dev | Rust (rustup), Node LTS via nvm, gcc/make, GitHub CLI, kit CLI (rg/fd/bat/jq/delta/btop/direnv…), KVM/libvirt, agente de IA opcional (`--agents`) |

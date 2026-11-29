@@ -218,6 +218,58 @@ The installer sets these for the target user:
 To change them, use KDE settings or `xdg-settings`/`xdg-mime`. The installer sets these
 defaults and reapplies them when you run the `50-configs.sh` step (or `install.sh`) again.
 
+## Optional apps: the selection screen
+
+By default the msbos installs **only the system**: session (niri + Noctalia), audio, network,
+portals, Breeze Dark theme, terminal, shell and the KDE apps that handle everyday files —
+**Dolphin**, **Konsole**, **KWrite**, **Okular**, **Gwenview**, **Ark** and the system
+**Settings**. Without them a double-click would open an empty "Open with".
+
+Everything else is chosen at install time. With a terminal, `install.sh` opens a screen:
+
+```
+── Apps opcionais ──
+  Apps do dia a dia (KDE)
+    1) [ ] Captura de tela com anotação (Spectacle)
+    ...
+  Desenvolvimento
+   15) [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
+   16) [x] Compiladores C/C++ (gcc, g++, make)
+```
+
+- **numbers** toggle the item (`15 17` flips two);
+- **a** selects all, **n** clears all;
+- **Enter** confirms whatever is checked.
+
+What comes checked is the developer profile: CLI kit, compilers, Rust, Node, Python (with `uv`),
+GitHub CLI, PostgreSQL client (`psql`, `pg_dump`, `pg_restore`), Azure CLI, AWS CLI v2,
+containers (podman + lazydocker) and virtualization (QEMU/KVM + libvirt + virt-manager).
+**Editors** (Zed, VS Code) and **DataGrip** start unchecked: they are your call.
+
+Without a terminal (CI, kickstart, `--yes`) the screen does not appear and those same defaults
+apply. To choose non-interactively:
+
+```bash
+sudo ./install.sh --with zed,vscode,datagrip,brave   # comma-separated ids
+sudo ./install.sh --with all                          # everything
+sudo ./install.sh --with none                         # system only
+```
+
+The ids are: `spectacle`, `kcalc`, `filelight`, `kinfocenter`, `sysmonitor`, `partitionmanager`,
+`elisa`, `dragon`, `kwalletgui`, `brave`, `office`, `localsend`, `sshorch`, `discover`,
+`kitcli`, `gcc`, `rust`, `node`, `python`, `gh`, `postgres`, `azcli`, `awscli`, `containers`,
+`virt`, `zed`, `vscode`, `datagrip`. A wrong id is rejected before anything is installed.
+
+To add an app later, run the dev step with what you want (it is idempotent):
+
+```bash
+sudo env MSBOS_WITH=zed,datagrip bash scripts/25-devtools.sh
+```
+
+The selection only **installs** — it never removes what you already have. The single exception is
+Discover/PackageKit: outside the selection it is removed and updates stay with DNF (use
+`--skip-remove` to keep it).
+
 ## Personal configurations
 
 These files are installed **only when they do not exist yet** (`install_file_once`):

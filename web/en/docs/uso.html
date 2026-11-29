@@ -46,7 +46,7 @@
         <span class="eyebrow eyebrow--accent">msbos · Daily use</span>
         <h1>Daily use</h1>
         <p>niri shortcuts, Noctalia, theme, wallpapers and greeter.</p>
-        <div class="doc-meta"><span>8 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/uso.en.md" rel="noopener">View on GitHub</a></div>
+        <div class="doc-meta"><span>9 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/uso.en.md" rel="noopener">View on GitHub</a></div>
       </header>
       <div class="prose">
 
@@ -99,6 +99,26 @@ OS: msbos (base Fedora Linux 45) x86_64</code></pre></div>
 <p>The installer sets these for the target user:</p>
 <div class="table-wrap"><table><thead><tr><th>Type</th><th>App</th></tr></thead><tbody><tr><td>Browser (http/https)</td><td>Brave</td></tr><tr><td>File manager</td><td>Dolphin</td></tr><tr><td>Text editor</td><td>KWrite</td></tr><tr><td>Images</td><td>Gwenview</td></tr><tr><td>PDF</td><td>Okular</td></tr><tr><td>Video</td><td>Dragon Player</td></tr><tr><td>Audio</td><td>Elisa</td></tr></tbody></table></div>
 <p>To change them, use KDE settings or <code>xdg-settings</code>/<code>xdg-mime</code>. The installer sets these defaults and reapplies them when you run the <code>50-configs.sh</code> step (or <code>install.sh</code>) again.</p>
+<h2 id="optional-apps-the-selection-screen">Optional apps: the selection screen</h2>
+<p>By default the msbos installs <strong>only the system</strong>: session (niri + Noctalia), audio, network, portals, Breeze Dark theme, terminal, shell and the KDE apps that handle everyday files — <strong>Dolphin</strong>, <strong>Konsole</strong>, <strong>KWrite</strong>, <strong>Okular</strong>, <strong>Gwenview</strong>, <strong>Ark</strong> and the system <strong>Settings</strong>. Without them a double-click would open an empty "Open with".</p>
+<p>Everything else is chosen at install time. With a terminal, <code>install.sh</code> opens a screen:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>── Apps opcionais ──
+  Apps do dia a dia (KDE)
+    1) [ ] Captura de tela com anotação (Spectacle)
+    ...
+  Desenvolvimento
+   15) [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
+   16) [x] Compiladores C/C++ (gcc, g++, make)</code></pre></div>
+<ul><li><strong>numbers</strong> toggle the item (<code>15 17</code> flips two);</li><li><strong>a</strong> selects all, <strong>n</strong> clears all;</li><li><strong>Enter</strong> confirms whatever is checked.</li></ul>
+<p>What comes checked is the developer profile: CLI kit, compilers, Rust, Node, Python (with <code>uv</code>), GitHub CLI, PostgreSQL client (<code>psql</code>, <code>pg_dump</code>, <code>pg_restore</code>), Azure CLI, AWS CLI v2, containers (podman + lazydocker) and virtualization (QEMU/KVM + libvirt + virt-manager). <strong>Editors</strong> (Zed, VS Code) and <strong>DataGrip</strong> start unchecked: they are your call.</p>
+<p>Without a terminal (CI, kickstart, <code>--yes</code>) the screen does not appear and those same defaults apply. To choose non-interactively:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>sudo ./install.sh --with zed,vscode,datagrip,brave   # comma-separated ids
+sudo ./install.sh --with all                          # everything
+sudo ./install.sh --with none                         # system only</code></pre></div>
+<p>The ids are: <code>spectacle</code>, <code>kcalc</code>, <code>filelight</code>, <code>kinfocenter</code>, <code>sysmonitor</code>, <code>partitionmanager</code>, <code>elisa</code>, <code>dragon</code>, <code>kwalletgui</code>, <code>brave</code>, <code>office</code>, <code>localsend</code>, <code>sshorch</code>, <code>discover</code>, <code>kitcli</code>, <code>gcc</code>, <code>rust</code>, <code>node</code>, <code>python</code>, <code>gh</code>, <code>postgres</code>, <code>azcli</code>, <code>awscli</code>, <code>containers</code>, <code>virt</code>, <code>zed</code>, <code>vscode</code>, <code>datagrip</code>. A wrong id is rejected before anything is installed.</p>
+<p>To add an app later, run the dev step with what you want (it is idempotent):</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span><button type="button" class="codeblock__copy" data-copy>copy</button></div><pre><code>sudo env MSBOS_WITH=zed,datagrip bash scripts/25-devtools.sh</code></pre></div>
+<p>The selection only <strong>installs</strong> — it never removes what you already have. The single exception is Discover/PackageKit: outside the selection it is removed and updates stay with DNF (use <code>--skip-remove</code> to keep it).</p>
 <h2 id="personal-configurations">Personal configurations</h2>
 <p>These files are installed <strong>only when they do not exist yet</strong> (<code>install_file_once</code>):</p>
 <ul><li><code>~/.config/niri/config.kdl</code></li><li><code>~/.config/noctalia/config.toml</code></li><li><code>~/.config/alacritty/alacritty.toml</code></li><li><code>~/.config/fastfetch/config.jsonc</code></li><li><code>~/.zshrc</code></li><li><code>~/.config/zed/settings.json</code> and the other files from <code>assets/zed/</code></li><li><code>~/.face</code> (default avatar)</li><li><code>~/.config/autostart/sealertauto.desktop</code> and <code>org.kde.xwaylandvideobridge.desktop</code></li></ul>
@@ -135,7 +155,7 @@ sudo fwupdmgr update</code></pre></div>
       </div>
       <nav class="doc-pager" aria-label="Paginação"><a href="instalacao.html" class="prev"><span>Previous</span>Installation</a><a href="arquitetura.html" class="next"><span>Next</span>Architecture</a></nav>
     </article>
-    <aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="depth-2"><a href="#shortcuts">Shortcuts</a></li><li class="depth-3"><a href="#noctalia-and-apps">Noctalia and apps</a></li><li class="depth-3"><a href="#windows-and-columns-niri">Windows and columns (niri)</a></li><li class="depth-3"><a href="#workspaces">Workspaces</a></li><li class="depth-2"><a href="#niri-zoom-optional">Niri zoom (optional)</a></li><li class="depth-2"><a href="#noctalia-v5">Noctalia v5</a></li><li class="depth-3"><a href="#the-two-configuration-layers">The two configuration layers</a></li><li class="depth-3"><a href="#wallpaper">Wallpaper</a></li><li class="depth-2"><a href="#app-theme-breeze-dark">App theme: Breeze Dark</a></li><li class="depth-2"><a href="#system-name-msbos-everywhere">System name (msbos everywhere)</a></li><li class="depth-2"><a href="#default-apps">Default apps</a></li><li class="depth-2"><a href="#personal-configurations">Personal configurations</a></li><li class="depth-2"><a href="#login-screen-greetd--noctalia-greeter">Login screen (greetd + Noctalia Greeter)</a></li><li class="depth-2"><a href="#plasma-shell-removal">Plasma shell removal</a></li><li class="depth-2"><a href="#updates">Updates</a></li><li class="depth-2"><a href="#next-steps">Next steps</a></li></ul></aside>
+    <aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="depth-2"><a href="#shortcuts">Shortcuts</a></li><li class="depth-3"><a href="#noctalia-and-apps">Noctalia and apps</a></li><li class="depth-3"><a href="#windows-and-columns-niri">Windows and columns (niri)</a></li><li class="depth-3"><a href="#workspaces">Workspaces</a></li><li class="depth-2"><a href="#niri-zoom-optional">Niri zoom (optional)</a></li><li class="depth-2"><a href="#noctalia-v5">Noctalia v5</a></li><li class="depth-3"><a href="#the-two-configuration-layers">The two configuration layers</a></li><li class="depth-3"><a href="#wallpaper">Wallpaper</a></li><li class="depth-2"><a href="#app-theme-breeze-dark">App theme: Breeze Dark</a></li><li class="depth-2"><a href="#system-name-msbos-everywhere">System name (msbos everywhere)</a></li><li class="depth-2"><a href="#default-apps">Default apps</a></li><li class="depth-2"><a href="#optional-apps-the-selection-screen">Optional apps: the selection screen</a></li><li class="depth-2"><a href="#personal-configurations">Personal configurations</a></li><li class="depth-2"><a href="#login-screen-greetd--noctalia-greeter">Login screen (greetd + Noctalia Greeter)</a></li><li class="depth-2"><a href="#plasma-shell-removal">Plasma shell removal</a></li><li class="depth-2"><a href="#updates">Updates</a></li><li class="depth-2"><a href="#next-steps">Next steps</a></li></ul></aside>
   </div>
 </div>
 </main>

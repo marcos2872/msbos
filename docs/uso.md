@@ -227,6 +227,58 @@ Para trocar, use as configurações do KDE ou `xdg-settings`/`xdg-mime`. O insta
 esses padrões e os reaplica quando você roda a etapa `50-configs.sh` (ou o `install.sh`) de
 novo.
 
+## Apps opcionais: a tela de seleção
+
+O msbos instala por padrão **só o sistema**: sessão (niri + Noctalia), áudio, rede, portais,
+tema Breeze Dark, terminal, shell e os apps KDE que resolvem os arquivos do dia a dia —
+**Dolphin**, **Konsole**, **KWrite**, **Okular**, **Gwenview**, **Ark** e as **Configurações do
+sistema**. Sem eles o duplo-clique abriria "Abrir com" vazio.
+
+Todo o resto é escolhido na hora de instalar. Com terminal, o `install.sh` abre uma tela:
+
+```
+── Apps opcionais ──
+  Apps do dia a dia (KDE)
+    1) [ ] Captura de tela com anotação (Spectacle)
+    ...
+  Desenvolvimento
+   15) [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
+   16) [x] Compiladores C/C++ (gcc, g++, make)
+```
+
+- **números** alternam o item (`15 17` liga/desliga dois);
+- **a** marca tudo, **n** desmarca tudo;
+- **Enter** confirma o que está marcado.
+
+O que já vem marcado é o perfil de desenvolvedor: kit CLI, compiladores, Rust, Node, Python (com
+`uv`), GitHub CLI, cliente PostgreSQL (`psql`, `pg_dump`, `pg_restore`), Azure CLI, AWS CLI v2,
+contêineres (podman + lazydocker) e virtualização (QEMU/KVM + libvirt + virt-manager).
+**Editores** (Zed, VS Code) e **DataGrip** vêm desmarcados: são escolha sua.
+
+Sem terminal (CI, kickstart, `--yes`) a tela não aparece e valem esses mesmos padrões. Para
+escolher sem interação:
+
+```bash
+sudo ./install.sh --with zed,vscode,datagrip,brave   # ids separados por vírgula
+sudo ./install.sh --with all                          # tudo
+sudo ./install.sh --with none                         # só o sistema
+```
+
+Os ids são: `spectacle`, `kcalc`, `filelight`, `kinfocenter`, `sysmonitor`, `partitionmanager`,
+`elisa`, `dragon`, `kwalletgui`, `brave`, `office`, `localsend`, `sshorch`, `discover`,
+`kitcli`, `gcc`, `rust`, `node`, `python`, `gh`, `postgres`, `azcli`, `awscli`, `containers`,
+`virt`, `zed`, `vscode`, `datagrip`. Um id errado é recusado antes de qualquer instalação.
+
+Para acrescentar um app depois, rode a etapa de dev com o que você quer (ela é idempotente):
+
+```bash
+sudo env MSBOS_WITH=zed,datagrip bash scripts/25-devtools.sh
+```
+
+A seleção só **instala** — nunca remove o que você já tem. A única exceção é o Discover/PackageKit:
+fora da seleção, ele é removido e as atualizações ficam com o DNF (use `--skip-remove` para
+manter).
+
 ## Configurações pessoais
 
 Estes arquivos são instalados **somente se ainda não existirem** (`install_file_once`):
@@ -288,11 +340,10 @@ O shell removido inclui `plasma-desktop`, `plasma-workspace`, `plasma-login-mana
 configuração `/etc/xdg/plasma-welcomerc` desativa somente a página de novidades pós-update, sem
 desativar o app.
 
-A loja Discover, o notifier e todos os pacotes `plasma-discover*` só existem com `--extras`
-(`all`, ou respondendo sim à pergunta da instalação): com eles, os pacotes já instalados são
-mantidos e marcados como user-installed, assim como PackageKit, e notificações/atualizações via
-Discover continuam disponíveis. Sem extras, o msbos **remove** Discover e PackageKit e as
-atualizações ficam com o DNF. Os demais apps KDE
+A loja Discover, o notifier e os pacotes `plasma-discover*` só existem se o item **Discover +
+PackageKit** for marcado na tela de seleção: aí os pacotes já instalados são mantidos e marcados
+como user-installed, e notificações/atualizações via Discover continuam disponíveis. Fora da
+seleção, o msbos **remove** Discover e PackageKit e as atualizações ficam com o DNF. Os demais apps KDE
 selecionados (Dolphin, Konsole, Kate/KWrite, Okular, Gwenview, Spectacle, Dragon, Elisa…) e os pacotes que
 mantêm o visual e os portais do KDE funcionando (`plasma-integration`, `plasma-breeze`,
 `plasma-systemsettings`, `polkit-kde`, `xdg-desktop-portal-kde`, `pam-kwallet`, `kde-gtk-config`,

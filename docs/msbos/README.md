@@ -100,7 +100,7 @@ instalação com `--yes`.
 |---|---|---|
 | `00-migrate-names.sh` | migra instalação antiga (nomes/paths/estado) | move diretórios, desabilita units antigas, faz backup; no-op em instalação nova |
 | `10-gpu.sh` | detecta GPU e instala driver | RPM Fusion, `akmod-nvidia` + `nvidia-drm.modeset=1`, microcode, `profile.d/msbos-nvidia.sh` |
-| `20-stack.sh` | stack base, apps, curadoria | núcleo niri/Noctalia/greetd/áudio/portais, apps KDE, Zed, extras opcionais (Brave/ONLYOFFICE/SSH_Orchestrator/LocalSend/Discover via `--extras`), remoção de jogos/PIM/LibreOffice, agendamento da remoção do Plasma |
+| `20-stack.sh` | stack base, apps, curadoria | núcleo niri/Noctalia/greetd/áudio/portais, apps KDE essenciais, apps opcionais da tela de seleção (Brave/ONLYOFFICE/LocalSend/SSH_Orchestrator/Discover/KDE extras), remoção de jogos/PIM/LibreOffice, agendamento da remoção do Plasma |
 | `25-devtools.sh` | ferramentas de desenvolvimento | gcc/make, `gh`, ipykernel/matplotlib, Rust (rustup), Node (nvm), pnpm/yarn, `@virtualization` + libvirtd |
 | `30-services.sh` | serviços do systemd | greetd assume o boot, DMs mascarados, daemons dispensáveis desligados, `tuned`/`oomd`, socket podman, módulo SELinux |
 | `40-tuning.sh` | memória e desempenho | zram zstd, sysctl, `compress=zstd:1` no btrfs, governor `performance` (sem bateria), oomd, perfil tuned |

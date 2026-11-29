@@ -156,9 +156,11 @@ O driver efetivo só vale depois do reboot.
 - **Bluetooth**: instala `bluez` apenas se houver adaptador.
 - **Greeter**: sem `--no-greeter`, adiciona o repo Terra e instala `noctalia-greeter`; se
   falhar, avisa e o greetd usa o greeter padrão.
-- **Apps do usuário**: Zed (sempre) pelo script oficial, com symlink em `/usr/local/bin`.
-  Com `--extras`: Brave e ONLYOFFICE pelos repos oficiais, SSH_Orchestrator pelo RPM da release
-  no GitHub e LocalSend pelo flatpak oficial do Flathub.
+- **Apps opcionais**: vêm da tela de seleção (`MSBOS_WITH`). Só os apps KDE que resolvem os
+  MIME padrão (Dolphin, Konsole, KWrite, Okular, Gwenview, Ark) e as Configurações do sistema
+  entram sempre. Brave e ONLYOFFICE pelos repos oficiais, SSH_Orchestrator pelo RPM da release
+  no GitHub, LocalSend pelo flatpak oficial do Flathub e os demais KDE (Spectacle, KCalc,
+  Filelight, Elisa, Dragon…) direto do repo do Fedora.
 - **Shell do Plasma**: se não houver `--skip-remove`, simula a transação com
   `dnf remove --assumeno` e aborta se algum app/suporte mantido aparecer no plano; só então
   pergunta via `exige_ok` e **agenda** a remoção para o próximo boot com

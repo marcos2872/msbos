@@ -42,7 +42,7 @@ rename-guard, o build do site e os checks pós-instalação.
 | `--user NOME` | Usuário-alvo da configuração (padrão: quem chamou o sudo) |
 | `--gpu-profile P` | Força `auto\|intel\|amd\|nvidia\|hybrid\|none` |
 | `--skip-remove` | Nunca remove pacotes (só instala e ajusta serviços) |
-| `--extras ask\|all\|none` | Apps opcionais (ONLYOFFICE, Brave, LocalSend, SSH_Orchestrator, Discover/PackageKit); `ask` pergunta quando há terminal |
+| `--with LISTA` | Apps opcionais a instalar: csv de ids do catálogo, `all` ou `none`. Sem `--with` e com terminal, abre a tela de seleção |
 | `--agents ask\|pi\|opencode\|none` | Agente de IA do usuário; define a branch do `agents-config` (`pi` → `pi`, `opencode` → `main`) |
 | `--with-niri-zoom` | Instala o niri com zoom por output (fork opt-in do PR niri#3246; compila em podman e usa `/usr/local/bin/niri`) |
 
@@ -91,6 +91,12 @@ desempenho**: boot, serviços rodando/habilitados, zram e top 5 por RSS), `syste
 Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN-*.sh` (etapas) →
 `assets/**` (arquivos instalados no sistema).
 
+- `lib/common.sh` também guarda o **catálogo de apps opcionais** (`MSBOS_CATALOGO`:
+  `id|grupo|padrão|rótulo`) e a **tela de seleção** (`tela_selecao`, checklist numerado em bash
+  puro — sem `dialog`/`newt`, funciona em SSH/serial/VT). O `install.sh` mostra a tela quando há
+  terminal e não veio `--with`/`--yes`; as etapas só consultam `selecao_contem <id>`. Sem
+  `MSBOS_WITH` (etapa rodada avulsa), valem os padrões do catálogo; `MSBOS_WITH=none` desliga
+  tudo.
 - `install.sh` — parseia flags, exporta as variáveis, reexecuta via `sudo` (exceto em `--dry-run`)
   e executa `scripts/[0-9][0-9]-*.sh` em ordem lexicográfica. Basta criar `scripts/60-foo.sh` para
   entrar no fluxo automaticamente.
@@ -113,10 +119,10 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     `auto/intel/amd/nvidia/hybrid/none`; NVIDIA (binário ou `akmod`, `nvidia-drm.modeset=1`,
     offload GL via `/etc/profile.d/msbos-nvidia.sh`).
   - `20-stack.sh` — núcleo (niri, Noctalia, greetd, PipeWire, portais), utilitários, zsh + fonte,
-    lazydocker, **perfil de extras** (`--extras`: pergunta na instalação; sem terminal ou com
-    `--yes` fica em `none`) que decide Brave, ONLYOFFICE, SSH_Orchestrator, LocalSend e
-    Discover/PackageKit, **curadoria dos apps KDE e do LibreOffice** (remove jogos/PIM/ajuda e a
-    suíte LibreOffice — o escritório do msbos é o ONLYOFFICE, com `--extras` — respeitando
+    **apps opcionais da seleção** (`MSBOS_WITH`: Brave, ONLYOFFICE, SSH_Orchestrator, LocalSend,
+    Discover/PackageKit e os KDE extras), **curadoria dos apps KDE e do LibreOffice** (remove
+    jogos/PIM/ajuda e a suíte LibreOffice — o escritório do msbos é o ONLYOFFICE, item da
+    seleção — respeitando
     `--skip-remove`; com extras mantém a loja, o notifier e os pacotes `plasma-discover*`
     instalados e marca-os, junto com PackageKit, como user-installed; sem extras remove
     Discover/PackageKit e atualiza só pelo DNF), garante Dolphin, Konsole, Kate/KWrite, Okular,
@@ -124,9 +130,13 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     marca os garantidos como user-installed — imunes à cascata; tema Breeze Dark via
     plasma-integration/breeze-*) e
     **agendamento** da remoção do shell do Plasma.
-  - `25-devtools.sh` — gcc/make, **kit CLI** (ripgrep, fd, bat, jq, git-delta, btop, direnv,
-    strace, hyperfine, shellcheck, tig, tmux, toolbox, uv), gh, ipykernel/matplotlib, Rust
-    (rustup), Node LTS via nvm, pnpm/yarn, **config base do git** (só preenche chaves vazias),
+  - `25-devtools.sh` — todos os itens abaixo são **da seleção** (`gcc`, `kitcli`, `python`,
+    `gh`, `rust`, `node`, `postgres`, `azcli`, `awscli`, `containers`, `virt`, `zed`, `vscode`,
+    `datagrip`): gcc/make, **kit CLI** (ripgrep, fd, bat, jq, git-delta, btop, direnv, strace,
+    hyperfine, shellcheck, tig, tmux, toolbox), o **Python** (uv + ipykernel/matplotlib), gh,
+    cliente PostgreSQL (psql/pg_dump/pg_restore), Azure CLI (repo do Fedora), AWS CLI v2 (zip
+    oficial), Rust (rustup), Node LTS via nvm, pnpm/yarn, QEMU/KVM + libvirt + virt-manager,
+    DataGrip (`/opt/datagrip`, tarball do JetBrains), **config base do git** (só preenche chaves vazias),
     **agente de IA opcional** (`--agents`: pergunta na instalação; `pi` instala o Pi pela
     `pi.dev/install.sh` + `agents-config` na branch `pi`, `opencode` instala a CLI v2 + branch
     `main`, e ambos rodam o `sync.sh` do repo) e virtualização (@virtualization + libvirtd no boot

@@ -107,7 +107,8 @@ sudo msbos-niri-zoom-remove
 ## Noctalia v5
 
 O Noctalia é o shell do desktop: barra, launcher, notificações, OSD, control center, lock
-screen e wallpaper. O visual padrão é o **Liquid Glass** com a paleta `macOS`: barra no topo
+screen e wallpaper. O visual padrão é **barra translúcida no topo** com a paleta builtin do Noctalia
+(`Noctalia`, a mesma que o shell usa sem personalização): barra no topo
 translúcida, dock de meia altura com auto-hide, painéis em vidro e animações mais rápidas.
 
 ### As duas camadas de configuração
@@ -129,9 +130,9 @@ Arquivos complementares em `~/.config/noctalia/`:
   atualiza este arquivo).
 - `91-widget-control-center.toml` — ícone do control center na barra (renderizado com o home
   do usuário).
-- `palettes/macOS.json` — paleta do tema. O msbos é dono dela e a atualiza com backup
-  `.msbos-bak`; para usar outra, crie uma paleta nova em `palettes/` e aponte
-  `custom_palette` no `config.toml`.
+- Paleta: o msbos **não** embarca nenhuma. O tema usa a builtin do Noctalia, e uma paleta
+  escolhida na GUI (Configurações → Aparência) fica no `settings.toml`, que vence o
+  `config.toml` — então ela sobrevive às reexecuções do instalador.
 
 Plugins habilitados por padrão no `settings.toml`: **tmelik/system-monitor** (a cápsula do
 início da barra, com CPU, GPU, RAM, disco e rede no mesmo widget; clique esquerdo abre a aba

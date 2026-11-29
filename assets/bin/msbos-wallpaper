@@ -4,9 +4,9 @@
 # Ordem de busca (1ª imagem encontrada):
 #   1) ~/.config/msbos-walls/
 #   2) /usr/share/msbos-walls/
-# Sem imagens → cor sólida mSurface da paleta macOS (#0B0B0D). O dono do
-# wallpaper é o Noctalia ([wallpaper.default] no settings.toml); este helper
-# é só fallback (ex.: sessão sem Noctalia).
+# Sem imagens → preto neutro (#0B0B0D, o mesmo tom do fundo do terminal). O
+# dono do wallpaper é o Noctalia ([wallpaper.default] no settings.toml); este
+# helper é só fallback (ex.: sessão sem Noctalia).
 
 set -u
 

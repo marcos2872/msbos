@@ -138,7 +138,7 @@ grep -F "$(getent passwd "$USER" | cut -d: -f7)" /etc/shells</code></pre></div>
 <ol><li><p>Look for the same key in both files:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>grep -n 'key_name' ~/.config/noctalia/config.toml \
   ~/.local/state/noctalia/settings.toml</code></pre></div></li><li>Change the appearance through the <strong>Noctalia GUI</strong> (which rewrites <code>settings.toml</code>) or edit <code>config.toml</code> and remove/align the duplicate key in <code>settings.toml</code>. Do not edit <code>settings.toml</code> by hand unless necessary.</li><li>Log out and back in to reload the shell.</li></ol>
-<p>Reminder: <code>~/.config/noctalia/config.toml</code> is installed <strong>once</strong>; your edits are preserved. The files <code>90-greeter-sync.toml</code>, <code>91-widget-control-center.toml</code> and the <code>macOS.json</code> palette are updated by the installer (with backup).</p>
+<p>Reminder: <code>~/.config/noctalia/config.toml</code> is installed <strong>once</strong>; your edits are preserved. The files <code>90-greeter-sync.toml</code> and <code>91-widget-control-center.toml</code> are updated by the installer (with backup). msbos ships no palette — the theme uses Noctalia's builtin one, or whatever you pick in the GUI, which lives in <code>settings.toml</code> and is left alone.</p>
 <h2 id="apps-look-light-or-lack-breeze-dark">Apps look light or lack Breeze Dark</h2>
 <ol><li><p>Check <code>kdeglobals</code>:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>kreadconfig6 --file kdeglobals --group General --key ColorScheme

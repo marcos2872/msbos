@@ -45,7 +45,7 @@
         <span class="eyebrow">msbos · Solução de problemas</span>
         <h1>Solução de problemas</h1>
         <p>dnf, VM/GPU, flatpak, Noctalia, greeter e recuperação.</p>
-        <div class="doc-meta"><span>9 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/solucao-de-problemas.md" rel="noopener">Ver no GitHub</a></div>
+        <div class="doc-meta"><span>10 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/solucao-de-problemas.md" rel="noopener">Ver no GitHub</a></div>
       </header>
       <div class="prose">
 
@@ -139,7 +139,7 @@ grep -F "$(getent passwd "$USER" | cut -d: -f7)" /etc/shells</code></pre></div>
 <ol><li><p>Procure a mesma chave nos dois arquivos:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>grep -n 'nome_da_chave' ~/.config/noctalia/config.toml \
   ~/.local/state/noctalia/settings.toml</code></pre></div></li><li>Ajuste a aparência pela <strong>GUI do Noctalia</strong> (que reescreve o <code>settings.toml</code>) ou edite o <code>config.toml</code> e remova/alinhe a chave duplicada no <code>settings.toml</code>. Não edite o <code>settings.toml</code> à mão sem necessidade.</li><li>Saia e entre novamente para recarregar o shell.</li></ol>
-<p>Lembrete: <code>~/.config/noctalia/config.toml</code> é instalado <strong>uma vez</strong>; edições suas são preservadas. Já os arquivos <code>90-greeter-sync.toml</code>, <code>91-widget-control-center.toml</code> e a paleta <code>macOS.json</code> são atualizados pelo instalador (com backup).</p>
+<p>Lembrete: <code>~/.config/noctalia/config.toml</code> é instalado <strong>uma vez</strong>; edições suas são preservadas. Já os arquivos <code>90-greeter-sync.toml</code> e <code>91-widget-control-center.toml</code> são atualizados pelo instalador (com backup). O msbos não embarca paleta — a do tema é a builtin do Noctalia ou a que você escolher na GUI, que fica no <code>settings.toml</code> e não é tocada.</p>
 <h2 id="apps-claros-ou-sem-o-breeze-dark">Apps claros ou sem o Breeze Dark</h2>
 <ol><li><p>Confira o <code>kdeglobals</code>:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>kreadconfig6 --file kdeglobals --group General --key ColorScheme

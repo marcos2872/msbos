@@ -228,8 +228,9 @@ key**. If an appearance change does not show up:
 3. Log out and back in to reload the shell.
 
 Reminder: `~/.config/noctalia/config.toml` is installed **once**; your edits are preserved.
-The files `90-greeter-sync.toml`, `91-widget-control-center.toml` and the `macOS.json` palette
-are updated by the installer (with backup).
+The files `90-greeter-sync.toml` and `91-widget-control-center.toml` are updated by the
+installer (with backup). msbos ships no palette — the theme uses Noctalia's builtin one, or
+whatever you pick in the GUI, which lives in `settings.toml` and is left alone.
 
 ## Apps look light or lack Breeze Dark
 

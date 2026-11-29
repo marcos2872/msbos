@@ -120,7 +120,7 @@ niri msg action spawn -- /usr/bin/pkexec /usr/local/libexec/msbos-priv <subcoman
 ## Onde está cada coisa
 
 - Config do usuário (pode editar, com confirmação): `~/.config/niri/config.kdl`, `~/.config/noctalia/config.toml`, `~/.zshrc`, `~/.config/alacritty/alacritty.toml`
-- **Não edite** (o msbos sobrescreve na atualização): `/etc/xdg/niri/config.kdl`, `90-greeter-sync.toml`, `91-widget-control-center.toml` e `~/.config/noctalia/palettes/*.json` (inclusive `macOS.json`). Para paleta pessoal, crie **outro** arquivo e aponte `custom_palette`, ou use a GUI do Noctalia.
+- **Não edite** (o msbos sobrescreve na atualização): `/etc/xdg/niri/config.kdl`, `90-greeter-sync.toml` e `91-widget-control-center.toml`. A paleta é sua: o msbos não embarca nenhuma (o tema usa a builtin do Noctalia) — troque pela GUI, ou crie um arquivo em `palettes/` e aponte `custom_palette`.
 - Detalhes por assunto:
   - `references/niri.md` — sintaxe, validação, monitores, atalhos
   - `references/noctalia.md` — camadas de configuração e comandos

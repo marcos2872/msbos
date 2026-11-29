@@ -19,15 +19,18 @@
 # existir, então uma personalização nunca é sobrescrita.
 # Referência: https://docs.noctalia.dev
 
+# Paleta: a builtin do próprio Noctalia. O msbos não entrega paleta própria —
+# quem quiser outra escolhe na GUI (Configurações → Aparência), e essa escolha
+# é gravada no settings.toml, que vence este arquivo.
 [theme]
-mode           = "dark"
-shell_mode     = "follow"
-source         = "custom"
-custom_palette = "macOS"
+mode       = "dark"
+shell_mode = "follow"
+source     = "builtin"
+builtin    = "Noctalia"
 
 # ─── Barra no topo, translúcida, itens em texto puro ────────────────────────
-# Corta o visual do Liquid Glass do macOS: barra 100% transparente (só blur e
-# sombra fraca) e itens sem ícone. capsule = false = sem pílulas nos widgets.
+# Barra 100% transparente (só blur e sombra fraca) e itens sem ícone.
+# capsule = false = sem pílulas nos widgets.
 [bar.default]
 position           = "top"
 thickness          = 28
@@ -51,7 +54,7 @@ font_family        = "Noto Sans"   # instalado por 20-stack.sh
 # reativar: basta enabled = true nos dois arquivos.
 # icon_size 24 (metade do default 48) + magnification 1.9 = ícone pequeno que
 # cresce sob o mouse. auto_hide + reserve_space = false = some ao tirar o
-# mouse e fica como overlay, sem roubar espaço das janelas (como no macOS).
+# mouse e fica como overlay, sem roubar espaço das janelas.
 [dock]
 enabled              = false
 position             = "bottom"

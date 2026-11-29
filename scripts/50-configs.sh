@@ -69,17 +69,9 @@ render_file "noctalia/91-widget-control-center.toml" \
   "${TU_HOME}/.config/noctalia/91-widget-control-center.toml" \
   "__TU_HOME__" "${TU_HOME}"
 
-# ─── 2a. Noctalia: paleta(s) do tema ────────────────────────────────────────
-# [theme] custom_palette (config.toml) aponta para "macOS", que o Noctalia
-# procura em ~/.config/noctalia/palettes/macOS.json. A paleta é parte do tema
-# que o msbos entrega, então usa install_file (com backup .msbos-bak): para
-# customizar, crie outra paleta nessa pasta e aponte custom_palette para ela.
-NOCT_CONF="${TU_HOME}/.config/noctalia"
-for paleta in "${MSBOS_ROOT}"/assets/noctalia/palettes/*.json; do
-  [[ -f ${paleta} ]] || continue
-  install_file "noctalia/palettes/$(basename "${paleta}")" \
-    "${NOCT_CONF}/palettes/$(basename "${paleta}")"
-done
+# O msbos não embarca paleta: o tema usa a builtin do Noctalia e uma paleta
+# escolhida na GUI fica no settings.toml (camada que vence o config.toml). Por
+# isso esta etapa não copia mais nada para ~/.config/noctalia/palettes/.
 
 # ─── 2b. Noctalia: defaults do msbos (settings + plugins) ────────────────────
 # A config real do Noctalia v5 vive em ~/.local/state/noctalia/ (settings.toml

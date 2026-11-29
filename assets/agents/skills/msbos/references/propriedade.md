@@ -7,7 +7,7 @@ O msbos separa o que é **do usuário** (nunca sobrescrito) do que é **do proje
 | Config pessoal | `~/.config/niri/config.kdl`, `~/.config/noctalia/config.toml`, `~/.zshrc`, `~/.config/alacritty/alacritty.toml`, `~/.config/zed/*` | Instalada uma vez, nunca sobrescrita | **Sim**, com confirmação |
 | Config do projeto | `/etc/xdg/niri/config.kdl`, tema GTK/dconf, `/etc/profile.d/msbos-*`, wallpapers, helpers em `/usr/local/` | Atualizada a cada instalação (backup `.msbos-bak`) | **Não** |
 | Estado da GUI | `~/.local/state/noctalia/settings.toml`, plugins | Instalado só se ausente | Prefira a GUI |
-| Paleta do tema | `~/.config/noctalia/palettes/macOS.json` | Atualizada com backup | **Não**; crie outra paleta |
+| Paleta do tema | `settings.toml` (`[theme]`, escrita pela GUI) | Não é tocada pelo msbos | **Não**; use a GUI ou crie a sua |
 | Módulos SELinux | `assets/selinux/*.cil` | Instalados via `semodule` | **Nunca** |
 | Esta skill | `~/.agents/skills/msbos/*` | Atualizada pelo instalador, **exceto** `references/local.md` | Só `references/local.md` (o usuário) |
 

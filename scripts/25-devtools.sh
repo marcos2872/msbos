@@ -208,6 +208,8 @@ fi
 # (~/.config/opencode) — o sync.sh de cada branch faz o trabalho.
 AGENTS_REPO="https://github.com/marcos2872/agents-config.git"
 AGENTS_DIR="${TU_HOME}/.local/share/agents-config"
+# Diretório do agente pi (o pacote do usuário é registrado no settings.json dele).
+AGENT_DIR="${PI_CODING_AGENT_DIR:-${TU_HOME}/.pi/agent}"
 AGENTS_CHOICE="${AGENTS}"
 if [[ ${AGENTS_CHOICE} == ask ]]; then
   AGENTS_CHOICE="$(pergunta_escolha 'Qual agente de IA instalar?' pi opencode nenhum)"
@@ -249,14 +251,18 @@ case "${AGENTS_CHOICE}" in
     ;;
 esac
 
-# agents-config: mesmo repo, branch conforme o agente. Idempotente: se já está
-# clonado, troca para a branch escolhida e atualiza; senão, clona.
-# O sync.sh roda como o usuário-alvo, mas a etapa roda como root: o PATH do root
-# não tem os binários do usuário (o pi da branch `pi` mora em ~/.pi/agent/bin, e
-# o sync aborta com "comando 'pi' não encontrado no PATH"). Passamos um PATH
-# explícito com os diretórios que os instaladores oficiais usam.
-# O `pi` é um script node (shebang /usr/bin/env node): sem o binário do nvm no
-# PATH o sync falha com "env: 'node': Arquivo ou diretório inexistente".
+# agents-config: mesmo repo, branch conforme o agente (pi → `pi`, opencode →
+# `main`). Idempotente: se já está clonado, atualiza e troca para a branch; se
+# não, clona.
+#
+# Duas armadilhas do ambiente:
+#   • o sync roda como o usuário-alvo com o PATH do root, que não tem os
+#     binários dele — o `pi` mora em ~/.local/bin e em ~/.pi/agent/bin, e o
+#     `sync.sh` da branch `pi` aborta sem `pi` (ou sem `node`, que é o
+#     interpretador dele: "env: 'node': Arquivo ou diretório inexistente");
+#   • se o pi JÁ tem este repo registrado como pacote, o checkout dele é o dono.
+#     Clonar uma segunda cópia registra dois pacotes iguais e o startup do pi
+#     vira uma lista de colisões de skill/prompt/extensão.
 NODE_BIN=''
 for _d in "${TU_HOME}"/.nvm/versions/node/*/bin; do
   [[ -d ${_d} ]] && NODE_BIN="${_d}"
@@ -264,6 +270,90 @@ done
 AGENTS_PATH="${TU_HOME}/.local/bin:${TU_HOME}/.pi/agent/bin:${TU_HOME}/.opencode/bin:${TU_HOME}/.cargo/bin"
 [[ -n ${NODE_BIN} ]] && AGENTS_PATH="${NODE_BIN}:${AGENTS_PATH}"
 AGENTS_PATH="${AGENTS_PATH}:/usr/local/bin:/usr/bin:/bin"
+
+# pacotes_pi — strings do array "packages" do settings.json do pi. O pi guarda o
+# caminho como foi registrado (relativo ao diretório do agente).
+pacotes_pi() {
+  [[ -r ${AGENT_DIR}/settings.json ]] || return 0
+  awk '
+    {
+      if (!dentro) {
+        if ($0 ~ /"packages"[[:space:]]*:[[:space:]]*\[/) {
+          linha = $0
+          sub(/.*"packages"[[:space:]]*:[[:space:]]*\[/, "", linha)
+          dentro = 1
+        } else {
+          next
+        }
+      } else {
+        linha = $0
+      }
+      while (match(linha, /"[^"]*"/)) {
+        print substr(linha, RSTART + 1, RLENGTH - 2)
+        linha = substr(linha, RSTART + RLENGTH)
+      }
+      if (linha ~ /\]/) exit
+    }
+  ' "${AGENT_DIR}/settings.json"
+}
+
+# checkout_do_agents_config <entrada> — caminho absoluto, se a entrada do
+# settings.json for um checkout deste repo.
+checkout_do_agents_config() {
+  local entrada="$1" cam url
+  case "${entrada}" in npm:*|'') return 1 ;; esac
+  cam="${entrada}"
+  [[ ${cam} == /* ]] || cam="${AGENT_DIR}/${cam}"
+  cam="$(cd "${cam}" 2>/dev/null && pwd -P)" || return 1
+  [[ -d ${cam}/.git ]] || return 1
+  url="$(git -C "${cam}" remote get-url origin 2>/dev/null || true)"
+  case "${url}" in
+    *marcos2872/agents-config*) echo "${cam}" ;;
+    *) return 1 ;;
+  esac
+}
+
+if [[ -n ${AGENTS_BRANCH} ]]; then
+  # 1) quem já tem o repo registrado no pi?
+  AGENTS_CHECKOUT=''
+  DUPLICATA_NOSSA=0
+  while IFS= read -r _entrada; do
+    _cam="$(checkout_do_agents_config "${_entrada}")" || continue
+    if [[ ${_cam} == "${AGENTS_DIR}" ]]; then
+      DUPLICATA_NOSSA=1
+      continue
+    fi
+    AGENTS_CHECKOUT="${_cam}"
+    AGENTS_ENTRADA="${_entrada}"
+    break
+  done < <(pacotes_pi)
+
+  if [[ -n ${AGENTS_CHECKOUT} ]]; then
+    log "dev: agents-config já registrado no pi em ${AGENTS_CHECKOUT} — não instalo uma segunda cópia"
+    # Cópia nossa registrada junto com a do usuário = colisão no startup do pi.
+    # Só o REGISTRO sai; o clone continua no disco (serve de cache).
+    if ((DUPLICATA_NOSSA)); then
+      if [[ ${DRY_RUN} == 1 ]]; then
+        log "dry-run: removeria o registro duplicado '../../.local/share/agents-config' do pi"
+      elif run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "PATH=${AGENTS_PATH}" \
+             pi remove '../../.local/share/agents-config' >/dev/null 2>&1; then
+        ok 'pi: registro duplicado do agents-config removido (o clone fica como cache)'
+      else
+        warn 'pi: não consegui remover o registro duplicado — rode: pi remove ../../.local/share/agents-config'
+      fi
+    fi
+    # Não trocamos a branch de um checkout de trabalho do usuário: só usamos a
+    # cópia se ela já estiver na branch pedida.
+    _branch_atual="$(git -C "${AGENTS_CHECKOUT}" branch --show-current 2>/dev/null || true)"
+    if [[ ${_branch_atual} != "${AGENTS_BRANCH}" ]]; then
+      warn "dev: esse checkout está na branch '${_branch_atual:-?}' e o msbos usa '${AGENTS_BRANCH}' — sync não executado (sua branch não é trocada)"
+      AGENTS_BRANCH=''
+    else
+      AGENTS_DIR="${AGENTS_CHECKOUT}"
+    fi
+  fi
+fi
+
 if [[ -n ${AGENTS_BRANCH} ]]; then
   log "dev: agents-config (branch ${AGENTS_BRANCH})"
   if [[ ${DRY_RUN} == 1 ]]; then

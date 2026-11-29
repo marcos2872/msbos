@@ -1,5 +1,5 @@
 ---
-name: Release do msbos
+name: release
 description: Prepara, publica e valida releases do msbos (tag anotada vX.Y.Z, notas em .github/release-notes, tarball com SHA256SUMS e GitHub Release). Use ao criar uma nova versão, subir tag, publicar ou republicar uma release, ou conferir uma release publicada.
 ---
 

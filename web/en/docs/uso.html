@@ -45,7 +45,7 @@
         <span class="eyebrow">msbos · Daily use</span>
         <h1>Daily use</h1>
         <p>niri shortcuts, Noctalia, theme, wallpapers and greeter.</p>
-        <div class="doc-meta"><span>11 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/uso.en.md" rel="noopener">View on GitHub</a></div>
+        <div class="doc-meta"><span>12 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/uso.en.md" rel="noopener">View on GitHub</a></div>
       </header>
       <div class="prose">
 
@@ -128,7 +128,7 @@ OS: msbos (base Fedora Linux 45) x86_64</code></pre></div>
 <ul><li><strong>↑ / ↓</strong> move the cursor (the <code>&gt;</code> marks the current line; <code>k</code>/<code>j</code> work too);</li><li><strong>Space</strong> toggles the item under the cursor;</li><li><strong>a</strong> selects all, <strong>n</strong> clears all;</li><li><strong>Enter</strong> confirms whatever is checked, <strong>Ctrl+C</strong> aborts the installation.</li></ul>
 <p>The screen is drawn in plain bash (no <code>dialog</code>/<code>newt</code>): it works over SSH, serial and a VT.</p>
 <p>After the 28 apps the same screen makes two single choices, also with <code>↑↓</code> and Space:</p>
-<ul><li><strong>AI agent</strong>: <code>pi</code> (Pi + <code>agents-config</code> from the <code>pi</code> branch), <code>opencode</code> (OpenCode CLI + <code>agents-config</code> from <code>main</code>) or <strong>none</strong> (the default). The chosen one is installed by the <code>25-devtools.sh</code> step, together with the config repo's <code>sync</code>.</li><li><strong>Niri</strong>: <strong>standard</strong> (the Fedora package, already selected) or <strong>with zoom</strong> (the msbos fork in <code>/usr/local/bin/niri</code>, built in a container — see <a href="#optional-niri-zoom">niri zoom</a>).</li></ul>
+<ul><li><strong>AI agent</strong>: <code>pi</code> (Pi + <code>agents-config</code> from the <code>pi</code> branch), <code>opencode</code> (OpenCode CLI + <code>agents-config</code> from <code>main</code>) or <strong>none</strong> (the default). The chosen one is installed by the <code>25-devtools.sh</code> step, together with the config repo's <code>sync</code>. If you already have an <code>agents-config</code> checkout registered in pi (say <code>~/Projetos/agents-config</code>), the installer uses that one — it does not create a second copy — and only runs <code>sync</code> when it is already on the right branch: your working branch is never switched.</li><li><strong>Niri</strong>: <strong>standard</strong> (the Fedora package, already selected) or <strong>with zoom</strong> (the msbos fork in <code>/usr/local/bin/niri</code>, built in a container — see <a href="#optional-niri-zoom">niri zoom</a>).</li></ul>
 <p>What comes checked is the developer profile: CLI kit, compilers, Rust, Node, Python (with <code>uv</code>), GitHub CLI, PostgreSQL client (<code>psql</code>, <code>pg_dump</code>, <code>pg_restore</code>), Azure CLI, AWS CLI v2, containers (podman + lazydocker) and virtualization (QEMU/KVM + libvirt + virt-manager). <strong>Editors</strong> (Zed, VS Code) and <strong>DataGrip</strong> start unchecked: they are your call.</p>
 <p>Without a terminal (CI, kickstart, <code>--yes</code>) the screen does not appear and those same defaults apply. To choose non-interactively:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo ./install.sh --with zed,vscode,datagrip,brave   # comma-separated ids

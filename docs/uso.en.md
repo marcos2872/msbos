@@ -299,7 +299,10 @@ After the 28 apps the same screen makes two single choices, also with `↑↓` a
 
 - **AI agent**: `pi` (Pi + `agents-config` from the `pi` branch), `opencode` (OpenCode CLI +
   `agents-config` from `main`) or **none** (the default). The chosen one is installed by the
-  `25-devtools.sh` step, together with the config repo's `sync`.
+  `25-devtools.sh` step, together with the config repo's `sync`. If you already have an
+  `agents-config` checkout registered in pi (say `~/Projetos/agents-config`), the installer uses
+  that one — it does not create a second copy — and only runs `sync` when it is already on the
+  right branch: your working branch is never switched.
 - **Niri**: **standard** (the Fedora package, already selected) or **with zoom** (the msbos fork
   in `/usr/local/bin/niri`, built in a container — see [niri zoom](#optional-niri-zoom)).
 

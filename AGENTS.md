@@ -140,8 +140,11 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     DataGrip (`/opt/datagrip`, tarball do JetBrains), **config base do git** (só preenche chaves vazias),
     **agente de IA opcional** (`--agents`: pergunta na instalação; `pi` instala o Pi pela
     `pi.dev/install.sh` + `agents-config` na branch `pi`, `opencode` instala a CLI v2 + branch
-    `main`, e ambos rodam o `sync.sh` do repo) e virtualização (@virtualization + libvirtd no boot
-    + usuário no grupo libvirt) — idempotente.
+    `main`, e ambos rodam o `sync.sh` do repo). Se o pi **já** tem esse repo registrado como
+    pacote, o msbos reaproveita aquele checkout em vez de clonar uma segunda cópia (duas cópias
+    registradas = colisão de skills/prompts no startup do pi) e nunca troca a branch de um
+    checkout de trabalho do usuário. Mais virtualização (@virtualization + libvirtd no boot +
+    usuário no grupo libvirt) — idempotente.
   - `30-services.sh` — greetd assume o boot (plasmalogin/gdm/sddm mascarados), desativa daemons
     dispensáveis (`abrt*` mascarado, rsyslog, atd, mcelog, stratisd, systemd-homed, smartd sem
     config; mantém auditd/ModemManager/switcheroo/pcscd sob demanda — nada de hardware ou

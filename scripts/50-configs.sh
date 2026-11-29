@@ -81,13 +81,13 @@ NOCT_STATE="${TU_HOME}/.local/state/noctalia"
 # O schema do settings.toml acompanha o Noctalia instalado: 5.6.0 (F45) grava
 # config_version 20; o 5.4.1 do F44 suporta só 16 e recusa o arquivo novo no
 # boot ("version 20 is newer than supported version 16"). Abaixo disso vai a
-# variante legacy (layout antigo, com dock) em assets/noctalia/.
+# variante legacy (layout antigo, sem taskbar) em assets/noctalia/.
 NOCT_VER="$(rpm -q --qf '%{VERSION}' noctalia 2>/dev/null || true)"
 NOCT_SETTINGS="noctalia/settings.toml"
 if [[ -n ${NOCT_VER} ]] &&
   [[ "$(printf '%s\n5.6.0\n' "${NOCT_VER}" | sort -V | head -n1)" != 5.6.0 ]]; then
   NOCT_SETTINGS="noctalia/settings-legacy.toml"
-  warn "noctalia ${NOCT_VER} (< 5.6.0): barra no layout antigo (capsule group + dock)"
+  warn "noctalia ${NOCT_VER} (< 5.6.0): barra no layout antigo (capsule group, sem taskbar)"
 fi
 if [[ -f ${NOCT_STATE}/settings.toml ]]; then
   # Reparo: um settings.toml com schema mais novo que o suportado é recusado

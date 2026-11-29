@@ -4,11 +4,11 @@
 # schema vai até config_version 16 — um arquivo com 20 é recusado no boot
 # ("version 20 is newer than supported version 16") e o shell cai nos defaults.
 # O 50-configs.sh escolhe esta variante pelo `rpm -q noctalia` e instala o
-# layouts/antigo: capsule_group com cpu/ram, dock ligado e sem taskbar na barra.
+# layouts/antigo: capsule_group com cpu/ram, sem taskbar na barra.
 #
 # O que vai aqui:
 #   - layout da barra ([bar.default])
-#   - dock ligado (o config.toml desliga o dock para a taskbar do schema 20)
+#   - dock desligado ([dock] enabled = false)
 #   - plugins habilitados ([plugins] — o código fica em plugins/)
 #   - ajustes de widgets ([widget.*]) e wallpaper padrão
 #
@@ -43,8 +43,8 @@ end = [
     "battery",
     "session"
 ]
-# taskbar não existe neste schema: o dock assume os apps abertos.
-# cpu/ram ficam num grupo cápsula (g1) no end, depois do tray.
+# taskbar não existe neste schema: os apps abertos ficam só nos atalhos
+# (Alt+Tab e Mod+O). cpu/ram ficam num grupo cápsula (g1) no end, depois do tray.
 # O control center fica no início; o launcher continua acessível por atalho
 # (Super+Space), mas não aparece como widget da barra (ver [widget.launcher]).
 start = [ "control-center", "workspaces" ]
@@ -61,9 +61,11 @@ start = [ "control-center", "workspaces" ]
     padding = 6.0
 
 [dock]
-# Ligado: é o dock que mostra os apps abertos nesta variante (o config.toml
-# desliga o dock porque no schema 20 quem faz isso é a taskbar).
-enabled = true
+# Desligado, como no arquivo principal (o msbos não usa dock). Neste schema
+# também não existe a taskbar: a troca de janelas fica no Alt+Tab (window
+# switcher do Noctalia) e no Mod+O (overview do niri). Para usar o dock aqui,
+# ligue também em assets/noctalia/config.toml.
+enabled = false
 
 [plugins]
 enabled = [ "tmelik/system-monitor", "raycursive/niri-displays" ]

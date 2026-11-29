@@ -65,7 +65,11 @@ pkexec /usr/local/libexec/msbos-priv <subcomando> ...      # polkit pede a senha
 | `dnf-upgrade [--refresh]` | atualiza o sistema (sem nomes de pacote) |
 | `svc-enable` / `svc-disable` / `svc-restart <unidade>` | só unidades da lista permitida |
 
-O que não está na lista o helper não faz. Não improvise: diga ao usuário o que seria preciso e deixe ele executar.
+**Instalar ou desinstalar app é sempre por aqui**: `pkexec ... dnf-install <pacote>`, e para
+remover `pkexec ... dnf-simulate-remove <pacote>` → `pkexec ... dnf-remove <pacote>`. Nunca
+`sudo dnf install` e nunca `sudo` para "conferir se funciona" — o polkit é a única porta para
+root nesta sessão (o pkexec pede a senha do usuário, e é isso que ele vê). O que não está na lista
+o helper não faz. Não improvise: diga ao usuário o que seria preciso e deixe ele executar.
 
 O helper **nunca reinicia nem desliga** a máquina. Depois de um upgrade, avise que o reinício é necessário e deixe o usuário reiniciar no terminal dele.
 
@@ -125,9 +129,11 @@ do usuário** numa tela de seleção (setas + Espaço) com três partes: os apps
 IA e o niri.
 
 Consequência para você, agente: **não presuma que um app está instalado.** Confira com
-`rpm -q <pacote>` (ou `command -v <app>`) antes. Se faltar, o caminho é o usuário reinstalar com a
-seleção (`sudo ./install.sh`) ou com a lista explícita (`sudo ./install.sh --with zed,datagrip`) —
-não instale por conta própria "porque o msbos traria".
+`rpm -q <pacote>` (ou `command -v <app>`) antes. Se faltar, **avise o usuário**: ele reinstala pelo
+terminal dele com a seleção (`sudo ./install.sh`) ou com a lista explícita
+(`sudo ./install.sh --with zed,datagrip`). Você **não** roda o instalador — ele reexecuta com
+sudo — e a regra do root continua: só pelo helper do polkit. Para um item só, é
+`pkexec ... dnf-install <pacote>`.
 
 | Flag | Para quê |
 |---|---|

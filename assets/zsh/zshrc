@@ -23,6 +23,27 @@ zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 # ─── Navegação ──────────────────────────────────────────────────────────────
 setopt AUTO_CD AUTO_PUSHD PUSHD_IGNORE_DUPS
 
+# ─── Aliases do dia a dia ───────────────────────────────────────────────────
+# Só o que substitui comando realmente usado; nada de alias que quebra script.
+alias ll='ls -lh'
+alias la='ls -lah'
+alias ..='cd ..'
+alias ...='cd ../..'
+# cat → bat: preserva o pipe (`cat x | y` vira texto sem pager); bat é só o
+# visualizador interativo.
+if command -v bat >/dev/null 2>&1; then
+  alias cat='bat --paging=never'
+fi
+alias gs='git status -sb'
+alias gd='git diff'
+alias gl='git log --oneline --graph -20'
+alias gsw='git switch'
+
+# ─── direnv: variáveis por projeto ao entrar no diretório ───────────────────
+if command -v direnv >/dev/null 2>&1; then
+  eval "$(direnv hook zsh)"
+fi
+
 # ─── Sugestões inline do histórico ──────────────────────────────────────────
 # Cor da paleta macOS do Noctalia (mPrimary #8E8E93) — mesma do shell.
 if [[ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then

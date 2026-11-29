@@ -128,38 +128,35 @@ else
   done
 fi
 
-# Migração do plugin local: 'opencode-go' virou 'agent-usage' (mesma função,
-# agora com abas por provider). O copia_plugin só cria diretórios ausentes,
-# então a versão antiga continuaria instalada e o Noctalia carregaria os dois
-# plugins. O diretório antigo é arquivado FORA de plugins/ — um diretório com
-# plugin.toml lá dentro seria descoberto de novo.
-legacy_plugin="${TU_HOME}/.local/share/noctalia/plugins/opencode-go"
-if [[ -d ${legacy_plugin} ]]; then
+# Plugins de chat/agente saíram do msbos: o widget 'agent-usage' não é mais
+# instalado nem habilitado. Um diretório já instalado continua sendo descoberto
+# pelo Noctalia, então ele é ARQUIVADO fora de plugins/ (reversível: basta mover
+# de volta) e os ids saem do settings.toml, com backup.
+NOCT_SETTINGS="${NOCT_STATE}/settings.toml"
+for antigo in agent-usage opencode-go; do
+  legacy_plugin="${TU_HOME}/.local/share/noctalia/plugins/${antigo}"
+  [[ -d ${legacy_plugin} ]] || continue
   if [[ ${DRY_RUN} == 1 ]]; then
-    log "dry-run: arquivaria o plugin antigo 'opencode-go' (substituído por 'agent-usage')"
+    log "dry-run: arquivaria o plugin '${antigo}' (plugin de agente removido do msbos)"
   else
     run_cmd mkdir -p "${TU_HOME}/.local/share/noctalia/plugin-archives"
     run_cmd mv "${legacy_plugin}" \
-      "${TU_HOME}/.local/share/noctalia/plugin-archives/opencode-go-$(date +%Y%m%d%H%M%S)"
-    log "noctalia: plugin antigo 'opencode-go' arquivado (substituído por 'agent-usage')"
+      "${TU_HOME}/.local/share/noctalia/plugin-archives/${antigo}-$(date +%Y%m%d%H%M%S)"
+    log "noctalia: plugin '${antigo}' arquivado (removido do msbos)"
   fi
-fi
-
-# O id do plugin também aparece no settings.toml do usuário (widget da barra e
-# lista de plugins habilitados). Renomeia só esse id, com backup; o resto da
-# personalização fica intacto. A segunda expressão colapsa a duplicata na
-# lista `enabled` quando o usuário já tinha habilitado o plugin novo.
-NOCT_SETTINGS="${NOCT_STATE}/settings.toml"
-if [[ -f ${NOCT_SETTINGS} ]] && grep -q 'msbos/opencode-go' "${NOCT_SETTINGS}"; then
+done
+# O id aparece como widget da barra (linha própria) e na lista `enabled`; as duas
+# expressões cobrem os dois casos e deixam o resto da personalização intacto.
+if [[ -f ${NOCT_SETTINGS} ]] && grep -qE 'msbos/(agent-usage|opencode-go)' "${NOCT_SETTINGS}"; then
   if [[ ${DRY_RUN} == 1 ]]; then
-    log "dry-run: renomearia 'msbos/opencode-go' → 'msbos/agent-usage' em settings.toml"
+    log "dry-run: removeria os ids 'msbos/agent-usage' do settings.toml"
   else
     run_cmd cp -a "${NOCT_SETTINGS}" "${NOCT_SETTINGS}.msbos-bak"
     run_cmd runuser -u "${TU}" -- sed -i \
-      -e 's#msbos/opencode-go#msbos/agent-usage#g' \
-      -e 's#"msbos/agent-usage", "msbos/agent-usage"#"msbos/agent-usage"#g' \
+      -e '/"msbos\/\(agent-usage\|opencode-go\)[^"]*",*$/d' \
+      -e 's/"msbos\/\(agent-usage\|opencode-go\)[^"]*", \{0,1\}//g' \
       "${NOCT_SETTINGS}"
-    log "noctalia: settings.toml migrado para 'msbos/agent-usage'"
+    log "noctalia: settings.toml limpo (backup em ${NOCT_SETTINGS}.msbos-bak)"
   fi
 fi
 
@@ -343,6 +340,53 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     || warn "ícones: falha ao atualizar o cache do hicolor"
 fi
 
+# ─── 2d-bis. Identidade do sistema: /etc/os-release ────────────────────────
+# Trocam o nome da distro o hostnamectl, o "Sobre o sistema" do KDE, o
+# fastfetch e os relatórios de bug — todos leem /etc/os-release ANTES de
+# /usr/lib/os-release. No Fedora, /etc/os-release é só um symlink para
+# /usr/lib/os-release, então NÃO existe drop-in oficial (o systemd 262 desta
+# base não suporta /etc/os-release.d — conferido em os-release(5)).
+#
+# A troca é feita gerando um arquivo REAL em /etc/os-release a partir da base
+# do Fedora e mexendo SÓ nos nomes visíveis (NAME/PRETTY_NAME). ID, ID_LIKE,
+# VERSION_ID, CPE_NAME e REDHAT_* ficam intactos de propósito: o dnf, os
+# repositórios, o require_fedora das etapas e o Bugzilla dependem deles.
+#
+# Limite conhecido: /etc/os-release não é %config do pacote, então um upgrade
+# do fedora-release pode restaurar o symlink e trazer "Fedora Linux" de volta.
+# É inofensivo — basta rodar esta etapa de novo (o msbos-doctor avisa quando
+# os dois arquivos divergem). Reversão manual: rm /etc/os-release &&
+# ln -s ../usr/lib/os-release /etc/os-release
+OSR_BASE='/usr/lib/os-release'
+if [[ -r ${OSR_BASE} ]]; then
+  osr_ver="$(sed -n 's/^VERSION_ID="\{0,1\}\([0-9]*\)"\{0,1\}$/\1/p' "${OSR_BASE}" | head -n1)"
+  osr_pretty="msbos"
+  [[ -n ${osr_ver} ]] && osr_pretty="msbos (base Fedora Linux ${osr_ver})"
+  if [[ ${DRY_RUN} == 1 ]]; then
+    log "dry-run: geraria /etc/os-release com NAME/PRETTY_NAME do msbos ('${osr_pretty}')"
+  else
+    osr_tmp="$(mktemp)"
+    if sed -e 's/^NAME=.*/NAME="msbos"/' \
+           -e "s|^PRETTY_NAME=.*|PRETTY_NAME=\"${osr_pretty}\"|" \
+           "${OSR_BASE}" > "${osr_tmp}"; then
+      # backup do conteúdo original UMA vez (-L segue o symlink: guardamos o texto)
+      if [[ ! -f /etc/os-release.msbos-bak ]]; then
+        run_cmd cp -L /etc/os-release /etc/os-release.msbos-bak 2>/dev/null || true
+      fi
+      if cmp -s "${osr_tmp}" /etc/os-release; then
+        log "os-release: identidade do msbos já aplicada — mantida"
+      elif run_cmd install -m 0644 "${osr_tmp}" /etc/os-release; then
+        ok "os-release: sistema identificado como '${osr_pretty}'"
+      else
+        warn "os-release: não consegui reescrever /etc/os-release"
+      fi
+    else
+      warn "os-release: falha ao gerar o arquivo a partir de ${OSR_BASE}"
+    fi
+    rm -f "${osr_tmp}"
+  fi
+fi
+
 # ─── 2e. Secret Service (KWallet) no niri ───────────────────────────────────
 # Apps Electron/Tauri (Delta, VS Code etc.) leem credenciais via libsecret,
 # que procura o nome org.freedesktop.secrets no barramento de sessão. O KWallet
@@ -519,26 +563,6 @@ else
   warn "zed: python3-ipykernel ausente — kernelspec do REPL não instalado (rode o 25-devtools.sh)"
 fi
 
-# ─── 5. OpenCode — configuração pessoal (agents-config) ─────────────────────
-# Repo público https://github.com/marcos2872/agents-config: agentes, skills,
-# commands e plugins. O sync.sh do repo copia tudo para ~/.config/opencode/
-# (com backup automático do que já existir).
-AGENTS_REPO="https://github.com/marcos2872/agents-config.git"
-AGENTS_DIR="${TU_HOME}/.local/share/agents-config"
-log "config: OpenCode (agents-config: agentes, skills, commands, plugins)"
-if [[ ${DRY_RUN} == 1 ]]; then
-  log "dry-run: clonaria ${AGENTS_REPO} → ${AGENTS_DIR} e rodaria ./sync.sh"
-elif [[ -d ${AGENTS_DIR}/.git ]]; then
-  run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" git -C "${AGENTS_DIR}" pull --ff-only \
-    || warn "agents-config: falha no git pull (seguindo com a cópia local)"
-  run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" bash "${AGENTS_DIR}/sync.sh" \
-    || warn "agents-config: falha ao aplicar o sync.sh"
-else
-  run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" git clone "${AGENTS_REPO}" "${AGENTS_DIR}" \
-    && run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" bash "${AGENTS_DIR}/sync.sh" \
-    || warn "agents-config: falha na configuração do OpenCode (clone/sync)"
-fi
-
 # ─── 6. Brave como navegador padrão (do usuário) ────────────────────────────
 if command -v brave-browser >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
   run_cmd runuser -u "${TU}" -- env "${TU_ENV[@]}" \
@@ -586,10 +610,13 @@ fi
 install_file "applications/msbos-usuarios.desktop" \
   "${TU_HOME}/.local/share/applications/msbos-usuarios.desktop"
 
-# ─── 7. Terminal: tema do alacritty + zsh com autocomplete ──────────────────
-# Também install_file_once: .zshrc e alacritty.toml são configs pessoais.
+# ─── 7. Terminal: tema do alacritty + zsh com autocomplete + fastfetch ─────
+# Também install_file_once: .zshrc, alacritty.toml e o config do fastfetch são
+# configs pessoais. O config do fastfetch só mostra as informações que
+# descrevem o msbos (niri, zram, monitores) — ver assets/fastfetch/config.jsonc.
 install_file_once "alacritty/alacritty.toml" "${TU_HOME}/.config/alacritty/alacritty.toml"
 install_file_once "zsh/zshrc" "${TU_HOME}/.zshrc"
+install_file_once "fastfetch/config.jsonc" "${TU_HOME}/.config/fastfetch/config.jsonc"
 
 # shell do usuário → zsh (caminho canônico /usr/bin/zsh)
 if command -v zsh >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
@@ -735,7 +762,7 @@ cat <<EOF
    • Atalhos: Super+T terminal (alacritty) · Super+Space launcher · Super+S control center
               Super+B Brave · Super+E Zed · Super+P monitores · Alt+Tab switcher
               Print screenshot (o restante são os defaults oficiais do niri)
-   • Editor: Zed · IA no terminal: opencode · Office: ONLYOFFICE
+   • Editor: Zed · Office: ONLYOFFICE (com --extras) · Agente de IA: --agents
      Arquivos na LAN: LocalSend · VMs: virt-manager (libvirt no próximo login)
 
  Verificações pós-reboot:

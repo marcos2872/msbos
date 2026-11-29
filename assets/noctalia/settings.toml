@@ -22,7 +22,6 @@ config_version = 15
 center = [ "clock", "media" ]
 end = [
     "tray",
-    "msbos/agent-usage:status",
     "group:g1",
     "notifications",
     "clipboard",
@@ -51,7 +50,7 @@ start = [ "control-center", "workspaces" ]
     padding = 6.0
 
 [plugins]
-enabled = [ "tmelik/system-monitor", "raycursive/niri-displays", "msbos/agent-usage" ]
+enabled = [ "tmelik/system-monitor", "raycursive/niri-displays" ]
 
 [shell]
 app_icon_color = "secondary"

@@ -10,12 +10,17 @@
 #   GPU_PROFILE auto|intel|amd|nvidia|hybrid|none
 #   SKIP_REMOVE 1 = nunca remove pacotes
 #   WITH_NIRI_ZOOM 1 = instala o niri com zoom por output (fork opt-in)
+#   EXTRAS      all|none|ask — apps opcionais (escritório, navegador, LocalSend,
+#               SSH_Orchestrator, Discover); ask pergunta quando há terminal
+#   AGENTS      pi|opencode|none|ask — agente de IA instalado (CLI + agents-config)
 
 : "${DRY_RUN:=0}"
 : "${YES:=0}"
 : "${NO_GREETER:=0}"
 : "${GPU_PROFILE:=auto}"
 : "${WITH_NIRI_ZOOM:=0}"
+: "${EXTRAS:=ask}"
+: "${AGENTS:=ask}"
 
 # Cores (apenas se stdout for tty)
 if [[ -t 1 ]]; then
@@ -64,6 +69,53 @@ exige_ok() {
   # shellcheck disable=SC2059
   read -r -p "${C_WARN}[? ]${C_RST} ${msg} [s/N] " ans || ans=''
   [[ ${ans} =~ ^[sSyY] ]]
+}
+
+# pergunta_sn <mensagem> — pergunta sim/não com padrão NÃO (o msbos é enxuto).
+# Sem terminal (CI, firstboot, --yes) não pergunta e responde "não".
+# EXTRAS=all responde "sim" a tudo; EXTRAS=none, "não".
+pergunta_sn() {
+  local msg="$1"
+  case "${EXTRAS}" in
+    all)  return 0 ;;
+    none) return 1 ;;
+  esac
+  if [[ ${YES} == 1 || ! -t 0 ]]; then
+    log "sem terminal interativo: '${msg}' fica de fora (use --extras=all)"
+    return 1
+  fi
+  local ans=''
+  # shellcheck disable=SC2059
+  read -r -p "${C_WARN}[? ]${C_RST} ${msg} [s/N] " ans || ans=''
+  [[ ${ans} =~ ^[sSyY] ]]
+}
+
+# pergunta_escolha <mensagem> <opção...> — menu numerado; devolve a opção
+# escolhida em stdout. Sem terminal, devolve a ÚLTIMA opção (a de menor
+# instalação em todos os usos deste repositório). Com AGENTS definido, não
+# pergunta. Entrada inválida repete a pergunta.
+pergunta_escolha() {
+  local msg="$1" ; shift
+  local opts=("$@")
+  local n=${#opts[@]} i ans=''
+  if [[ ! -t 0 ]]; then
+    log "sem terminal interativo: '${msg}' → ${opts[n - 1]}"
+    echo "${opts[n - 1]}"
+    return 0
+  fi
+  while :; do
+    printf '%s[? ]%s %s\n' "${C_WARN}" "${C_RST}" "${msg}" >&2
+    for i in "${!opts[@]}"; do
+      printf '      %d) %s\n' "$((i + 1))" "${opts[i]}" >&2
+    done
+    read -r -p "      escolha [${n}]: " ans || ans=''
+    ans="${ans:-${n}}"
+    if [[ ${ans} =~ ^[0-9]+$ ]] && ((ans >= 1 && ans <= n)); then
+      echo "${opts[ans - 1]}"
+      return 0
+    fi
+    warn "opção inválida: '${ans}'"
+  done
 }
 
 # require_fedora — valida que estamos num Fedora (ou derivada) com dnf

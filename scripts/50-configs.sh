@@ -78,10 +78,34 @@ render_file "noctalia/91-widget-control-center.toml" \
 # + plugins/). Instalamos os defaults do repo SOMENTE se ainda não existirem —
 # uma personalização existente nunca é sobrescrita.
 NOCT_STATE="${TU_HOME}/.local/state/noctalia"
+# O schema do settings.toml acompanha o Noctalia instalado: 5.6.0 (F45) grava
+# config_version 20; o 5.4.1 do F44 suporta só 16 e recusa o arquivo novo no
+# boot ("version 20 is newer than supported version 16"). Abaixo disso vai a
+# variante legacy (layout antigo, com dock) em assets/noctalia/.
+NOCT_VER="$(rpm -q --qf '%{VERSION}' noctalia 2>/dev/null || true)"
+NOCT_SETTINGS="noctalia/settings.toml"
+if [[ -n ${NOCT_VER} ]] &&
+  [[ "$(printf '%s\n5.6.0\n' "${NOCT_VER}" | sort -V | head -n1)" != 5.6.0 ]]; then
+  NOCT_SETTINGS="noctalia/settings-legacy.toml"
+  warn "noctalia ${NOCT_VER} (< 5.6.0): barra no layout antigo (capsule group + dock)"
+fi
 if [[ -f ${NOCT_STATE}/settings.toml ]]; then
-  log "noctalia: settings.toml já existe — mantendo a personalização atual"
+  # Reparo: um settings.toml com schema mais novo que o suportado é recusado
+  # INTEIRO no boot (toast "version N is newer than supported version M") e o
+  # shell cai nos defaults — então reinstalar a variante compatível (com
+  # backup .msbos-bak) é o que destrava a sessão. Arquivo compatível fica.
+  NOCT_ATUAL="$(sed -n 's/^config_version *= *//p' "${NOCT_STATE}/settings.toml" | head -n1)"
+  NOCT_ASSET="$(sed -n 's/^config_version *= *//p' "${MSBOS_ROOT}/assets/${NOCT_SETTINGS}" | head -n1)"
+  if [[ ${NOCT_ATUAL} =~ ^[0-9]+$ && ${NOCT_ASSET} =~ ^[0-9]+$ ]] &&
+    ((NOCT_ATUAL > NOCT_ASSET)); then
+    warn "noctalia: settings.toml declara config_version ${NOCT_ATUAL}, acima do schema" \
+      "suportado — o shell ignora o arquivo; reinstalando a variante compatível"
+    install_file "${NOCT_SETTINGS}" "${NOCT_STATE}/settings.toml"
+  else
+    log "noctalia: settings.toml já existe — mantendo a personalização atual"
+  fi
 else
-  install_file "noctalia/settings.toml" "${NOCT_STATE}/settings.toml"
+  install_file "${NOCT_SETTINGS}" "${NOCT_STATE}/settings.toml"
 fi
 if [[ ${DRY_RUN} == 1 ]]; then
   log "dry-run: copiaria assets/noctalia/plugins/* → ${NOCT_STATE}/plugins/ (somente os ausentes)"

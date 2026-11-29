@@ -221,7 +221,10 @@ Everything is idempotent: it detects what already exists and skips it.
   Nautilus, which msbos does not install).
 - **Noctalia**: `config.toml` once; `90-greeter-sync.toml` and
   `91-widget-control-center.toml` are updated; palettes with backup; `settings.toml` and
-  plugins only when absent.
+  plugins only when absent. The `settings.toml` actually installed depends on the system's
+  Noctalia: `noctalia` < 5.6.0 (F44 ships 5.4.1, schema 16) gets `settings-legacy.toml` —
+  the old layout, with capsule group and dock —, because the new file's schema 20 is
+  rejected at boot; from 5.6.0 up the plain `settings.toml` (schema 20, taskbar) is used.
 - **Breeze Dark**: fills `kdeglobals`/`kcminputrc` only with empty keys; installs
   `gtk-3.0`/`gtk-4.0/settings.ini`, the dconf default, `profile.d/msbos-theme.sh` and
   applies `gsettings` as the user.

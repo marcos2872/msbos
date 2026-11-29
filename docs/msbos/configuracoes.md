@@ -167,7 +167,7 @@ módulo ainda não listado por `semodule -l` (idempotente). Falha vira aviso.
 
 | Asset | Placeholder | Etapa | Valor |
 |---|---|---|---|
-| `greetd/config.toml` | `__GREETER_CMD__` | `50` | `tuigreet --time --remember --remember-user-session --asterisks --cmd Hyprland`, ou `greetd` quando o tuigreet não está instalado |
+| `greetd/config.toml` | `__GREETER_CMD__` | `50` | `tuigreet --time --remember --remember-user-session --asterisks --cmd start-hyprland` (ou `--cmd Hyprland` sem o wrapper), ou `greetd` quando o tuigreet não está instalado |
 | `sysctl.d/99-msbos.conf` | `__MINFREE__` | `40` | `MemTotal_kB / 64`, piso 8192, teto 8388608 (KB) |
 
 Nenhum outro asset usa `__VAR__`; os demais são instalados literalmente.

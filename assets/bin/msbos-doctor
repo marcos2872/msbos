@@ -196,10 +196,10 @@ if [[ -r /etc/greetd/config.toml ]]; then
   ok '/etc/greetd/config.toml presente'
   if grep -q 'tuigreet' /etc/greetd/config.toml; then
     if have tuigreet; then
-      if grep -q 'cmd Hyprland' /etc/greetd/config.toml; then
+      if grep -qE 'cmd (start-)?Hyprland' /etc/greetd/config.toml; then
         ok 'greeter configurado: tuigreet → Hyprland'
       else
-        av 'tuigreet sem --cmd Hyprland — o login pode não abrir a sessão'
+        av 'tuigreet sem --cmd start-hyprland — o login pode não abrir a sessão'
       fi
     else
       av 'config aponta para o tuigreet, mas o binário não está no PATH'

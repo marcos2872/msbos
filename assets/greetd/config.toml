@@ -1,7 +1,7 @@
 # msbos — greetd (display manager)
 # __GREETER_CMD__ é substituído na instalação:
 #   - com tuigreet: "tuigreet --time --remember --remember-user-session
-#                    --asterisks --cmd Hyprland"
+#                    --asterisks --cmd start-hyprland"
 #   - sem:          "greetd" (greeter padrão em texto, não sobe a sessão)
 
 [terminal]

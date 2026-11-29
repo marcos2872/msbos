@@ -238,7 +238,7 @@ Tudo é idempotente: detecta o que já existe e pula.
   Fedora) ou quando o symlink do fedora-release voltou.
 - **Wallpapers**: instala o helper e as imagens em `/usr/share/msbos-walls/`.
 - **greetd**: renderiza `tuigreet --time --remember --remember-user-session --asterisks
-  --cmd Hyprland` em `/etc/greetd/config.toml`; preserva o `/etc/pam.d/greetd` do pacote
+  --cmd start-hyprland` em `/etc/greetd/config.toml`; preserva o `/etc/pam.d/greetd` do pacote
   quando ele já tem `pam_selinux`.
 - **Zed**: instala `assets/zed/` uma vez e o kernelspec `zed-python` do REPL.
 - **Agente de IA** (`--agents`, opcional): `pi` instala o Pi (`pi.dev/install.sh`) e clona o

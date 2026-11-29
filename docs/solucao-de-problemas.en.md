@@ -155,7 +155,7 @@ sudo reboot
    command -v Hyprland
    ```
 
-   The `command` should end with `--cmd Hyprland` (what `50-configs.sh` renders).
+   The `command` should end with `--cmd start-hyprland` (what `50-configs.sh` renders).
 
 4. Without `tuigreet`, greetd falls back to its default text greeter (which does not start the
    session by itself). To reinstall it: `sudo bash scripts/20-stack.sh`.

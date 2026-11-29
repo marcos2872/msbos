@@ -120,7 +120,7 @@ journalctl -u greetd -n 80</code></pre></div></li><li><p>Confirm PAM has <code>p
 <p>If missing, run <code>sudo bash scripts/50-configs.sh</code> to restore the correct version.</p></li><li><p>Confirm the configured session:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>cat /etc/greetd/config.toml
 command -v Hyprland</code></pre></div>
-<p>The <code>command</code> should end with <code>--cmd Hyprland</code> (what <code>50-configs.sh</code> renders).</p></li><li>Without <code>tuigreet</code>, greetd falls back to its default text greeter (which does not start the session by itself). To reinstall it: <code>sudo bash scripts/20-stack.sh</code>.</li><li><p>If the session returns to login with a SELinux error, look for AVCs:</p>
+<p>The <code>command</code> should end with <code>--cmd start-hyprland</code> (what <code>50-configs.sh</code> renders).</p></li><li>Without <code>tuigreet</code>, greetd falls back to its default text greeter (which does not start the session by itself). To reinstall it: <code>sudo bash scripts/20-stack.sh</code>.</li><li><p>If the session returns to login with a SELinux error, look for AVCs:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>journalctl -b | grep -i avc</code></pre></div>
 <p>The greeter home context is set by <code>30-services.sh</code>; re-running the step reapplies <code>semanage</code>/<code>restorecon</code>.</p></li></ol>
 <h2 id="the-plasma-shell-is-still-installed">The Plasma shell is still installed</h2>

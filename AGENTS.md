@@ -243,6 +243,11 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   "libaquamarine.so.N, mas nenhum dos provedores pode ser instalado". O `excludepkgs` só
   barra o `quickshell`, que é oficial do Fedora.
   Se o COPR mudar de dono/URL, é esse arquivo (e só ele) que muda.
+- **Chame `start-hyprland`, não `Hyprland`**: no 0.57 o binário direto emite
+  "launched without start-hyprland. This is highly advised against" e o compositor mostra o
+  **overlay de aviso** na tela. O wrapper cuida do watchdog, do `graphical-session.target` e do
+  ambiente da sessão; é o que o `greetd` usa (`--cmd start-hyprland`) e o que a unit de usuário
+  do polkit espera.
 - **Hyprland desta base lê Lua, não hyprlang**: o compositor 0.57+ carrega
   `~/.config/hypr/hyprland.lua` (`hl.config`, `hl.bind`, `hl.dsp.*`) e **ignora** o antigo
   `hyprland.conf`. Dois cuidados: (1) erro de Lua derruba a config inteira — valide com

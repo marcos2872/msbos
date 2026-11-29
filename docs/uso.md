@@ -249,10 +249,10 @@ toolkit para quebrar quando o compositor muda, e o boot fica mais leve.
 O comando vem de `/etc/greetd/config.toml`:
 
 ```toml
-command = "tuigreet --time --remember --remember-user-session --asterisks --cmd Hyprland"
+command = "tuigreet --time --remember --remember-user-session --asterisks --cmd start-hyprland"
 ```
 
-O `--cmd Hyprland` dispensa escolher sessão: o login vai direto para o compositor. Não existe
+O `--cmd start-hyprland` dispensa escolher sessão: o login vai direto para o compositor. Não existe
 sincronização de aparência com a tela de login (o tuigreet é texto), então wallpaper e tema
 ficam só na sessão.
 

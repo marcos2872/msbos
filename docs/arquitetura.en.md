@@ -241,7 +241,7 @@ Everything is idempotent: it detects what already exists and skips it.
   the fedora-release symlink is back.
 - **Wallpapers**: installs the helper and images in `/usr/share/msbos-walls/`.
 - **greetd**: renders `tuigreet --time --remember --remember-user-session --asterisks
-  --cmd Hyprland` into `/etc/greetd/config.toml`; preserves the package's `/etc/pam.d/greetd`
+  --cmd start-hyprland` into `/etc/greetd/config.toml`; preserves the package's `/etc/pam.d/greetd`
   when it already has `pam_selinux`.
 - **Zed**: installs `assets/zed/` once and the `zed-python` REPL kernelspec.
 - **AI agent** (`--agents`, optional): `pi` installs Pi (`pi.dev/install.sh`) and clones

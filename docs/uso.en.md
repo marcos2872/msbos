@@ -244,10 +244,10 @@ toolkit to break when the compositor changes, and a lighter boot.
 The command comes from `/etc/greetd/config.toml`:
 
 ```toml
-command = "tuigreet --time --remember --remember-user-session --asterisks --cmd Hyprland"
+command = "tuigreet --time --remember --remember-user-session --asterisks --cmd start-hyprland"
 ```
 
-`--cmd Hyprland` skips session selection: login goes straight to the compositor. There is no
+`--cmd start-hyprland` skips session selection: login goes straight to the compositor. There is no
 appearance sync with the login screen (tuigreet is text), so wallpaper and theme stay inside the
 session.
 

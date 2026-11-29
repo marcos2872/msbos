@@ -121,8 +121,8 @@ sudo bash scripts/50-configs.sh</code></pre></div>
 <h2 id="login-screen-greetd--tuigreet">Login screen (greetd + tuigreet)</h2>
 <p><code>greetd</code> replaces Plasma Login Manager and the msbos greeter is <strong>tuigreet</strong>: a text menu on the VT, with a clock and the user remembered between sessions. There is no graphical greeter — no toolkit to break when the compositor changes, and a lighter boot.</p>
 <p>The command comes from <code>/etc/greetd/config.toml</code>:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">toml</span></div><pre><code>command = "tuigreet --time --remember --remember-user-session --asterisks --cmd Hyprland"</code></pre></div>
-<p><code>--cmd Hyprland</code> skips session selection: login goes straight to the compositor. There is no appearance sync with the login screen (tuigreet is text), so wallpaper and theme stay inside the session.</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">toml</span></div><pre><code>command = "tuigreet --time --remember --remember-user-session --asterisks --cmd start-hyprland"</code></pre></div>
+<p><code>--cmd start-hyprland</code> skips session selection: login goes straight to the compositor. There is no appearance sync with the login screen (tuigreet is text), so wallpaper and theme stay inside the session.</p>
 <p>If the login does not show up, check <code>systemctl status greetd</code> and <code>journalctl -u greetd -n 50</code> — the walkthrough is in <a href="solucao-de-problemas.html#login-does-not-appear-or-returns-to-the-greeter">Troubleshooting</a>.</p>
 <h2 id="plasma-shell-removal">Plasma shell removal</h2>
 <p>On a Fedora KDE base, the installer <strong>schedules</strong> the Plasma shell removal for the next boot, before login, through <code>msbos-remove-plasma.service</code>. It does not happen in the live session because the plasmalogin/plasma-* scriptlets touch systemd services and would kill the session in the middle of the dnf transaction.</p>

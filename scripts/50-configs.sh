@@ -364,8 +364,16 @@ done
 # ─── 4. greetd — greeter em texto apontando para o Hyprland ─────────────────
 # O tuigreet (repo do Fedora) desenha o menu em texto no VT: sem greeter gráfico
 # não há toolkit para quebrar quando o compositor muda, e o boot fica mais leve.
-# `--cmd Hyprland` dispensa o arquivo .desktop do COPR como dependência.
-GREETER_CMD='tuigreet --time --remember --remember-user-session --asterisks --cmd Hyprland'
+# `--cmd start-hyprland` dispensa o arquivo .desktop do COPR e usa o wrapper
+# oficial: o Hyprland 0.57 avisa (e mostra o overlay de aviso) quando é chamado
+# direto — o start-hyprland cuida do watchdog, do ambiente da sessão e do
+# graphical-session.target. Sem ele instalado, cai no binário direto.
+if command -v start-hyprland >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
+  HYPR_CMD='start-hyprland'
+else
+  HYPR_CMD='Hyprland'
+fi
+GREETER_CMD="tuigreet --time --remember --remember-user-session --asterisks --cmd ${HYPR_CMD}"
 if command -v tuigreet >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
   ok "greeter: tuigreet (sessão Hyprland)"
 else

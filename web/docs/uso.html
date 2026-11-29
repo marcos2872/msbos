@@ -121,8 +121,8 @@ sudo bash scripts/50-configs.sh</code></pre></div>
 <h2 id="tela-de-login-greetd--tuigreet">Tela de login (greetd + tuigreet)</h2>
 <p>O <code>greetd</code> substitui o Plasma Login Manager e o greeter do msbos é o <strong>tuigreet</strong>: um menu em texto no VT, com relógio e usuário lembrado entre sessões. Não há greeter gráfico — nada de toolkit para quebrar quando o compositor muda, e o boot fica mais leve.</p>
 <p>O comando vem de <code>/etc/greetd/config.toml</code>:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">toml</span></div><pre><code>command = "tuigreet --time --remember --remember-user-session --asterisks --cmd Hyprland"</code></pre></div>
-<p>O <code>--cmd Hyprland</code> dispensa escolher sessão: o login vai direto para o compositor. Não existe sincronização de aparência com a tela de login (o tuigreet é texto), então wallpaper e tema ficam só na sessão.</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">toml</span></div><pre><code>command = "tuigreet --time --remember --remember-user-session --asterisks --cmd start-hyprland"</code></pre></div>
+<p>O <code>--cmd start-hyprland</code> dispensa escolher sessão: o login vai direto para o compositor. Não existe sincronização de aparência com a tela de login (o tuigreet é texto), então wallpaper e tema ficam só na sessão.</p>
 <p>Se o login não aparecer, confira <code>systemctl status greetd</code> e <code>journalctl -u greetd -n 50</code> — o passo a passo está em <a href="solucao-de-problemas.html#o-login-não-aparece-ou-volta-para-o-greeter">Solução de problemas</a>.</p>
 <h2 id="remoção-do-shell-do-plasma">Remoção do shell do Plasma</h2>
 <p>No Fedora KDE, o instalador <strong>agenda</strong> a remoção do shell do Plasma para o próximo boot, antes do login, via <code>msbos-remove-plasma.service</code>. A remoção não acontece na sessão viva porque os scriptlets do plasmalogin/plasma-* mexem nos serviços systemd e derrubariam a sessão no meio da transação do dnf.</p>

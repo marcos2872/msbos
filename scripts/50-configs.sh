@@ -78,34 +78,29 @@ render_file "noctalia/91-widget-control-center.toml" \
 # + plugins/). Instalamos os defaults do repo SOMENTE se ainda não existirem —
 # uma personalização existente nunca é sobrescrita.
 NOCT_STATE="${TU_HOME}/.local/state/noctalia"
-# O schema do settings.toml acompanha o Noctalia instalado: 5.6.0 (F45) grava
-# config_version 20; o 5.4.1 do F44 suporta só 16 e recusa o arquivo novo no
-# boot ("version 20 is newer than supported version 16"). Abaixo disso vai a
-# variante legacy (layout antigo, sem taskbar) em assets/noctalia/.
+# O settings.toml embarcado declara config_version 16 — o maior schema que o
+# noctalia 5.4.1 do F44 aceita (o 5.6.0 do F45 migra para 20 no boot). Um
+# arquivo que peça schema acima do que o noctalia INSTALADO suporta é recusado
+# inteiro no boot ("version 20 is newer than supported version 16") e o shell
+# cai nos defaults: nesse caso (e só nele) reinstalamos, com backup .msbos-bak.
+NOCT_SCHEMA=16
 NOCT_VER="$(rpm -q --qf '%{VERSION}' noctalia 2>/dev/null || true)"
-NOCT_SETTINGS="noctalia/settings.toml"
-if [[ -n ${NOCT_VER} ]] &&
-  [[ "$(printf '%s\n5.6.0\n' "${NOCT_VER}" | sort -V | head -n1)" != 5.6.0 ]]; then
-  NOCT_SETTINGS="noctalia/settings-legacy.toml"
-  warn "noctalia ${NOCT_VER} (< 5.6.0): barra no layout antigo (capsule group, sem taskbar)"
+if [[ -z ${NOCT_VER} ]] ||
+  [[ "$(printf '%s\n5.6.0\n' "${NOCT_VER}" | sort -V | head -n1)" == 5.6.0 ]]; then
+  NOCT_SCHEMA=20   # 5.6.0+ (ou noctalia ausente: não mexer no arquivo existente)
 fi
 if [[ -f ${NOCT_STATE}/settings.toml ]]; then
-  # Reparo: um settings.toml com schema mais novo que o suportado é recusado
-  # INTEIRO no boot (toast "version N is newer than supported version M") e o
-  # shell cai nos defaults — então reinstalar a variante compatível (com
-  # backup .msbos-bak) é o que destrava a sessão. Arquivo compatível fica.
   NOCT_ATUAL="$(sed -n 's/^config_version *= *//p' "${NOCT_STATE}/settings.toml" | head -n1)"
-  NOCT_ASSET="$(sed -n 's/^config_version *= *//p' "${MSBOS_ROOT}/assets/${NOCT_SETTINGS}" | head -n1)"
-  if [[ ${NOCT_ATUAL} =~ ^[0-9]+$ && ${NOCT_ASSET} =~ ^[0-9]+$ ]] &&
-    ((NOCT_ATUAL > NOCT_ASSET)); then
+  if [[ ${NOCT_ATUAL} =~ ^[0-9]+$ ]] && ((NOCT_ATUAL > NOCT_SCHEMA)); then
     warn "noctalia: settings.toml declara config_version ${NOCT_ATUAL}, acima do schema" \
-      "suportado — o shell ignora o arquivo; reinstalando a variante compatível"
-    install_file "${NOCT_SETTINGS}" "${NOCT_STATE}/settings.toml"
+      "${NOCT_SCHEMA} que o noctalia ${NOCT_VER:-"?"} suporta — o shell ignora o" \
+      "arquivo; reinstalando o defaults do msbos"
+    install_file "noctalia/settings.toml" "${NOCT_STATE}/settings.toml"
   else
     log "noctalia: settings.toml já existe — mantendo a personalização atual"
   fi
 else
-  install_file "${NOCT_SETTINGS}" "${NOCT_STATE}/settings.toml"
+  install_file "noctalia/settings.toml" "${NOCT_STATE}/settings.toml"
 fi
 if [[ ${DRY_RUN} == 1 ]]; then
   log "dry-run: copiaria assets/noctalia/plugins/* → ${NOCT_STATE}/plugins/ (somente os ausentes)"

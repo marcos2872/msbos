@@ -18,9 +18,12 @@
 # Atenção: o ESTILO do tema (barra, dock, painéis, paleta) NÃO vai aqui — vai
 # em assets/noctalia/config.toml. Este arquivo é só o que a GUI reescreve.
 #
-# config_version acompanha o schema que o Noctalia em uso grava (hoje 20). Um
-# número menor obrigaria o shell a migrar o arquivo no primeiro boot.
-config_version = 20
+# config_version = 16 é o MAIOR schema que o noctalia 5.4.1 do Fedora 44 aceita
+# (um arquivo com 20 é recusado no boot: "version 20 is newer than supported
+# version 16" e o shell cai nos defaults). O 5.6.0 do Fedora 45 migra 16 → 20
+# no primeiro boot mantendo o layout — as chaves usadas aqui (taskbar, dock,
+# summary) existem nos dois. Não subir este número sem checar o F44.
+config_version = 16
 
 [bar.default]
 # start: áreas de trabalho e a cápsula do System Monitor (CPU/GPU/RAM/disco/rede

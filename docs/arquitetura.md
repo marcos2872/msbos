@@ -220,10 +220,11 @@ Tudo é idempotente: detecta o que já existe e pula.
   `FileChooser` do GNOME delega ao Nautilus, que o msbos não instala).
 - **Noctalia**: `config.toml` uma vez; `90-greeter-sync.toml` e
   `91-widget-control-center.toml` são atualizados; paletas com backup; `settings.toml` e
-  plugins só se ausentes. O `settings.toml` instalado depende do Noctalia do sistema:
-  `noctalia` < 5.6.0 (o F44 traz o 5.4.1, schema 16) recebe `settings-legacy.toml` —
-  layout antigo, com capsule group e dock —, porque o schema 20 do arquivo novo é
-  recusado no boot; do 5.6.0 em diante vai o `settings.toml` (schema 20, taskbar).
+  plugins só se ausentes. O `settings.toml` embarcado declara `config_version = 16`
+  (o maior schema que o noctalia 5.4.1 do F44 aceita — com 20 o shell recusa o arquivo
+  inteiro no boot); o 5.6.0 do F45 migra para 20 mantendo o layout. Um `settings.toml`
+  já instalado que peça schema maior que o nosso é substituído (o antigo vai para
+  `.msbos-bak`), senão a sessão fica nos defaults.
 - **Breeze Dark**: preenche `kdeglobals`/`kcminputrc` só com chaves vazias; instala
   `gtk-3.0`/`gtk-4.0/settings.ini`, o padrão dconf, o `profile.d/msbos-theme.sh` e aplica
   `gsettings` como o usuário.

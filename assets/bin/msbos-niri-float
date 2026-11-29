@@ -9,7 +9,8 @@
 # O niri não tem um "desligar o tiling": janela flutuante, nele, vive num espaço
 # 2D comum (sem colunas, sem scroll infinito). Este helper mantém um fragmento
 # ~/.config/niri/float-all.kdl com a window-rule `open-floating true` e o inclui
-# no config principal. Como o niri observa os arquivos incluídos
+# no config principal. A regra só alcança janelas NOVAS, então ao trocar o modo
+# o helper também converte as que já estão abertas (via IPC, uma a uma). Como o niri observa os arquivos incluídos
 # (Configuration:-Include), a troca vale na hora — sem reiniciar a sessão.
 #
 # Modo flutuante: arraste com Mod+botão esquerdo, redimensione com Mod+botão
@@ -33,6 +34,38 @@ warn() { printf '[AV ] %s\n' "$1" >&2; }
 niri_validate() {
   command -v niri >/dev/null 2>&1 || return 0
   niri validate -c "${CFG}" >/dev/null 2>&1
+}
+
+# lista_janelas <sim|nao> — IDs das janelas já abertas conforme o estado atual.
+# A window-rule só vale para janelas NOVAS: sem isto, ligar o modo deixaria as
+# janelas de antes em tiling (e desligar deixaria as flutuantes soltas).
+lista_janelas() {
+  local quero="$1"
+  niri msg windows 2>/dev/null | awk -v quero="${quero}" '
+    /^Window ID [0-9]+:/ { id = $3; sub(":", "", id) }
+    /^  Is floating: / { estado = $3 }
+    /^  PID: / { if (estado == quero) print id }
+  '
+}
+
+# converte_janelas <no|yes> — alterna as janelas que estão NESSE estado, para o
+# alvo oposto. Reconciliar pelo estado real (e não pelo modo anterior) mantém o
+# comando idempotente e conserta uma sessão que já estava fora de sincronia.
+converte_janelas() {
+  command -v niri >/dev/null 2>&1 || return 0
+  local de="$1" id convertidas=0
+  for id in $(lista_janelas "${de}"); do
+    if niri msg action toggle-window-floating --id "${id}" >/dev/null 2>&1; then
+      convertidas=$((convertidas + 1))
+    fi
+  done
+  if ((convertidas > 0)); then
+    if [[ ${de} == no ]]; then
+      log "${convertidas} janela(s) já aberta(s) passaram a flutuar"
+    else
+      log "${convertidas} janela(s) voltaram para o tiling"
+    fi
+  fi
 }
 
 modo_atual() {
@@ -132,6 +165,13 @@ if command -v niri >/dev/null 2>&1; then
   # O niri observa os arquivos incluídos, mas o reload explícito garante o
   # efeito imediato (a ação se chama load-config-file no 26.04).
   niri msg action load-config-file >/dev/null 2>&1 || true
+fi
+
+# Converte o que já está aberto — a window-rule só pega janela nova.
+if [[ ${novo} == on ]]; then
+  converte_janelas no
+else
+  converte_janelas yes
 fi
 
 if [[ ${novo} == on ]]; then

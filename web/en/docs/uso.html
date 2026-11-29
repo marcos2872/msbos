@@ -75,6 +75,7 @@ msbos-niri-float off      # back to scrollable tiling
 msbos-niri-float          # toggle
 msbos-niri-float status   # show the current mode</code></pre></div>
 <p>Or with the <strong><code>Super+Shift+D</code></strong> shortcut. The change is immediate: the helper rewrites the <code>~/.config/niri/float-all.kdl</code> fragment (included by <code>config.kdl</code>) and niri reloads by itself — no window is closed and the state survives logins.</p>
+<p>Windows that are <strong>already open</strong> switch too: the window rule only reaches the next ones, so the helper converts the existing ones one by one over IPC (on <code>off</code> they go back to tiling). It is idempotent: running <code>on</code> again changes nothing when everything is already floating.</p>
 <p>With the mode on:</p>
 <div class="table-wrap"><table><thead><tr><th>Shortcut</th><th>Action</th></tr></thead><tbody><tr><td><code>Super</code> + left button</td><td>Drag the window</td></tr><tr><td><code>Super</code> + right button</td><td>Resize</td></tr><tr><td><code>Super+M</code></td><td>Maximize to the screen edges</td></tr><tr><td><code>Super+V</code></td><td>Send the focused window back to tiling (just that one)</td></tr><tr><td><code>Super+Shift+V</code></td><td>Switch focus between floating and tiling</td></tr></tbody></table></div>
 <p>What you lose: there is no half-screen snap shortcut (as in KDE) — two apps side by side become manual mouse work. Workspaces, <code>Alt+Tab</code>, the <code>Super+P</code> display manager, the bar and the lock screen stay the same.</p>

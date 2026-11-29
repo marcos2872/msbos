@@ -125,6 +125,10 @@ Ou pelo atalho **`Super+Shift+D`**. A troca é imediata: o helper reescreve o fr
 `~/.config/niri/float-all.kdl` (incluído pelo `config.kdl`) e o niri recarrega sozinho — nenhuma
 janela é fechada e o estado sobrevive a logins.
 
+As janelas **já abertas** também mudam de modo: a window-rule só alcança as próximas, então o
+helper converte as existentes uma a uma via IPC (no `off`, elas voltam para o tiling). É
+idempotente: rodar `on` de novo não muda nada se já está tudo flutuando.
+
 Com o modo ligado:
 
 | Atalho | Ação |

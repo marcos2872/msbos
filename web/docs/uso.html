@@ -75,6 +75,7 @@ msbos-niri-float off      # volta ao tiling rolável
 msbos-niri-float          # alterna
 msbos-niri-float status   # mostra o modo atual</code></pre></div>
 <p>Ou pelo atalho <strong><code>Super+Shift+D</code></strong>. A troca é imediata: o helper reescreve o fragmento <code>~/.config/niri/float-all.kdl</code> (incluído pelo <code>config.kdl</code>) e o niri recarrega sozinho — nenhuma janela é fechada e o estado sobrevive a logins.</p>
+<p>As janelas <strong>já abertas</strong> também mudam de modo: a window-rule só alcança as próximas, então o helper converte as existentes uma a uma via IPC (no <code>off</code>, elas voltam para o tiling). É idempotente: rodar <code>on</code> de novo não muda nada se já está tudo flutuando.</p>
 <p>Com o modo ligado:</p>
 <div class="table-wrap"><table><thead><tr><th>Atalho</th><th>Ação</th></tr></thead><tbody><tr><td><code>Super</code> + botão esquerdo</td><td>Arrasta a janela</td></tr><tr><td><code>Super</code> + botão direito</td><td>Redimensiona</td></tr><tr><td><code>Super+M</code></td><td>Maximiza até as bordas da tela</td></tr><tr><td><code>Super+V</code></td><td>Devolve a janela focada ao tiling (só ela)</td></tr><tr><td><code>Super+Shift+V</code></td><td>Alterna o foco entre flutuantes e tiling</td></tr></tbody></table></div>
 <p>O que você perde: não há snap de metade de tela por atalho (como no KDE) — dois apps lado a lado viram trabalho manual com o mouse. Workspaces, <code>Alt+Tab</code>, <code>Super+P</code> dos monitores, barra e lock screen continuam iguais.</p>

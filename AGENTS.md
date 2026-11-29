@@ -197,7 +197,8 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `build-in-container.sh` usados só pela etapa `55-niri-zoom.sh`.
   `assets/bin/` e `assets/libexec/` trazem helpers (`msbos-wallpaper`, `msbos-niri-float` —
   alterna o niri entre tiling e tudo flutuante reescrevendo `~/.config/niri/float-all.kdl`,
-  incluído pelo config, com `niri msg action load-config-file` para valer na hora —,
+  incluído pelo config, com `niri msg action load-config-file` para valer na hora e conversão das
+  janelas já abertas via `toggle-window-floating --id` —,
   `msbos-cpu-governor`,
   `msbos-seapplet` — cópia do applet do setroubleshoot com patch do GLib.GError —,
   `msbos-doctor` — diagnóstico somente-leitura do sistema instalado —,

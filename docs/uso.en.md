@@ -126,6 +126,10 @@ Or with the **`Super+Shift+D`** shortcut. The change is immediate: the helper re
 `~/.config/niri/float-all.kdl` fragment (included by `config.kdl`) and niri reloads by itself —
 no window is closed and the state survives logins.
 
+Windows that are **already open** switch too: the window rule only reaches the next ones, so the
+helper converts the existing ones one by one over IPC (on `off` they go back to tiling). It is
+idempotent: running `on` again changes nothing when everything is already floating.
+
 With the mode on:
 
 | Shortcut | Action |

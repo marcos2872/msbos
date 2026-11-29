@@ -82,7 +82,8 @@ selecao_contem() {
 
 # tela_selecao — checklist numerado (bash puro: roda em SSH/serial/VT, sem
 # instalar nada). Enter aceita o que está marcado; 'a' marca tudo, 'n' desmarca
-# tudo, números alternam itens. Define MSBOS_WITH (csv) ou "none".
+# tudo, números alternam itens. Define MSBOS_WITH (csv) ou "none". No fim
+# pergunta o niri (padrão do Fedora ou fork com zoom) e define WITH_NIRI_ZOOM.
 # Lê de /dev/tty porque esta função roda antes do re-exec via sudo.
 tela_selecao() {
   local -A sel=()
@@ -141,6 +142,41 @@ tela_selecao() {
     MSBOS_WITH="$(IFS=,; printf '%s' "${escolhidos[*]}")"
   fi
   ok "apps opcionais: ${MSBOS_WITH}"
+
+  # ── niri: pacote do Fedora ou o fork com zoom ────────────────────────────
+  # Escolha separada do checklist: entra no lugar do pacote, não junto dele.
+  # Só é perguntada quando há terminal; sem tela vale o pacote do Fedora, e o
+  # caminho não interativo é a flag --with-niri-zoom.
+  printf '\n%s── Niri: padrão ou com zoom ──%s\n' "${C_INFO}" "${C_RST}"
+  cat <<'EON'
+  Padrão (pacote do Fedora): niri 26.04 com tiling rolável, sem zoom.
+
+  Com zoom: o fork do msbos (PR niri#3246 + patch local de ancoragem) compila
+  em um container Fedora e é instalado em /usr/local/bin/niri — o pacote do
+  sistema fica intacto e a remoção é `msbos-niri-zoom-remove`. Serve para
+  leitura e apresentação: amplia o monitor inteiro sem mexer no layout das
+  janelas, e o zoom fica parado onde você deixar.
+
+    Mod+Alt+scroll   ajusta o zoom no monitor focado
+    Mod+Alt+= / -    zoom in/out pelo teclado
+    Mod+Alt+0        volta para 1.0 (escala normal)
+    Mod+Alt+Z        trava/destrava o ponto focal
+    Super + mouse    arrasta a área visível (pan) — solte para ancorar
+EON
+  local zoom_atual=${WITH_NIRI_ZOOM} zoom_ans='' zoom_dica='1'
+  [[ ${zoom_atual} == 1 ]] && zoom_dica='2'
+  read -r -p "      [1] padrão  [2] com zoom  [Enter=${zoom_dica}]: " zoom_ans || zoom_ans=''
+  zoom_ans="${zoom_ans:-${zoom_dica}}"
+  case "${zoom_ans}" in
+    2) WITH_NIRI_ZOOM=1 ;;
+    1) WITH_NIRI_ZOOM=0 ;;
+    *) warn "opção inválida: '${zoom_ans}' — mantendo a escolha atual" ;;
+  esac
+  if [[ ${WITH_NIRI_ZOOM} == 1 ]]; then
+    ok "niri: fork com zoom (compila no 55-niri-zoom.sh)"
+  else
+    ok "niri: pacote do Fedora (sem zoom)"
+  fi
 }
 
 # Cores (apenas se stdout for tty)

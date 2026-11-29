@@ -45,7 +45,7 @@
         <span class="eyebrow">msbos · Uso diário</span>
         <h1>Uso diário</h1>
         <p>Atalhos do niri, Noctalia, tema, wallpapers e greeter.</p>
-        <div class="doc-meta"><span>10 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/uso.md" rel="noopener">Ver no GitHub</a></div>
+        <div class="doc-meta"><span>11 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/uso.md" rel="noopener">Ver no GitHub</a></div>
       </header>
       <div class="prose">
 
@@ -61,6 +61,7 @@
 <p>O restante (scroll do mouse com <code>Super</code>, redimensionamento, etc.) segue os defaults do niri. A referência completa do compositor está em <a href="https://github.com/YaLTeR/niri/wiki" rel="noopener">https://github.com/YaLTeR/niri/wiki</a>.</p>
 <h2 id="zoom-do-niri-opcional">Zoom do niri (opcional)</h2>
 <p>Com a instalação feita com <code>--with-niri-zoom</code>, o compositor ganha zoom de acessibilidade por monitor. Para instalar depois num sistema que já tem o msbos, o passo a passo está em <a href="instalacao.html#zoom-do-niri-opcional">instalação</a>.</p>
+<p>A tela de seleção do instalador pergunta isso no fim: <strong>niri padrão</strong> (o pacote do Fedora, opção já marcada) ou <strong>niri com zoom</strong> (o fork do msbos em <code>/usr/local/bin/niri</code>, com o pacote do sistema intacto). Sem terminal vale o padrão; o caminho não interativo é <code>--with-niri-zoom</code>.</p>
 <div class="table-wrap"><table><thead><tr><th>Atalho</th><th>Ação</th></tr></thead><tbody><tr><td><code>Super+Alt+scroll</code></td><td>Ajusta o zoom no monitor focado</td></tr><tr><td><code>Super+Alt+=</code> / <code>Super+Alt+-</code></td><td>Zoom in/out pelo teclado</td></tr><tr><td><code>Super+Alt+0</code></td><td>Destrava e volta para 1.0</td></tr><tr><td><code>Super+Alt+Z</code></td><td>Trava/destrava o ponto focal</td></tr></tbody></table></div>
 <p>O viewport ancora no cursor e <strong>não</strong> segue o mouse sozinho. Segure <code>Super</code> e mova o mouse para fazer o pan; ao soltar, o zoom fica parado no último ponto. O <code>Super+Alt+scroll</code> também segura o <code>Super</code>, então o zoom acompanha o cursor durante o gesto e para quando você solta.</p>
 <p>O msbos configura <code>zoom-filter-threshold 4.0</code>: até 4× a ampliação é interpolada (suave, sem blocos) e só de 4× até o <code>max-zoom</code> de 6× o niri usa o pixel "crisp". O padrão do niri é 2.0, o que deixava a tela quadriculada já em 2×. Para mudar, edite <code>~/.config/niri/zoom.kdl</code>.</p>

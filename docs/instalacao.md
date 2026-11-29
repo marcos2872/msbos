@@ -117,7 +117,7 @@ variáveis da instalação.
 | `--skip-remove` | Nunca remove pacotes; apenas instala e ajusta serviços |
 | `--with LISTA` | Apps opcionais a instalar: ids do catálogo separados por vírgula (`--with zed,brave,node`), `all` ou `none`. Sem `--with` e com terminal, o instalador abre a **tela de seleção** |
 | `--agents ask\|pi\|opencode\|none` | Agente de IA do usuário: instala a CLI e o `agents-config` (branch `pi` ou `main`) + `sync.sh`. `ask` (padrão) pergunta quando há terminal |
-| `--with-niri-zoom` | Instala o niri com zoom por output (fork opt-in do PR niri#3246; compila em podman e usa `/usr/local/bin/niri`) |
+| `--with-niri-zoom` | Instala o niri com zoom por output (fork opt-in do PR niri#3246; compila em podman e usa `/usr/local/bin/niri`). Com terminal a tela de seleção já pergunta — use a flag para instalar sem interação |
 | `-h`, `--help` | Mostra a ajuda extraída do cabeçalho do `install.sh` |
 
 As mesmas opções valem para o bootstrap, por exemplo

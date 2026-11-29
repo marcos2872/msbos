@@ -74,9 +74,14 @@ compositor reference is at <https://github.com/YaLTeR/niri/wiki>.
 
 ## Niri zoom (optional)
 
-With the install done using `--with-niri-zoom`, the compositor gets per-monitor accessibility
-zoom. To install it later on a system that already runs msbos, the step by step is in
-[installation](instalacao.en.md#niri-zoom-optional).
+With the installation done with `--with-niri-zoom`, the compositor gains per-monitor
+accessibility zoom. To install it later on a system that already runs msbos, the step-by-step is
+in [installation](instalacao.en.md#niri-zoom-optional).
+
+The installer's selection screen asks this at the end: **standard niri** (the Fedora package,
+already selected) or **niri with zoom** (the msbos fork in `/usr/local/bin/niri`, with the system
+package untouched). Without a terminal the standard applies; the non-interactive path is
+`--with-niri-zoom`.
 
 | Shortcut | Action |
 |---|---|

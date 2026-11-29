@@ -79,6 +79,10 @@ Com a instalação feita com `--with-niri-zoom`, o compositor ganha zoom de aces
 monitor. Para instalar depois num sistema que já tem o msbos, o passo a passo está em
 [instalação](instalacao.md#zoom-do-niri-opcional).
 
+A tela de seleção do instalador pergunta isso no fim: **niri padrão** (o pacote do Fedora, opção
+já marcada) ou **niri com zoom** (o fork do msbos em `/usr/local/bin/niri`, com o pacote do
+sistema intacto). Sem terminal vale o padrão; o caminho não interativo é `--with-niri-zoom`.
+
 | Atalho | Ação |
 |---|---|
 | `Super+Alt+scroll` | Ajusta o zoom no monitor focado |

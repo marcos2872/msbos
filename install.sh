@@ -19,7 +19,9 @@
 #   --agents PERFIL        Agente de IA do usuário: ask|pi|opencode|none (padrão: ask).
 #                          Instala a CLI e o agents-config (branch pi ou main) + sync.
 #   --with-niri-zoom       Instala o niri com zoom por output (fork opt-in do PR
-#                          niri#3246; compila em podman e usa /usr/local/bin/niri)
+#                          niri#3246; compila em podman e usa /usr/local/bin/niri).
+#                          Com terminal a tela de seleção já pergunta isso — a flag
+#                          é o caminho não interativo (CI, kickstart, --yes)
 #   -h, --help             Esta ajuda
 #
 # Imagem base:

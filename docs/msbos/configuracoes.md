@@ -78,7 +78,6 @@ Regras gerais:
 | `noctalia/palettes/*.json` | `~/.config/noctalia/palettes/<arquivo>` | `50` | `install_file` (loop) |
 | `noctalia/settings.toml` | `~/.local/state/noctalia/settings.toml` | `50` | `install_file` só se não existir |
 | `noctalia/plugins/materialized/community/system-monitor/*` | `~/.local/state/noctalia/plugins/materialized/community/system-monitor/*` | `50` | `install_file` via `copia_plugin` (só se o diretório do plugin não existe) |
-| `noctalia/plugins-local/agent-usage/*` | `~/.local/share/noctalia/plugins/agent-usage/*` | `50` | idem |
 | `noctalia/plugins-local/niri-displays/*` | `~/.local/share/noctalia/plugins/niri-displays/*` | `50` | idem |
 | `gtk-3.0/settings.ini` | `~/.config/gtk-3.0/settings.ini` | `50` | `install_file` |
 | `gtk-4.0/settings.ini` | `~/.config/gtk-4.0/settings.ini` | `50` | `install_file` |
@@ -88,6 +87,7 @@ Regras gerais:
 | `jupyter/kernels/zed-python/kernel.json` | `~/.local/share/jupyter/kernels/zed-python/kernel.json` | `50` | `install_file` (se `python3-ipykernel`) |
 | `applications/msbos-usuarios.desktop` | `~/.local/share/applications/msbos-usuarios.desktop` | `50` | `install_file` |
 | `alacritty/alacritty.toml` | `~/.config/alacritty/alacritty.toml` | `50` | `install_file_once` |
+| `fastfetch/config.jsonc` | `~/.config/fastfetch/config.jsonc` | `50` | `install_file_once` |
 | `zsh/zshrc` | `~/.zshrc` | `50` | `install_file_once` |
 | `autostart/sealertauto.desktop` | `~/.config/autostart/sealertauto.desktop` | `50` | `install_file_once` |
 | `autostart/org.kde.xwaylandvideobridge.desktop` | `~/.config/autostart/org.kde.xwaylandvideobridge.desktop` | `50` | `install_file_once` |
@@ -102,9 +102,9 @@ Cópias fora do esquema `assets/`:
 |---|---|
 | PNGs de `/usr/share/plymouth/themes/spinner/*.png` | copiados para `/usr/share/plymouth/themes/msbos/` (fundo do tema) |
 | symlink `/usr/share/msbos/greeter-assets/fonts` | aponta para `/usr/share/noctalia-greeter/assets/fonts` |
-| `~/.local/share/noctalia/plugins/opencode-go` | arquivado em `~/.local/share/noctalia/plugin-archives/opencode-go-<timestamp>` (fora de `plugins/`, senão o Noctalia o redescobre) |
-| `https://github.com/marcos2872/agents-config.git` | clonado em `~/.local/share/agents-config`; o `sync.sh` do repo copia agentes/skills/commands/plugins para `~/.config/opencode` (com backup do que existir) |
-| `~/.local/bin/zed`, `~/.opencode/bin/opencode` | symlinks para `/usr/local/bin/{zed,opencode}` quando o binário do usuário existe |
+| `~/.local/share/noctalia/plugins/{agent-usage,opencode-go}` | arquivados em `~/.local/share/noctalia/plugin-archives/<nome>-<timestamp>` (fora de `plugins/`, senão o Noctalia os redescobre); os ids saem do `settings.toml` com backup |
+| `https://github.com/marcos2872/agents-config.git` | só com `--agents=pi` (branch `pi`) ou `opencode` (branch `main`) — clonado em `~/.local/share/agents-config`; o `sync.sh` da branch instala o pacote do Pi ou copia agentes/skills/commands/plugins para `~/.config/opencode` (com backup) |
+| `~/.local/bin/zed`, `~/.opencode/bin/opencode` | symlinks para `/usr/local/bin/{zed,opencode}` quando o binário do usuário existe (opencode só com `--agents=opencode`) |
 
 ## 4. Units systemd
 
@@ -248,7 +248,7 @@ Nenhum outro asset usa `__VAR__`; os demais são instalados literalmente.
 | GitHub API (SSH_Orchestrator) | RPM `.x86_64.rpm` | release oficial |
 | GitHub releases (lazydocker) e `raw.githubusercontent.com` (nvm) | binário do lazydocker e instalador do nvm | lazydocker: `checksums.txt` + `sha256sum -c`; nvm: tag da release mais recente da API |
 | Flathub | `org.localsend.localsend_app` | flatpak assinado |
-| `zed.dev/install.sh`, `sh.rustup.rs`, `opencode.ai/v2/install`, `github.com/marcos2872/agents-config` | Zed, Rust, OpenCode, config de agentes | execução de código de terceiros (fora do dry-run) |
+| `zed.dev/install.sh`, `sh.rustup.rs`, `pi.dev/install.sh`, `opencode.ai/v2/install`, `github.com/marcos2872/agents-config` | Zed, Rust, agente de IA (opcional), config de agentes | execução de código de terceiros (fora do dry-run) |
 | `Atan-D-RP4/niri` (commit fixado) | niri com zoom (opt-in) | commit + SHA-256 do tarball e do patch; build isolado em podman |
 
 ## 13. Propriedade: o que o msbos sobrescreve e o que o usuário controla
@@ -256,7 +256,7 @@ Nenhum outro asset usa `__VAR__`; os demais são instalados literalmente.
 | Grupo | Estratégia | Efeito ao repetir a instalação |
 |---|---|---|
 | Tema, portais, units, helpers, política polkit, paletas, `90`/`91` do Noctalia, skills (`msbos` e `noctalia-plugin`, exceto `local.md`) | `install_file` | **sobrescreve** (com backup `.msbos-bak`) |
-| `~/.config/niri/config.kdl`, `~/.config/noctalia/config.toml`, `~/.config/zed/settings.json`, `~/.config/alacritty/alacritty.toml`, `~/.zshrc`, `~/.face`, autostarts, `references/local.md`, `/etc/msbos/*.list` | `install_file_once` | **mantém** a versão do usuário |
+| `~/.config/niri/config.kdl`, `~/.config/noctalia/config.toml`, `~/.config/zed/settings.json`, `~/.config/alacritty/alacritty.toml`, `~/.config/fastfetch/config.jsonc`, `~/.zshrc`, `~/.face`, autostarts, `references/local.md`, `/etc/msbos/*.list` | `install_file_once` | **mantém** a versão do usuário |
 | `/etc/pam.d/greetd` | condicional | mantém a versão do pacote |
 | `/etc/fstab` | `sed` com backup | só adiciona `compress=` se ainda não houver |
 | `~/.config/kdeglobals`, `~/.config/kcminputrc` | `kwriteconfig6` | só escreve chaves vazias/ausentes |

@@ -39,7 +39,8 @@ Fedora antes de instalar.
 
 ## Testar em uma VM
 
-O **niri rejeita renderização por software** (llvmpipe) por design. Uma VM precisa de
+O **niri rejeita renderização por software** (llvmpipe) por design. **Ative o 3D antes de
+instalar** — depois que o shell do Plasma sai, uma VM sem 3D fica só com console de texto. Uma VM precisa de
 **virtio-gpu com aceleração 3D** e **GL no Spice**; sem isso a sessão fica em tela preta.
 O `qxl`, muito comum em VMs, não funciona com o niri.
 
@@ -115,7 +116,9 @@ variáveis da instalação.
 | `--user NOME` | Usuário-alvo da configuração (padrão: quem chamou o sudo) |
 | `--gpu-profile P` | Força `auto`, `intel`, `amd`, `nvidia`, `hybrid` ou `none` |
 | `--skip-remove` | Nunca remove pacotes; apenas instala e ajusta serviços |
-| `--with-niri-zoom` | Instala o niri com zoom por output (fork opt-in do PR niri#3246; compila em podman e usa `/usr/local/bin/niri`) |
+| `--with LISTA` | Apps opcionais a instalar: ids do catálogo separados por vírgula (`--with zed,brave,node`), `all` ou `none`. Sem `--with` e com terminal, o instalador abre a **tela de seleção** |
+| `--agents ask\|pi\|opencode\|none` | Agente de IA do usuário: instala a CLI e o `agents-config` (branch `pi` ou `main`) + `sync.sh`. `ask` (padrão) pergunta quando há terminal |
+| `--with-niri-zoom` | Instala o niri com zoom por output (fork opt-in do PR niri#3246; compila em podman e usa `/usr/local/bin/niri`). Com terminal a tela de seleção já pergunta — use a flag para instalar sem interação |
 | `-h`, `--help` | Mostra a ajuda extraída do cabeçalho do `install.sh` |
 
 As mesmas opções valem para o bootstrap, por exemplo

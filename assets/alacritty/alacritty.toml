@@ -1,9 +1,13 @@
-# msbos — Alacritty: tema macOS (Liquid Glass)
+# msbos — Alacritty
 #
-# Cores espelhadas do bloco `terminal` (variante dark) de
-# assets/noctalia/palettes/macOS.json, para terminal e shell combinarem.
-# ATENÇÃO: a cópia é MANUAL. Se a paleta do Noctalia mudar, este arquivo
-# precisa ser atualizado junto — não existe integração automática.
+# O msbos não embarca paleta: o tema do Noctalia é a paleta builtin dele. Aqui
+# fica só o NEUTRO do fundo (preto e cinzas, para combinar com o
+# pure_black_dark do shell) — as 16 cores ANSI vêm do padrão do Alacritty, então
+# nada quebra quando você troca a paleta na GUI.
+#
+# Se quiser o terminal seguindo a paleta do Noctalia automaticamente, o shell
+# tem templates prontos (alacritty, btop, gtk, niri…): configure-os na GUI
+# (Aparência → Templates de tema) e o Noctalia passa a gerar o arquivo.
 #
 # Fonte sugerida: jetbrains-mono-fonts (instalada por 20-stack.sh).
 
@@ -48,22 +52,3 @@ text = "#0B0B0D"
 background = "#1F1F22"
 foreground = "#F5F5F7"
 
-[colors.normal]
-black = "#1C1C1E"
-red = "#FF453A"
-green = "#32D74B"
-yellow = "#FFD60A"
-blue = "#0A84FF"
-magenta = "#BF5AF2"
-cyan = "#64D2FF"
-white = "#C7C7CC"
-
-[colors.bright]
-black = "#3A3A3C"
-red = "#FF6961"
-green = "#4CD964"
-yellow = "#FFE066"
-blue = "#409CFF"
-magenta = "#DA8FFF"
-cyan = "#70D7FF"
-white = "#F5F5F7"

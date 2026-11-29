@@ -183,7 +183,7 @@ end)
 
 Sensores ausentes são `nil`, não `0`. `systemStats()` pode retornar `nil` se o monitor do sistema estiver desligado.
 
-## Recursos por API (não disponíveis no 5.3.0)
+## Recursos por API (confira o teto do host: 5.6.0 aceita até 56)
 
 | Recurso | API |
 |---|---|

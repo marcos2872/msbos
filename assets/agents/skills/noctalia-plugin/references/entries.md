@@ -255,7 +255,7 @@ end
 - Tooltips não aparecem em desktop widgets.
 - `ui.scroll` e os controles visuais funcionam em desktop widgets; `ui.input`/`ui.select` são documentados para painéis.
 
-## Layer (API 36; indisponível no Noctalia 5.3.0)
+## Layer (requer plugin_api ≥ 36)
 
 ```lua
 layer.render(ui.column({ fill = "#000000", flexGrow = 1 }, {}))

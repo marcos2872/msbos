@@ -40,7 +40,6 @@ scripts/50-configs.sh   # niri, Noctalia, Breeze, greetd, wallpapers, Zed, zsh
 scripts/60-agent-skill.sh # helper privilegiado (polkit), listas de root e skill de agentes
 assets/                 # arquivos instalados (configs, helpers, units, wallpapers)
 .github/workflows/ci.yml# bash -n, shellcheck e dry-run no Fedora 44
-pessoal-pc.sh           # script pessoal (layout de monitores + Chrome), fora do install
 ```
 
 ### O que cada arquivo faz
@@ -55,9 +54,6 @@ pessoal-pc.sh           # script pessoal (layout de monitores + Chrome), fora do
 - **`lib/common.sh`** — carregado por todas as etapas. Define logs, `run_cmd`/`run_sh`
   (respeitam `DRY_RUN`), `exige_ok` (portão de operações destrutivas), `require_fedora`,
   `resolve_target_user`, `user_home`, `install_file`, `install_file_once` e `render_file`.
-- **`pessoal-pc.sh`** — script **pessoal**, não executado pelo `install.sh`: aplica um layout
-  de dois monitores via `niri msg` e instala/define o Google Chrome. Serve de exemplo de
-  configuração de saída; não faz parte do produto instalável.
 
 ## `lib/common.sh`
 
@@ -156,9 +152,11 @@ O driver efetivo só vale depois do reboot.
 - **Bluetooth**: instala `bluez` apenas se houver adaptador.
 - **Greeter**: sem `--no-greeter`, adiciona o repo Terra e instala `noctalia-greeter`; se
   falhar, avisa e o greetd usa o greeter padrão.
-- **Apps do usuário**: Zed e OpenCode v2 pelos scripts oficiais (com symlink em
-  `/usr/local/bin`), Brave e ONLYOFFICE pelos repos oficiais, SSH_Orchestrator pelo RPM da
-  release no GitHub e LocalSend pelo flatpak oficial do Flathub.
+- **Apps opcionais**: vêm da tela de seleção (`MSBOS_WITH`). Só os apps KDE que resolvem os
+  MIME padrão (Dolphin, Konsole, KWrite, Okular, Gwenview, Ark) e as Configurações do sistema
+  entram sempre. Brave e ONLYOFFICE pelos repos oficiais, SSH_Orchestrator pelo RPM da release
+  no GitHub, LocalSend pelo flatpak oficial do Flathub e os demais KDE (Spectacle, KCalc,
+  Filelight, Elisa, Dragon…) direto do repo do Fedora.
 - **Shell do Plasma**: se não houver `--skip-remove`, simula a transação com
   `dnf remove --assumeno` e aborta se algum app/suporte mantido aparecer no plano; só então
   pergunta via `exige_ok` e **agenda** a remoção para o próximo boot com
@@ -222,7 +220,11 @@ Tudo é idempotente: detecta o que já existe e pula.
   `FileChooser` do GNOME delega ao Nautilus, que o msbos não instala).
 - **Noctalia**: `config.toml` uma vez; `90-greeter-sync.toml` e
   `91-widget-control-center.toml` são atualizados; paletas com backup; `settings.toml` e
-  plugins só se ausentes.
+  plugins só se ausentes. O `settings.toml` embarcado declara `config_version = 16`
+  (o maior schema que o noctalia 5.4.1 do F44 aceita — com 20 o shell recusa o arquivo
+  inteiro no boot); o 5.6.0 do F45 migra para 20 mantendo o layout. Um `settings.toml`
+  já instalado que peça schema maior que o nosso é substituído (o antigo vai para
+  `.msbos-bak`), senão a sessão fica nos defaults.
 - **Breeze Dark**: preenche `kdeglobals`/`kcminputrc` só com chaves vazias; instala
   `gtk-3.0`/`gtk-4.0/settings.ini`, o padrão dconf, o `profile.d/msbos-theme.sh` e aplica
   `gsettings` como o usuário.
@@ -232,13 +234,21 @@ Tudo é idempotente: detecta o que já existe e pula.
   continua residente).
 - **Plymouth e marca**: cria o tema de boot `msbos` a partir do spinner, troca o watermark,
   instala logo e avatar (`~/.face`).
+- **Identidade do sistema**: gera `/etc/os-release` a partir de `/usr/lib/os-release` trocando
+  só `NAME`/`PRETTY_NAME` (vira `msbos (base Fedora <versão>`); `ID`, `ID_LIKE`, `VERSION_ID`,
+  `CPE_NAME` e `REDHAT_*` ficam intactos porque o dnf, os repositórios e o `require_fedora`
+  dependem deles. Não existe drop-in oficial — `os-release(5)` do systemd 262 não tem
+  `/etc/os-release.d`. O `msbos-doctor` avisa quando os dois arquivos divergem (upgrade do
+  Fedora) ou quando o symlink do fedora-release voltou.
 - **Wallpapers**: instala o helper e as imagens em `/usr/share/msbos-walls/`.
 - **greetd**: escolhe Noctalia Greeter (com bundle de mascote) ou o greeter padrão; preserva o
   `/etc/pam.d/greetd` do pacote quando ele já tem `pam_selinux`; habilita o sync sem prompt via
   Polkit e dispara o Sync Now (se já houver uma sessão Noctalia; em instalação limpa, o
   autostart `msbos-greeter-sync` faz o primeiro sync no login).
 - **Zed**: instala `assets/zed/` uma vez e o kernelspec `zed-python` do REPL.
-- **OpenCode**: clona/atualiza o `agents-config` e roda o `sync.sh`.
+- **Agente de IA** (`--agents`, opcional): `pi` instala o Pi (`pi.dev/install.sh`) e clona o
+  `agents-config` na branch `pi`; `opencode` instala a CLI v2 e clona a branch `main`. Nos dois
+  casos roda o `sync.sh` do repo.
 - **Padrões**: Brave como navegador; Dolphin, KWrite, Gwenview, Okular, Dragon e Elisa por
   `xdg-mime`.
 - **Terminal**: alacritty e `.zshrc` uma vez; define zsh como shell e garante o caminho em
@@ -291,7 +301,6 @@ CIL instalados via `semodule`, não arquivos copiados.
 | Config pessoal | `niri/config.kdl`, `noctalia/config.toml`, `.zshrc`, `alacritty.toml`, `zed/*` | `install_file_once` — nunca sobrescreve |
 | Config do projeto | `/etc/xdg/niri/config.kdl`, `/etc/xdg/plasma-welcomerc`, tema GTK/dconf, `profile.d`, wallpapers, helpers, `applications/msbos-usuarios.desktop`, `xdg-desktop-portal/niri-portals.conf` | `install_file` — atualiza com backup |
 | Estado da GUI | `~/.local/state/noctalia/settings.toml`, plugins | Só instala se ausente |
-| Paleta do tema | `~/.config/noctalia/palettes/macOS.json` | `install_file` com backup; para customizar, crie outra paleta |
 | Módulos SELinux | `assets/selinux/*.cil` | Instalados via `semodule` |
 | Helper e skills de agentes | `assets/libexec/msbos-priv`, `assets/polkit/*.policy`, `assets/agents/skills/{msbos,noctalia-plugin}/*` | `install_file` (helper 755 root com `bin_t`, política 644); `references/local.md` uma vez |
 
@@ -345,7 +354,7 @@ Não há `package.json`, `Makefile` ou testes automatizados no repo. A verifica�
 # bash -n com vários arquivos só valida o PRIMEIRO (os demais viram $1, $2...).
 # Por isso o loop, e o filtro de shebang (assets/bin/msbos-seapplet é Python).
 scripts=()
-for f in install.sh bootstrap.sh pessoal-pc.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
   first="$(head -n1 "$f")"
   case "$first" in
     *bash*|*'/sh'*|*dash*|*ksh*) scripts+=("$f") ;;

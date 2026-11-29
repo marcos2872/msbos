@@ -24,8 +24,9 @@ e em `docs/` (PT), com versões em inglês `*.en.md`.
 Não existe `package.json` nem `Makefile`. O ponto de entrada é o `install.sh`, que descobre e roda
 `scripts/NN-*.sh` em ordem; o CI em `.github/workflows/ci.yml` roda seis jobs (bash -n,
 shellcheck, dry-run e a skill de agentes em `fedora:44`; rebranding e build do site no runner).
-Não há suíte de testes unitários — a verificação disponível é sintaxe, lint, `--dry-run`, o
-rename-guard, o build do site e os checks pós-instalação.
+Não há suíte de testes unitários — a verificação disponível é sintaxe, lint, `--dry-run`, os
+testes de `tests/` (rename-guard e a guarda do settings.toml do Noctalia), o build do site e os
+checks pós-instalação.
 
 ```bash
 ./install.sh --help        # ajuda (extraída do cabeçalho do próprio install.sh)
@@ -42,6 +43,8 @@ rename-guard, o build do site e os checks pós-instalação.
 | `--user NOME` | Usuário-alvo da configuração (padrão: quem chamou o sudo) |
 | `--gpu-profile P` | Força `auto\|intel\|amd\|nvidia\|hybrid\|none` |
 | `--skip-remove` | Nunca remove pacotes (só instala e ajusta serviços) |
+| `--with LISTA` | Apps opcionais a instalar: csv de ids do catálogo, `all` ou `none`. Sem `--with` e com terminal, abre a tela de seleção |
+| `--agents ask\|pi\|opencode\|none` | Agente de IA do usuário; define a branch do `agents-config` (`pi` → `pi`, `opencode` → `main`) |
 | `--with-niri-zoom` | Instala o niri com zoom por output (fork opt-in do PR niri#3246; compila em podman e usa `/usr/local/bin/niri`) |
 
 Rodar uma etapa isolada (as etapas leem as mesmas variáveis de ambiente do `install.sh`):
@@ -56,7 +59,7 @@ Verificação local (os jobs de sintaxe/lint da CI rodam os mesmos comandos):
 ```bash
 # assets/bin/msbos-seapplet é Python: filtre só arquivos com shebang shell.
 scripts=()
-for f in install.sh bootstrap.sh pessoal-pc.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/* assets/niri-zoom/*.sh; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/* assets/niri-zoom/*.sh; do
   first="$(head -n1 "$f")"
   case "$first" in
     *bash*|*'/sh'*|*dash*|*ksh*) scripts+=("$f") ;;
@@ -65,6 +68,7 @@ done
 # bash -n com vários arquivos só valida o PRIMEIRO (os demais virariam $1, $2...)
 for f in "${scripts[@]}"; do bash -n "$f" || exit 1; done
 shellcheck -S warning "${scripts[@]}"
+./tests/noctalia-settings-guard.sh   # o reparo do settings.toml só casa com o layout antigo
 ./install.sh --dry-run           # simula tudo, sem alterar nada
 ```
 
@@ -74,9 +78,14 @@ use `./install.sh --dry-run` (ou `--user NOME`). Depende de `shellcheck`
 Fedora.
 
 Variáveis de ambiente — contrato entre `install.sh` e as etapas: `DRY_RUN`, `YES`, `NO_GREETER`,
-`TARGET_USER`, `GPU_PROFILE`, `SKIP_REMOVE` (todas exportadas pelo orquestrador).
+`TARGET_USER`, `GPU_PROFILE`, `SKIP_REMOVE`, `WITH_NIRI_ZOOM`, `EXTRAS` (`ask|all|none`) e
+`AGENTS` (`ask|pi|opencode|none`), todas exportadas pelo orquestrador. As perguntas são feitas
+pelos helpers `pergunta_sn` (padrão NÃO) e `pergunta_escolha` (menu) de `lib/common.sh`, que não
+perguntam quando não há terminal ou com `--yes` — nesse caso vale o perfil enxuto (`EXTRAS=none`
+e o último item do menu, `nenhum`, para `AGENTS`).
 
-Checks pós-instalação (no sistema instalado): `msbos-doctor`, `systemctl status greetd`,
+Checks pós-instalação (no sistema instalado): `msbos-doctor` (inclui o **snapshot de
+desempenho**: boot, serviços rodando/habilitados, zram e top 5 por RSS), `systemctl status greetd`,
 `free -h ; zramctl`, `journalctl -u greetd -n 30`.
 
 ## Arquitetura
@@ -84,6 +93,14 @@ Checks pós-instalação (no sistema instalado): `msbos-doctor`, `systemctl stat
 Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN-*.sh` (etapas) →
 `assets/**` (arquivos instalados no sistema).
 
+- `lib/common.sh` também guarda o **catálogo de apps opcionais** (`MSBOS_CATALOGO`:
+  `id|grupo|padrão|rótulo`), a **tela de seleção** (`tela_selecao`, checklist navegável em bash
+  puro — setas movem, Espaço marca, `a`/`n`/Enter, sem `dialog`/`newt`; funciona em SSH/serial/VT)
+  e `escolha_radio` (escolha única com o mesmo teclado, usada para o **agente de IA** e para o
+  **niri** — padrão ou fork com zoom). A tela define `MSBOS_WITH`, `AGENTS` e `WITH_NIRI_ZOOM`. O `install.sh` mostra a tela quando há
+  terminal e não veio `--with`/`--yes`; as etapas só consultam `selecao_contem <id>`. Sem
+  `MSBOS_WITH` (etapa rodada avulsa), valem os padrões do catálogo; `MSBOS_WITH=none` desliga
+  tudo.
 - `install.sh` — parseia flags, exporta as variáveis, reexecuta via `sudo` (exceto em `--dry-run`)
   e executa `scripts/[0-9][0-9]-*.sh` em ordem lexicográfica. Basta criar `scripts/60-foo.sh` para
   entrar no fluxo automaticamente.
@@ -93,7 +110,6 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `msbos-firstboot`/unit e habilita a instalação no primeiro boot (veja `kickstart/`).
 - `kickstart/msbos-firstboot.ks` — exemplo de `%post` para instalação desatendida; o `%post`
   não roda o `install.sh` (chroot sem systemd como PID 1), só prepara o `--firstboot`.
-- `pessoal-pc.sh` — script pessoal de layout de monitores + Chrome; **não** entra no `install.sh`.
 - `lib/common.sh` — carregado (`source`) por toda etapa. Fornece: `log/ok/warn/err`,
   `run_cmd`/`run_sh` (respeitam `DRY_RUN`), `exige_ok` (portão de operações destrutivas),
   `require_fedora`, `resolve_target_user`, `user_home`, `install_file` (com backup `.msbos-bak`),
@@ -106,37 +122,56 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     `auto/intel/amd/nvidia/hybrid/none`; NVIDIA (binário ou `akmod`, `nvidia-drm.modeset=1`,
     offload GL via `/etc/profile.d/msbos-nvidia.sh`).
   - `20-stack.sh` — núcleo (niri, Noctalia, greetd, PipeWire, portais), utilitários, zsh + fonte,
-    lazydocker, apps (Zed, OpenCode v2, Brave, ONLYOFFICE, SSH_Orchestrator, LocalSend), **curadoria dos
-    apps KDE e do LibreOffice** (remove jogos/PIM/ajuda e a suíte LibreOffice — o escritório do msbos é o
-    ONLYOFFICE — respeitando `--skip-remove`; mantém a loja, notifier e todos os pacotes
-    `plasma-discover*` instalados (não instala pacotes ausentes) e marca-os, junto com PackageKit,
-    como user-installed; notificações via Discover continuam e atualizações podem ser feitas pelo
-    Discover ou DNF; garante Dolphin, Konsole, Kate/KWrite, Okular, Spectacle, Dragon, Elisa… e
+    **apps opcionais da seleção** (`MSBOS_WITH`: Brave, ONLYOFFICE, SSH_Orchestrator, LocalSend,
+    Discover/PackageKit e os KDE extras), **curadoria dos apps KDE e do LibreOffice** (remove
+    jogos/PIM/ajuda e a suíte LibreOffice — o escritório do msbos é o ONLYOFFICE, item da
+    seleção — respeitando
+    `--skip-remove`; com extras mantém a loja, o notifier e os pacotes `plasma-discover*`
+    instalados e marca-os, junto com PackageKit, como user-installed; sem extras remove
+    Discover/PackageKit e atualiza só pelo DNF), garante Dolphin, Konsole, Kate/KWrite, Okular,
+    Gwenview, Ark, Spectacle, Dragon, Elisa, filelight, kinfocenter, plasma-systemmonitor… e
     marca os garantidos como user-installed — imunes à cascata; tema Breeze Dark via
     plasma-integration/breeze-*) e
     **agendamento** da remoção do shell do Plasma.
-  - `25-devtools.sh` — gcc/make, gh, ipykernel/matplotlib, Rust (rustup), Node LTS via nvm,
-    pnpm/yarn e virtualização (@virtualization + libvirtd no boot + usuário no grupo libvirt) —
-    idempotente.
+  - `25-devtools.sh` — todos os itens abaixo são **da seleção** (`gcc`, `kitcli`, `python`,
+    `gh`, `rust`, `node`, `postgres`, `azcli`, `awscli`, `containers`, `virt`, `zed`, `vscode`,
+    `datagrip`): gcc/make, **kit CLI** (ripgrep, fd, bat, jq, git-delta, btop, direnv, strace,
+    hyperfine, shellcheck, tig, tmux, toolbox), o **Python** (uv + ipykernel/matplotlib), gh,
+    cliente PostgreSQL (psql/pg_dump/pg_restore), Azure CLI (repo do Fedora), AWS CLI v2 (zip
+    oficial), Rust (rustup), Node LTS via nvm, pnpm/yarn, QEMU/KVM + libvirt + virt-manager,
+    DataGrip (`/opt/datagrip`, tarball do JetBrains), **config base do git** (só preenche chaves vazias),
+    **agente de IA opcional** (`--agents`: pergunta na instalação; `pi` instala o Pi pela
+    `pi.dev/install.sh` + `agents-config` na branch `pi`, `opencode` instala a CLI v2 + branch
+    `main`, e ambos rodam o `sync.sh` do repo). Se o pi **já** tem esse repo registrado como
+    pacote, o msbos reaproveita aquele checkout em vez de clonar uma segunda cópia (duas cópias
+    registradas = colisão de skills/prompts no startup do pi) e nunca troca a branch de um
+    checkout de trabalho do usuário. Mais virtualização (@virtualization + libvirtd no boot +
+    usuário no grupo libvirt) — idempotente.
   - `30-services.sh` — greetd assume o boot (plasmalogin/gdm/sddm mascarados), desativa daemons
-    dispensáveis (não desativa PackageKit; a marcação de Discover/backends e PackageKit ocorre em
-    `20-stack.sh`; notificações via Discover continuam e atualizações podem ser feitas pelo
-    Discover ou DNF), habilita
+    dispensáveis (`abrt*` mascarado, rsyslog, atd, mcelog, stratisd, systemd-homed, smartd sem
+    config; mantém auditd/ModemManager/switcheroo/pcscd sob demanda — nada de hardware ou
+    auditoria), habilita
     tuned/tuned-ppd/oomd/podman.socket e instala
     o módulo SELinux local que silencia o falso positivo do `loadkeys` no VT da sessão;
     **nada é parado na sessão atual**.
   - `40-tuning.sh` — zram zstd, sysctl de memória (`__MINFREE__` calculado), `compress=zstd:1` no
-    `/etc/fstab` (se btrfs), governor `performance` (só sem bateria), oomd, perfil tuned.
+    `/etc/fstab` (se btrfs), governor `performance` (só sem bateria), oomd e perfil de energia:
+    com `tuned-ppd` o perfil vai para `performance` via `powerprofilesctl` (só o ppd manda no
+    perfil — `tuned-adm` ali seria sobrescrito), sem `tuned-ppd` aplica `latency-performance`.
   - `50-configs.sh` — configurações finais: niri (config uma vez + fallback de sistema), Plasma
     Welcome (só a página de novidades pós-update é desativada em `/etc/xdg/plasma-welcomerc`; se
     instalado, o app continua abrível manualmente), Noctalia
     (`config.toml` uma vez; `settings.toml`/plugins só se ausentes; `90`/`91` e paleta atualizados),
     Breeze Dark (kdeglobals/kcminputrc só com chaves vazias + GTK/dconf/gsettings), greetd/PAM e
     sync do greeter, Plymouth/branding, wallpapers, apps padrão
-    (Dolphin/KWrite/Gwenview/Okular/Dragon/Elisa), alacritty/zsh, **autostart do usuário**
+    (Dolphin/KWrite/Gwenview/Okular/Dragon/Elisa), alacritty/zsh/fastfetch, **autostart do usuário**
     (XwaylandVideoBridge desligado, seapplet com patch e sync do greeter no primeiro login),
-    Secret Service do KWallet no D-Bus,
-    Zed e agents-config do OpenCode.
+    Secret Service do KWallet no D-Bus, a **identidade do sistema** em `/etc/os-release`
+    (arquivo real derivado de `/usr/lib/os-release`, mexendo só em `NAME`/`PRETTY_NAME` — `ID`,
+    `VERSION_ID`, `CPE_NAME` e `REDHAT_*` ficam intactos; não existe drop-in oficial) e Zed. Os
+    plugins de chat/agente saíram do msbos: um
+    `agent-usage` já instalado é arquivado em `plugin-archives/` e os ids saem do `settings.toml`
+    (com backup).
   - `55-niri-zoom.sh` — **opt-in** (`--with-niri-zoom`): compila o commit fixado do PR
     niri-wm/niri#3246 + patch local (`assets/niri-zoom/niri-zoom-anchored.patch`) em um
     container Fedora 44 e instala `/usr/local/bin/niri` (o `/usr/bin/niri` do pacote fica
@@ -156,17 +191,22 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `docs/`.
 - `assets/` espelha os caminhos de destino e é instalado via `install_file`/`render_file`:
   `niri/` (config.kdl + zoom.kdl), `greetd/`, `pam.d/` (não sobrescrever o pam_selinux do pacote!),
-  `alacritty/`, `zsh/`,
+  `alacritty/`, `zsh/`, `fastfetch/` (config.jsonc: só o que descreve o msbos — niri, zram, monitores),
   `gtk-3.0/` + `gtk-4.0/` (settings.ini com Breeze), `dconf/db/local.d/00-msbos-dark`,
   `dbus-1/services/` (→ `~/.local/share/dbus-1/services/`), `profile.d/`, `sysctl.d/`,
   `oomd.conf`, `zram-generator.conf`, `yum.repos.d/terra.repo`,
   `wallpapers/` (→ `/usr/share/msbos-walls/`), `plugins-local/`
-  (→ `~/.local/share/noctalia/plugins/`), `autostart/` (→ `~/.config/autostart/`),
+  (→ `~/.local/share/noctalia/plugins/`; hoje só `niri-displays` — o plugin de agente saiu),
+  `autostart/` (→ `~/.config/autostart/`),
   `applications/` (→ `~/.local/share/applications/`),
   `xdg-desktop-portal/` (→ `~/.config/xdg-desktop-portal/`).
   `assets/niri-zoom/` não é copiado para o sistema: guarda o patch do fork e o
   `build-in-container.sh` usados só pela etapa `55-niri-zoom.sh`.
-  `assets/bin/` e `assets/libexec/` trazem helpers (`msbos-wallpaper`, `msbos-cpu-governor`,
+  `assets/bin/` e `assets/libexec/` trazem helpers (`msbos-wallpaper`, `msbos-niri-float` —
+  alterna o niri entre tiling e tudo flutuante reescrevendo `~/.config/niri/float-all.kdl`,
+  incluído pelo config, com `niri msg action load-config-file` para valer na hora e conversão das
+  janelas já abertas via `toggle-window-floating --id` —,
+  `msbos-cpu-governor`,
   `msbos-seapplet` — cópia do applet do setroubleshoot com patch do GLib.GError —,
   `msbos-doctor` — diagnóstico somente-leitura do sistema instalado —,
   `msbos-greeter-sync` — sync da aparência com o greeter no primeiro login —,
@@ -203,6 +243,13 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   o `msbos-doctor` reporta qual processo é o dono. O `gnome-keyring` só passou a publicar
   `gnome-keyring.portal` no Fedora 45 — até então a entrada `Secret=gnome-keyring` do upstream
   do niri era letra morta (e o pacote nem está no stack).
+- `/etc/os-release` **não é `%config`** do `fedora-release-common` (o pacote entrega um symlink
+  para `/usr/lib/os-release`) e o systemd 262 não suporta `/etc/os-release.d` como drop-in. Por
+  isso o `50-configs.sh` grava um arquivo REAL em `/etc` derivado da base: um upgrade do
+  `fedora-release` pode restaurar o symlink e um upgrade do Fedora deixa a versão citada
+  defasada — o `msbos-doctor` detecta os dois casos e manda rodar a etapa de novo. Reverter:
+  `rm /etc/os-release && ln -s ../usr/lib/os-release /etc/os-release` (o original fica em
+  `/etc/os-release.msbos-bak`).
 - `assets/oomd.conf` só vale em `[OOM]`: as chaves são `SwapUsedLimit`,
   `DefaultMemoryPressureLimit` e `DefaultMemoryPressureDurationSec`. Com qualquer outra grafia
   (ex.: `[oomd]`/`SwapFull`) o systemd descarta o arquivo inteiro no boot com

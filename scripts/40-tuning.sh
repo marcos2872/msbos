@@ -5,7 +5,7 @@
 #   • btrfs: compressão zstd no root
 #   • governor de CPU fixo em performance (somente desktops sem bateria)
 #   • systemd-oomd: mata processos famintos antes de travar a máquina
-#   • tuned: perfil latency-performance
+#   • tuned/tuned-ppd: perfil de energia em performance (desktop sem bateria)
 
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
@@ -90,10 +90,37 @@ if [[ -f /usr/lib/systemd/system/systemd-oomd.service ]]; then
   ok "oomd: configuração conservadora aplicada"
 fi
 
-# ─── 6. tuned ───────────────────────────────────────────────────────────────
+# ─── 6. tuned / perfis de energia ───────────────────────────────────────────
+# O tuned-ppd (padrão no F44+) implementa a API do power-profiles-daemon e é ele
+# quem escolhe o perfil do tuned conforme a fonte de alimentação. Rodar
+# `tuned-adm profile` nesse cenário é inútil: o tuned-ppd reescreve o perfil no
+# próximo evento de energia (o sistema ficava em 'balanced' apesar do log dizer
+# 'latency-performance'). Cada um cuida do seu lado:
+#   • com tuned-ppd  → o perfil de ENERGIA manda (powerprofilesctl)
+#   • sem tuned-ppd → o tuned-adm manda
 if command -v tuned-adm >/dev/null 2>&1; then
-  run_cmd tuned-adm profile latency-performance >/dev/null 2>&1 || true
-  ok "tuned: perfil latency-performance"
+  if rpm -q tuned-ppd >/dev/null 2>&1; then
+    if ((has_battery == 0)); then
+      # Com tuned-ppd NÃO existe `powerprofilesctl` (o binário é do pacote
+      # power-profiles-daemon, que conflita com ele). O caminho é a API D-Bus do
+      # PPD, que o tuned-ppd implementa.
+      PPD_DEST='org.freedesktop.UPower.PowerProfiles'
+      PPD_PATH='/org/freedesktop/UPower/PowerProfiles'
+      if run_cmd gdbus call --system --dest "${PPD_DEST}" --object-path "${PPD_PATH}" \
+           --method org.freedesktop.DBus.Properties.Set "${PPD_DEST}" ActiveProfile \
+           "<'performance'>" >/dev/null 2>&1; then
+        ok "tuned-ppd: perfil de energia 'performance' (desktop sem bateria)"
+      else
+        warn 'tuned-ppd: não consegui fixar o perfil de energia em performance'
+      fi
+    else
+      ok "tuned-ppd: perfil de energia segue a bateria (power-profiles-daemon)"
+    fi
+  else
+    run_cmd tuned-adm profile latency-performance >/dev/null 2>&1 \
+      || warn "tuned: falha ao aplicar o perfil latency-performance"
+    ok "tuned: perfil latency-performance"
+  fi
 fi
 
 run_cmd systemctl daemon-reload

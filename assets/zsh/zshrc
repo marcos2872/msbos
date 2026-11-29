@@ -23,10 +23,32 @@ zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 # ─── Navegação ──────────────────────────────────────────────────────────────
 setopt AUTO_CD AUTO_PUSHD PUSHD_IGNORE_DUPS
 
+# ─── Aliases do dia a dia ───────────────────────────────────────────────────
+# Só o que substitui comando realmente usado; nada de alias que quebra script.
+alias ll='ls -lh'
+alias la='ls -lah'
+alias ..='cd ..'
+alias ...='cd ../..'
+# cat → bat: preserva o pipe (`cat x | y` vira texto sem pager); bat é só o
+# visualizador interativo.
+if command -v bat >/dev/null 2>&1; then
+  alias cat='bat --paging=never'
+fi
+alias gs='git status -sb'
+alias gd='git diff'
+alias gl='git log --oneline --graph -20'
+alias gsw='git switch'
+
+# ─── direnv: variáveis por projeto ao entrar no diretório ───────────────────
+if command -v direnv >/dev/null 2>&1; then
+  eval "$(direnv hook zsh)"
+fi
+
 # ─── Sugestões inline do histórico ──────────────────────────────────────────
-# Cor da paleta macOS do Noctalia (mPrimary #8E8E93) — mesma do shell.
 if [[ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
-  ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#8E8E93'
+  # fg=8 = "bright black" (cinza apagado): segue a paleta do terminal em vez
+  # de fixar um hex, então continua discreto com qualquer tema.
+  ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
   source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 fi
 
@@ -47,10 +69,10 @@ export NVM_DIR="$HOME/.nvm"
 [[ -s "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
 
 # ─── Prompt minimalista (caminho + branch git + ❯) ──────────────────────────
-# Cores da paleta macOS do Noctalia: mSecondary #5E5CE6 (caminho), verde
-# terminal #32D74B (branch), mPrimary #8E8E93 (❯).
+# Cores por NOME ANSI (azul, verde, cinza), não por hex: o terminal escolhe o
+# tom a partir da paleta ativa, então o prompt acompanha o tema do Noctalia.
 autoload -Uz vcs_info
 precmd() { vcs_info }
-zstyle ':vcs_info:git:*' formats '%F{#32D74B}(%b)%f '
+zstyle ':vcs_info:git:*' formats '%F{green}(%b)%f '
 setopt PROMPT_SUBST
-PROMPT='%F{#5E5CE6}%~%f ${vcs_info_msg_0_}%F{#8E8E93}❯%f '
+PROMPT='%F{blue}%~%f ${vcs_info_msg_0_}%F{8}❯%f '

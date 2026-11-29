@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # 55-niri-zoom.sh — niri com zoom de acessibilidade por output (opt-in).
 #
-# O niri 26.04 da distro não tem zoom. Esta etapa, habilitada por
-# --with-niri-zoom (WITH_NIRI_ZOOM=1), compila o commit fixado do PR
+# O niri 26.04 da distro não tem zoom. Esta etapa, habilitada pela escolha
+# "com zoom" na tela de seleção do install.sh (ou por --with-niri-zoom /
+# WITH_NIRI_ZOOM=1), compila o commit fixado do PR
 # niri-wm/niri#3246 + o patch local do msbos (movement-mode "anchored" e
 # pan-modifier) em um container Fedora e instala o binário em
 # /usr/local/bin/niri. O /usr/bin/niri do pacote fica intacto; o rollback é

@@ -100,7 +100,7 @@ instalação com `--yes`.
 |---|---|---|
 | `00-migrate-names.sh` | migra instalação antiga (nomes/paths/estado) | move diretórios, desabilita units antigas, faz backup; no-op em instalação nova |
 | `10-gpu.sh` | detecta GPU e instala driver | RPM Fusion, `akmod-nvidia` + `nvidia-drm.modeset=1`, microcode, `profile.d/msbos-nvidia.sh` |
-| `20-stack.sh` | stack base, apps, curadoria | núcleo niri/Noctalia/greetd/áudio/portais, apps KDE, Zed/OpenCode/Brave/ONLYOFFICE/LocalSend, remoção de jogos/PIM/LibreOffice, agendamento da remoção do Plasma |
+| `20-stack.sh` | stack base, apps, curadoria | núcleo niri/Noctalia/greetd/áudio/portais, apps KDE essenciais, apps opcionais da tela de seleção (Brave/ONLYOFFICE/LocalSend/SSH_Orchestrator/Discover/KDE extras), remoção de jogos/PIM/LibreOffice, agendamento da remoção do Plasma |
 | `25-devtools.sh` | ferramentas de desenvolvimento | gcc/make, `gh`, ipykernel/matplotlib, Rust (rustup), Node (nvm), pnpm/yarn, `@virtualization` + libvirtd |
 | `30-services.sh` | serviços do systemd | greetd assume o boot, DMs mascarados, daemons dispensáveis desligados, `tuned`/`oomd`, socket podman, módulo SELinux |
 | `40-tuning.sh` | memória e desempenho | zram zstd, sysctl, `compress=zstd:1` no btrfs, governor `performance` (sem bateria), oomd, perfil tuned |
@@ -118,7 +118,7 @@ sobrescreve config pessoal; `install_file` sobrescreve o que o msbos é dono, se
 
 **Dry-run.** `DRY_RUN=1` faz `run_cmd`/`run_sh` apenas logarem o que fariam, bloqueia
 `_backup_dst`/`install_file`, impede escrita de estado e impede acessos de rede (consulta de versão
-do OpenCode, download de lazydocker/SSH_Orchestrator, compilação do niri).
+do agente de IA (Pi/OpenCode), download de lazydocker/SSH_Orchestrator, compilação do niri).
 
 **Fail-fast.** `set -euo pipefail` em todos os scripts; o orquestrador para na primeira etapa que
 falhar e informa como repetir. Etapas são idempotentes, então repetir é seguro.
@@ -160,7 +160,7 @@ boot. A exceção controlada é `systemctl try-restart accounts-daemon` (etapa `
 | SELinux | helper em `/usr/local/libexec` recebe `bin_t` via `semanage fcontext` (fallback `chcon`); módulo `msbos-loadkeys-dontaudit` só suprime um AVC benigno do `loadkeys` |
 | Repositórios de terceiros | Terra com `includepkgs=noctalia-greeter*` + `priority=200`; RPM Fusion para NVIDIA; repos oficiais de Brave e ONLYOFFICE; Flathub para LocalSend |
 | Downloads verificados | lazydocker: `checksums.txt` da mesma release + `sha256sum -c`; niri-zoom: commit e patch fixados com SHA-256 conferido |
-| Scripts remotos | `zed.dev/install.sh`, `sh.rustup.rs`, instalador do nvm, instalador do OpenCode e clone do `agents-config` executam código de terceiros — decisão consciente do projeto, fora do dry-run |
+| Scripts remotos | `zed.dev/install.sh`, `sh.rustup.rs`, instalador do nvm, instalador do agente de IA (`pi.dev/install.sh` ou OpenCode) e clone do `agents-config` executam código de terceiros — decisão consciente do projeto, fora do dry-run; o agente só entra com `--agents` |
 
 ## 7. Catálogo das etapas
 
@@ -193,7 +193,7 @@ A etapa mais extensa (~600 linhas) e a única que altera a composição de pacot
   filelight kde-partitionmanager plasma-systemmonitor plasma-systemsettings kinfocenter`) e o
   **suporte** que os mantém funcionais (`plasma-integration plasma-breeze breeze-gtk-common
   pam-kwallet kde-cli-tools dconf kio-*`…), somando falhas em `FALHAS_KDE`.
-- **Apps de terceiros**: Zed (script oficial), OpenCode v2 CLI (instalador oficial, pulando se a
+- **Apps de terceiros**: Zed (script oficial), agente de IA opcional (Pi ou OpenCode v2, instalador oficial, pulando se a
   versão local for maior/igual), Brave (repo RPM), ONLYOFFICE (repo RPM), SSH_Orchestrator (RPM da
   API do GitHub), LocalSend (flatpak do Flathub), lazydocker (repo do Fedora, senão binário
   verificado por sha256).

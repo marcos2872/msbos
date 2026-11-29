@@ -1,5 +1,5 @@
 ---
-name: Release do msbos
+name: release
 description: Prepara, publica e valida releases do msbos (tag anotada vX.Y.Z, notas em .github/release-notes, tarball com SHA256SUMS e GitHub Release). Use ao criar uma nova versão, subir tag, publicar ou republicar uma release, ou conferir uma release publicada.
 ---
 
@@ -82,7 +82,7 @@ Sintaxe e lint (o host pode não ter `shellcheck`; o container abaixo cobre):
 
 ```bash
 scripts=()
-for f in install.sh bootstrap.sh pessoal-pc.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
   first="$(head -n1 "$f")"
   case "$first" in
     *bash*|*'/sh'*|*dash*|*ksh*) scripts+=("$f") ;;
@@ -98,7 +98,7 @@ Sem `shellcheck` no host:
 podman run --rm -v "$PWD:/src:Z" -w /src fedora:44 bash -c '
   dnf -q -y install ShellCheck >/dev/null 2>&1 || exit 1
   scripts=()
-  for f in install.sh bootstrap.sh pessoal-pc.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
+  for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
     first="$(head -n1 "$f")"
     case "$first" in
       *bash*|*"/sh"*|*dash*|*ksh*) scripts+=("$f") ;;

@@ -90,6 +90,16 @@ terminal normal, depois do primeiro boot, continua valendo como plano B.
 O **niri rejeita renderização por software** (llvmpipe) por design. A VM precisa de
 **virtio-gpu com aceleração 3D** e **GL no Spice**. O `qxl` não funciona com o niri.
 
+Se a tela está preta e o único texto visível é:
+
+```
+Calling import-environment without a list of variable names is deprecated.
+```
+
+…isso **não é a causa**: é um aviso do `/usr/bin/niri-session` do próprio pacote (ele chama
+`systemctl --user import-environment` sem lista de nomes, forma depreciada). O `msbos-doctor` reporta
+o problema real — falta de render node de GPU (`/dev/dri/renderD*`). O ajuste é o abaixo.
+
 Com a VM **desligada**, ajuste:
 
 ```bash
@@ -100,18 +110,32 @@ virt-xml --connect qemu:///system NOME_DA_VM --edit --graphics gl.enable=yes
 
 No virt-manager: **Vídeo → modelo Virtio + Aceleração 3D** e **Display Spice → GL habilitado**.
 
-Se a sessão abrir, mas aparecerem **artefatos de tela** ou o **cursor de cabeça para baixo**
-(bugs de driver do QEMU/virgl — qemu#2315), descomente as três linhas do bloco de VM dentro do
-`debug { }` em `~/.config/niri/config.kdl`:
+### O login não completa e a tela trava
 
-```kdl
-disable-cursor-plane
-disable-direct-scanout
-wait-for-frame-completion-before-queueing
+Se você digita a senha, a tela mostra aquele aviso de deprecação e trava, é a sessão morrendo: o
+`greetd` autentica, o `niri` não consegue iniciar por falta de GPU e, como o shell do Plasma já
+saiu de cena, não sobra interface. Do console de texto (`Ctrl+Alt+F2`):
+
+```bash
+ls /dev/dri/                    # sem renderD128 = sem GPU utilizável
+systemctl status greetd
+journalctl -u greetd -n 50 --no-pager
 ```
 
-Aplique com `niri msg action load-config-file` (ou relogue). O bloco já vem comentado com
-essas linhas; não remova o `debug { }`.
+Duas saídas:
+
+1. **Corrigir o 3D** (o certo): desligue a VM, aplique os comandos `virt-xml` acima, religue.
+2. **Ter uma interface agora, sem 3D**: reinstale o shell do Plasma e use a sessão dele — o Plasma
+   funciona com renderização por software, o niri não.
+
+```bash
+sudo dnf install plasma-login-manager plasma-desktop
+sudo systemctl disable greetd
+sudo systemctl mask --runtime greetd
+sudo systemctl unmask plasmalogin
+sudo systemctl enable plasmalogin
+sudo reboot
+```
 
 ## O login não aparece ou volta para o greeter
 
@@ -229,8 +253,9 @@ chave**. Se uma mudança de aparência não aparece:
 3. Saia e entre novamente para recarregar o shell.
 
 Lembrete: `~/.config/noctalia/config.toml` é instalado **uma vez**; edições suas são
-preservadas. Já os arquivos `90-greeter-sync.toml`, `91-widget-control-center.toml` e a paleta
-`macOS.json` são atualizados pelo instalador (com backup).
+preservadas. Já os arquivos `90-greeter-sync.toml` e `91-widget-control-center.toml` são atualizados pelo instalador (com
+backup). O msbos não embarca paleta — a do tema é a builtin do Noctalia ou a que você escolher
+na GUI, que fica no `settings.toml` e não é tocada.
 
 ## Apps claros ou sem o Breeze Dark
 
@@ -406,8 +431,8 @@ niri msg output HDMI-A-1 mode 2560x1080@74.991
 niri msg output HDMI-A-1 position set 0 0
 ```
 
-O `pessoal-pc.sh` é um exemplo **pessoal** de layout com dois monitores; ele não é executado
-pelo instalador e os nomes das saídas variam de máquina para máquina.
+O msbos não traz script de layout: os nomes das saídas variam de máquina para máquina. Use
+os comandos acima como modelo depois de conferir os nomes com `niri msg outputs`.
 
 ## NVIDIA e híbridos
 

@@ -23,11 +23,11 @@ layout {
     gaps 2
     // Noctalia (Option 2): wallpaper estacionário no backdrop
     background-color "transparent"
-    // Anel de foco fino na cor da paleta macOS (mSecondary #5E5CE6).
-    // Sem isto o niri usa o padrão (width 4, azul #7fc8ff).
+    // Anel de foco fino. A cor ativa fica no padrão do niri (azul #7fc8ff)
+    // de propósito: o msbos não embarca paleta, então nenhum hex do tema fica
+    // cravado aqui e trocar a paleta no Noctalia não deixa o anel fora de tom.
     focus-ring {
         width 1
-        active-color "#5E5CE6"
         inactive-color "#2C2C2E"
     }
 }
@@ -313,6 +313,12 @@ binds {
     Print { screenshot; }
     Ctrl+Print { screenshot-screen; }
     Alt+Print { screenshot-window; }
+
+    // Alterna o modo "desktop comum": o msbos-niri-float reescreve o
+    // ~/.config/niri/float-all.kdl, que este config inclui, e o niri recarrega
+    // sozinho. Ligado, toda janela abre flutuante (sem colunas nem scroll);
+    // desligado, volta o tiling rolável. Ver docs/uso.md.
+    Mod+Shift+D { spawn "msbos-niri-float" "toggle"; }
 
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
 

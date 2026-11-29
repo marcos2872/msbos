@@ -40,7 +40,8 @@ signature before installing.
 
 ## Testing in a VM
 
-**niri rejects software rendering** (llvmpipe) by design. A VM needs **virtio-gpu with 3D
+**niri rejects software rendering** (llvmpipe) by design. **Enable 3D before installing** — once
+the Plasma shell is gone, a VM without 3D is left with a text console only. A VM needs **virtio-gpu with 3D
 acceleration** and **GL on Spice**; otherwise the session stays black. The `qxl` adapter,
 common in VMs, does not work with niri.
 
@@ -117,7 +118,9 @@ preserving the installation variables.
 | `--user NAME` | Target user for the configuration (default: whoever invoked sudo) |
 | `--gpu-profile P` | Forces `auto`, `intel`, `amd`, `nvidia`, `hybrid` or `none` |
 | `--skip-remove` | Never removes packages; only installs and adjusts services |
-| `--with-niri-zoom` | Installs niri with per-output zoom (opt-in fork of PR niri#3246; builds in podman and uses `/usr/local/bin/niri`) |
+| `--with LIST` | Optional apps to install: catalog ids separated by commas (`--with zed,brave,node`), `all` or `none`. Without `--with` and with a terminal, the installer opens the **selection screen** |
+| `--agents ask\|pi\|opencode\|none` | User's AI agent: installs the CLI and `agents-config` (branch `pi` or `main`) + `sync.sh`. `ask` (default) prompts when a terminal is available |
+| `--with-niri-zoom` | Installs niri with per-output zoom (opt-in fork of PR niri#3246; builds in podman and uses `/usr/local/bin/niri`). With a terminal the selection screen already asks — use the flag to install non-interactively |
 | `-h`, `--help` | Shows the help extracted from the `install.sh` header |
 
 The same options work with the bootstrap, for example

@@ -102,9 +102,9 @@ fi
 # ─── 3. Daemons dispensáveis num desktop Wayland enxuto ─────────────────────
 # Nota: cups.service sai de cena, mas o cups.socket continua — a impressão
 # segue funcionando sob demanda (socket activation). Esta etapa não desativa o
-# PackageKit; 20-stack marca-o como user-installed quando já está instalado.
-# Discover/notifier e notificações continuam disponíveis; atualizações podem
-# ser feitas manualmente via Discover ou DNF.
+# PackageKit (ele só existe com --extras; o 20-stack cuida disso). Discover e
+# notificações continuam quando instalados; atualizações também podem ser feitas
+# pelo Discover ou DNF.
 off avahi-daemon
 off cups
 off sssd
@@ -114,6 +114,36 @@ off dnf-automatic.timer
 off systemd-pstore
 mask dnf-automatic
 mask dnf-automatic.timer
+
+# Candidatos a sair num desktop de dev: nenhum é socket-activated, então cada um
+# é um processo residente desde o boot. Tudo reversível com `systemctl enable
+# <unit>` — e nada é parado agora (só no próximo boot).
+#
+# abrt (4 units): o reporte de crash vai para o journald (`journalctl -b -p err`
+#   mostra o ocorrido). Ficam mascarados porque se reativam entre si.
+# rsyslog: duplica o journald em /var/log/messages, sem ganho num desktop.
+# atd: só serve a fila de `at`/`batch`.
+# mcelog: obsoleto (kernel moderno expõe MCE via rasdaemon).
+# stratisd: só faz sentido com pools Stratis.
+# systemd-homed: só com usuários gerenciados pelo homed.
+for s in abrtd abrt-oops abrt-xorg abrt-journal-core; do
+  off "${s}"
+  mask "${s}"
+done
+for s in rsyslog atd mcelog stratisd systemd-homed; do
+  off "${s}"
+done
+# smartd sem smartd.conf não tem o que monitorar: só custa um processo.
+if [[ -f /etc/smartmontools/smartd.conf ]] && grep -qvE '^[[:space:]]*(#|$)' /etc/smartmontools/smartd.conf; then
+  log "serviço: smartd mantido (há /etc/smartmontools/smartd.conf configurado)"
+else
+  off smartd
+fi
+# pcscd já é socket-activated (enabled=indirect): sobe sob demanda e não é
+# processo residente. Registrado para o diagnóstico não divergir.
+log "serviço: pcscd sobe sob demanda (socket) — mantido assim"
+# auditd, ModemManager e switcheroo-control FICAM: auditoria/SELinux, modem WWAN
+# e seleção de GPU dependem de hardware e mexem em estabilidade.
 
 # wizard de primeiro login do Plasma: sem efeito sob o niri (o pacote sai na
 # remoção do shell; mascarado aqui para o caso de --skip-remove)

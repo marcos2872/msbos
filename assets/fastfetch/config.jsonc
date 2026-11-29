@@ -1,0 +1,45 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+
+  // msbos — fetch enxuto: só o que descreve ESTE desktop.
+  //
+  // Fora de propósito (informação errada ou irrelevante aqui):
+  //   • theme/icons/font/cursor/terminalfont — o fastfetch só sabe ler o lado
+  //     GTK; no msbos o visual vem do Breeze Dark (Qt) e do Noctalia, então as
+  //     linhas sairiam enganosas (e custam a detecção do GTK);
+  //   • de — o shell do Plasma foi removido; o desktop é o niri (linha "wm");
+  //   • host, locale, battery/poweradapter, packages — ruído num desktop fixo
+  //     (a contagem de pacotes mistura rpm com flatpak e não diz nada útil);
+  //   • terminal — reporta o app que abriu o fastfetch (Zed, IDE…), não o alacritty.
+  //
+  // Instalado uma vez em ~/.config/fastfetch/config.jsonc (config pessoal: uma
+  // edição sua nunca é sobrescrita). Para voltar ao padrão, apague o arquivo e
+  // rode a etapa 50-configs.sh de novo.
+
+  "logo": {
+    "source": "fedora",
+    "padding": { "top": 1, "left": 2, "right": 3 }
+  },
+
+  "display": { "separator": ": " },
+
+  "modules": [
+    // identidade: o título do fetch é o do msbos, não user@fedora
+    { "type": "title", "format": "{user-name}@msbos" },
+    "os",
+    "kernel",
+    "uptime",
+    // o compositor É a cara do msbos (niri + Noctalia)
+    "wm",
+    "shell",
+    // niri é multi-monitor de verdade: mostra cada saída e o modo atual
+    "display",
+    "cpu",
+    "gpu",
+    "memory",
+    // swap = zram; é o ajuste de memória do 40-tuning.sh
+    "swap",
+    "disk",
+    "localip"
+  ]
+}

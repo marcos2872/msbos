@@ -2,6 +2,10 @@
 
 O Fedora aqui usa **dnf5** (comando `dnf`). O msbos instala com `install_weak_deps=0`, ou seja, sem dependências fracas. O helper faz o mesmo.
 
+**Instalar, atualizar e remover passam pelo helper do polkit**, nunca por `sudo`:
+`pkexec /usr/local/libexec/msbos-priv dnf-install <pacote>` (e `dnf-simulate-remove` → `dnf-remove`
+para desinstalar). O `sudo` não é caminho alternativo — nem para "só conferir".
+
 ## Consultas (sem root, sem confirmação de senha)
 
 ```bash

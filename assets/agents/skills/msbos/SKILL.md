@@ -1,6 +1,6 @@
 ---
 name: msbos
-description: Altera a configuração do niri, do Noctalia e do Fedora neste desktop msbos (atalhos, monitores, tema, barra, pacotes, serviços), sempre pedindo confirmação ao usuário, com backup, validação e rollback. Use quando o usuário pedir para mudar, instalar, remover ou configurar algo no sistema ou no desktop, e também para explicar ou revisar uma ação recusada pelo helper privilegiado (pkexec/polkit).
+description: Altera a configuração do niri, do Noctalia e do Fedora neste desktop msbos (atalhos, monitores, janelas em tiling ou flutuantes, tema, barra, pacotes, serviços), e diz o que está instalado quando o perfil é minimal e o app não veio. Sempre pedindo confirmação ao usuário, com backup, validação e rollback. Use quando o usuário pedir para mudar, instalar, remover ou configurar algo no sistema ou no desktop, para deixar as janelas como num desktop comum, e também para explicar ou revisar uma ação recusada pelo helper privilegiado (pkexec/polkit).
 ---
 
 # msbos — mudanças seguras no desktop
@@ -65,7 +65,11 @@ pkexec /usr/local/libexec/msbos-priv <subcomando> ...      # polkit pede a senha
 | `dnf-upgrade [--refresh]` | atualiza o sistema (sem nomes de pacote) |
 | `svc-enable` / `svc-disable` / `svc-restart <unidade>` | só unidades da lista permitida |
 
-O que não está na lista o helper não faz. Não improvise: diga ao usuário o que seria preciso e deixe ele executar.
+**Instalar ou desinstalar app é sempre por aqui**: `pkexec ... dnf-install <pacote>`, e para
+remover `pkexec ... dnf-simulate-remove <pacote>` → `pkexec ... dnf-remove <pacote>`. Nunca
+`sudo dnf install` e nunca `sudo` para "conferir se funciona" — o polkit é a única porta para
+root nesta sessão (o pkexec pede a senha do usuário, e é isso que ele vê). O que não está na lista
+o helper não faz. Não improvise: diga ao usuário o que seria preciso e deixe ele executar.
 
 O helper **nunca reinicia nem desliga** a máquina. Depois de um upgrade, avise que o reinício é necessário e deixe o usuário reiniciar no terminal dele.
 
@@ -117,10 +121,41 @@ niri msg action spawn -- /usr/bin/pkexec /usr/local/libexec/msbos-priv <subcoman
 6. Resumir em 1–2 frases.
 7. Registrar em `~/.local/state/msbos/agent-changes.log`.
 
+## Como este sistema é instalado
+
+O instalador é **minimal por padrão**: ele só instala o sistema (sessão, áudio, rede, portais,
+tema, terminal) mais os apps KDE que resolvem os arquivos do dia a dia. **Todo o resto é escolha
+do usuário** numa tela de seleção (setas + Espaço) com três partes: os apps opcionais, o agente de
+IA e o niri.
+
+Consequência para você, agente: **não presuma que um app está instalado.** Confira com
+`rpm -q <pacote>` (ou `command -v <app>`) antes. Se faltar, **avise o usuário**: ele reinstala pelo
+terminal dele com a seleção (`sudo ./install.sh`) ou com a lista explícita
+(`sudo ./install.sh --with zed,datagrip`). Você **não** roda o instalador — ele reexecuta com
+sudo — e a regra do root continua: só pelo helper do polkit. Para um item só, é
+`pkexec ... dnf-install <pacote>`.
+
+| Flag | Para quê |
+|---|---|
+| `--with LISTA\|all\|none` | apps opcionais por id (ex.: `--with zed,brave,postgres`) |
+| `--agents pi\|opencode\|none` | agente de IA (define a branch do `agents-config`) |
+| `--with-niri-zoom` | niri com zoom por output (fork, compila em container) |
+| `--dry-run` | simula tudo, sem rede e sem escrever |
+
+## Helpers que existem neste sistema
+
+| Comando | O que faz |
+|---|---|
+| `msbos-doctor` | diagnóstico somente-leitura (+ snapshot de desempenho: boot, serviços, zram, top 5 por RSS) |
+| `msbos-niri-float on\|off\|toggle\|status` | alterna o niri entre tiling rolável e "desktop comum" (tudo flutuante); atalho `Super+Shift+D` |
+| `msbos-wallpaper` | fallback de papel de parede quando o Noctalia não está rodando |
+| `msbos-cpu-governor` | fixa o governor em `performance` no boot (só sem bateria) |
+| `msbos-priv` (root, via `pkexec`) | única porta para root — ver a seção acima |
+
 ## Onde está cada coisa
 
-- Config do usuário (pode editar, com confirmação): `~/.config/niri/config.kdl`, `~/.config/noctalia/config.toml`, `~/.zshrc`, `~/.config/alacritty/alacritty.toml`
-- **Não edite** (o msbos sobrescreve na atualização): `/etc/xdg/niri/config.kdl`, `90-greeter-sync.toml`, `91-widget-control-center.toml` e `~/.config/noctalia/palettes/*.json` (inclusive `macOS.json`). Para paleta pessoal, crie **outro** arquivo e aponte `custom_palette`, ou use a GUI do Noctalia.
+- Config do usuário (pode editar, com confirmação): `~/.config/niri/config.kdl`, `~/.config/noctalia/config.toml`, `~/.zshrc`, `~/.config/alacritty/alacritty.toml`, `~/.config/fastfetch/config.jsonc`
+- **Não edite** (o msbos sobrescreve na atualização): `/etc/xdg/niri/config.kdl`, `/etc/os-release` (a identidade do sistema), `90-greeter-sync.toml` e `91-widget-control-center.toml`, e os arquivos **gerados** `~/.config/niri/float-all.kdl` e `~/.config/niri/zoom.kdl`. A paleta é sua: o msbos não embarca nenhuma (o tema usa a builtin do Noctalia) — troque pela GUI, ou crie um arquivo em `palettes/` e aponte `custom_palette`.
 - Detalhes por assunto:
   - `references/niri.md` — sintaxe, validação, monitores, atalhos
   - `references/noctalia.md` — camadas de configuração e comandos

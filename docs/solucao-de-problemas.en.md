@@ -90,6 +90,16 @@ normal terminal after the first boot still works as a plan B.
 **niri rejects software rendering** (llvmpipe) by design. The VM needs **virtio-gpu with 3D
 acceleration** and **GL on Spice**. `qxl` does not work with niri.
 
+If the screen is black and the only visible text is:
+
+```
+Calling import-environment without a list of variable names is deprecated.
+```
+
+…that is **not the cause**: it is a warning from the package's `/usr/bin/niri-session` (it calls
+`systemctl --user import-environment` without a name list, a deprecated form). `msbos-doctor`
+reports the real problem — no GPU render node (`/dev/dri/renderD*`). The fix is the one below.
+
 With the VM **powered off**, adjust it:
 
 ```bash
@@ -98,20 +108,34 @@ virt-xml --connect qemu:///system VM_NAME --edit \
 virt-xml --connect qemu:///system VM_NAME --edit --graphics gl.enable=yes
 ```
 
-In virt-manager: **Video → Virtio model + 3D acceleration** and **Spice display → GL enabled**.
+In virt-manager: **Video → Virtio model + 3D acceleration** and **Display Spice → GL enabled**.
 
-If the session opens but you see **screen artifacts** or the **cursor upside down** (QEMU/virgl
-driver bugs — qemu#2315), uncomment the three lines in the VM block inside `debug { }` in
-`~/.config/niri/config.kdl`:
+### Login never completes and the screen freezes
 
-```kdl
-disable-cursor-plane
-disable-direct-scanout
-wait-for-frame-completion-before-queueing
+If you type the password, the screen shows that deprecation warning and freezes, the session is
+dying: `greetd` authenticates, `niri` cannot start without a GPU and, since the Plasma shell is
+already gone, no interface is left. From the text console (`Ctrl+Alt+F2`):
+
+```bash
+ls /dev/dri/                    # no renderD128 = no usable GPU
+systemctl status greetd
+journalctl -u greetd -n 50 --no-pager
 ```
 
-Apply with `niri msg action load-config-file` (or log out and back in). The block already ships
-commented with these lines; do not remove `debug { }`.
+Two ways out:
+
+1. **Fix 3D** (the right one): power off the VM, apply the `virt-xml` commands above, power on.
+2. **Get an interface now, without 3D**: reinstall the Plasma shell and use its session — Plasma
+   works on software rendering, niri does not.
+
+```bash
+sudo dnf install plasma-login-manager plasma-desktop
+sudo systemctl disable greetd
+sudo systemctl mask --runtime greetd
+sudo systemctl unmask plasmalogin
+sudo systemctl enable plasmalogin
+sudo reboot
+```
 
 ## Login does not appear or returns to the greeter
 
@@ -228,8 +252,9 @@ key**. If an appearance change does not show up:
 3. Log out and back in to reload the shell.
 
 Reminder: `~/.config/noctalia/config.toml` is installed **once**; your edits are preserved.
-The files `90-greeter-sync.toml`, `91-widget-control-center.toml` and the `macOS.json` palette
-are updated by the installer (with backup).
+The files `90-greeter-sync.toml` and `91-widget-control-center.toml` are updated by the
+installer (with backup). msbos ships no palette — the theme uses Noctalia's builtin one, or
+whatever you pick in the GUI, which lives in `settings.toml` and is left alone.
 
 ## Apps look light or lack Breeze Dark
 
@@ -407,7 +432,8 @@ niri msg output HDMI-A-1 mode 2560x1080@74.991
 niri msg output HDMI-A-1 position set 0 0
 ```
 
-`pessoal-pc.sh` is a **personal** example of a two-monitor layout; it is not run by the
+msbos ships no layout script: output names differ from machine to machine. Use the commands
+above as a model after checking the names with `niri msg outputs`.
 installer and output names vary from machine to machine.
 
 ## NVIDIA and hybrid setups

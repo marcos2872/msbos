@@ -12,8 +12,16 @@
 #   --user NOME            Usuário-alvo da configuração (padrão: quem chamou o sudo)
 #   --gpu-profile PERFIL   Força: auto|intel|amd|nvidia|hybrid|none (padrão: auto)
 #   --skip-remove          Nunca remove pacotes (apenas instala e ajusta serviços)
+#   --with LISTA           Apps opcionais a instalar: lista separada por vírgula (ex.:
+#                          --with zed,brave,node), "all" ou "none". Sem --with e com
+#                          terminal, abre a tela de seleção; sem terminal (CI/firstboot)
+#                          valem os padrões do catálogo em lib/common.sh.
+#   --agents PERFIL        Agente de IA do usuário: ask|pi|opencode|none (padrão: ask).
+#                          Instala a CLI e o agents-config (branch pi ou main) + sync.
 #   --with-niri-zoom       Instala o niri com zoom por output (fork opt-in do PR
-#                          niri#3246; compila em podman e usa /usr/local/bin/niri)
+#                          niri#3246; compila em podman e usa /usr/local/bin/niri).
+#                          Com terminal a tela de seleção já pergunta isso — a flag
+#                          é o caminho não interativo (CI, kickstart, --yes)
 #   -h, --help             Esta ajuda
 #
 # Imagem base:
@@ -35,6 +43,10 @@
 set -euo pipefail
 
 MSBOS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# lib/common.sh: catálogo de apps opcionais, tela de seleção e as variáveis
+# de contrato com as etapas (as etapas o carregam de novo, sem problema).
+# shellcheck disable=SC1091
+source "${MSBOS_ROOT}/lib/common.sh"
 
 # Defaults — só valem se a variável não veio do ambiente (reexecução via sudo)
 : "${DRY_RUN:=0}"
@@ -44,6 +56,8 @@ MSBOS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 : "${GPU_PROFILE:=auto}"
 : "${SKIP_REMOVE:=0}"
 : "${WITH_NIRI_ZOOM:=0}"
+: "${MSBOS_WITH:=}"
+: "${AGENTS:=ask}"
 
 usage() { awk 'NR==1{next} !/^#/{exit} {sub(/^# ?/,""); print}' "${MSBOS_ROOT}/install.sh"; }
 
@@ -55,6 +69,8 @@ while (($#)); do
     --user)         shift; TARGET_USER="${1:?--user requer um nome}" ;;
     --gpu-profile)  shift; GPU_PROFILE="${1:?--gpu-profile requer um valor}" ;;
     --skip-remove)  SKIP_REMOVE=1 ;;
+    --with)         shift; MSBOS_WITH="${1:?--with requer uma lista, all ou none}" ;;
+    --agents)       shift; AGENTS="${1:?--agents requer ask|pi|opencode|none}" ;;
     --with-niri-zoom) WITH_NIRI_ZOOM=1 ;;
     -h|--help)      usage; exit 0 ;;
     *) echo "opção desconhecida: $1" >&2; usage; exit 1 ;;
@@ -62,7 +78,38 @@ while (($#)); do
   shift
 done
 
-export DRY_RUN YES NO_GREETER TARGET_USER GPU_PROFILE SKIP_REMOVE WITH_NIRI_ZOOM
+export DRY_RUN YES NO_GREETER TARGET_USER GPU_PROFILE SKIP_REMOVE WITH_NIRI_ZOOM AGENTS
+
+# Validação: um valor errado só apareceria no meio da instalação (depois de mexer
+# no sistema). Falha aqui, antes de qualquer ação.
+case "${AGENTS}" in ask|pi|opencode|none) ;; *) echo "--agents inválido: '${AGENTS}' (use ask|pi|opencode|none)" >&2; exit 1 ;; esac
+
+# --with: valida cada id contra o catálogo. "all" vira a lista inteira.
+if [[ ${MSBOS_WITH} == all ]]; then
+  MSBOS_WITH=""
+  for _linha in "${MSBOS_CATALOGO[@]}"; do
+    MSBOS_WITH+="${MSBOS_WITH:+,}${_linha%%|*}"
+  done
+elif [[ -n ${MSBOS_WITH} && ${MSBOS_WITH} != none ]]; then
+  for _id in ${MSBOS_WITH//,/ }; do
+    _conhecido=0
+    for _linha in "${MSBOS_CATALOGO[@]}"; do
+      [[ ${_linha%%|*} == "${_id}" ]] && { _conhecido=1; break; }
+    done
+    if ((_conhecido == 0)); then
+      echo "--with: item desconhecido '${_id}'" >&2
+      echo "itens válidos: $(for _l in "${MSBOS_CATALOGO[@]}"; do printf '%s ' "${_l%%|*}"; done)" >&2
+      exit 1
+    fi
+  done
+fi
+
+# Sem --with e com terminal: tela de seleção. Sem terminal (CI, firstboot, pipe)
+# ficam os padrões do catálogo — o perfil de dev, com editores de fora.
+if [[ -z ${MSBOS_WITH} && ${YES} != 1 && -t 0 ]]; then
+  tela_selecao
+fi
+export MSBOS_WITH
 
 # Reexecuta com privilégios (mantendo as variáveis acima)
 if [[ ${EUID} -ne 0 && ${DRY_RUN} -eq 0 ]]; then
@@ -70,7 +117,7 @@ if [[ ${EUID} -ne 0 && ${DRY_RUN} -eq 0 ]]; then
   exec sudo env \
     "DRY_RUN=${DRY_RUN}" "YES=${YES}" "NO_GREETER=${NO_GREETER}" \
     "TARGET_USER=${TARGET_USER}" "GPU_PROFILE=${GPU_PROFILE}" "SKIP_REMOVE=${SKIP_REMOVE}" \
-    "WITH_NIRI_ZOOM=${WITH_NIRI_ZOOM}" \
+    "WITH_NIRI_ZOOM=${WITH_NIRI_ZOOM}" "AGENTS=${AGENTS}" "MSBOS_WITH=${MSBOS_WITH}" \
     bash "${MSBOS_ROOT}/install.sh"
 fi
 

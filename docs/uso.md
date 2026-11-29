@@ -27,6 +27,7 @@ arquivo, suas escolhas são preservadas nas reexecuções do instalador.
 | `Print` | Screenshot (interface do niri) |
 | `Ctrl+Print` | Screenshot da tela inteira |
 | `Alt+Print` | Screenshot da janela em foco |
+| `Super+Shift+D` | Alterna o modo desktop comum (tudo flutuante) |
 
 ### Janelas e colunas (niri)
 
@@ -79,6 +80,10 @@ Com a instalação feita com `--with-niri-zoom`, o compositor ganha zoom de aces
 monitor. Para instalar depois num sistema que já tem o msbos, o passo a passo está em
 [instalação](instalacao.md#zoom-do-niri-opcional).
 
+A tela de seleção do instalador pergunta isso no fim: **niri padrão** (o pacote do Fedora, opção
+já marcada) ou **niri com zoom** (o fork do msbos em `/usr/local/bin/niri`, com o pacote do
+sistema intacto). Sem terminal vale o padrão; o caminho não interativo é `--with-niri-zoom`.
+
 | Atalho | Ação |
 |---|---|
 | `Super+Alt+scroll` | Ajusta o zoom no monitor focado |
@@ -100,11 +105,51 @@ Para remover o fork e voltar ao niri do pacote:
 sudo msbos-niri-zoom-remove
 ```
 
+## Modo desktop comum (tudo flutuante)
+
+O niri é um compositor de **tiling rolável**: janelas viram colunas e a área de trabalho rola na
+horizontal. Não existe um "desligar o tiling" — mas dá para fazer o desktop se comportar como um
+comum, com todas as janelas **flutuantes** (no niri, janela flutuante vive num espaço 2D normal:
+sem colunas e sem scroll).
+
+O msbos entrega isso como um interruptor, em vez de config fixa:
+
+```bash
+msbos-niri-float on       # tudo flutuante (desktop comum)
+msbos-niri-float off      # volta ao tiling rolável
+msbos-niri-float          # alterna
+msbos-niri-float status   # mostra o modo atual
+```
+
+Ou pelo atalho **`Super+Shift+D`**. A troca é imediata: o helper reescreve o fragmento
+`~/.config/niri/float-all.kdl` (incluído pelo `config.kdl`) e o niri recarrega sozinho — nenhuma
+janela é fechada e o estado sobrevive a logins.
+
+As janelas **já abertas** também mudam de modo: a window-rule só alcança as próximas, então o
+helper converte as existentes uma a uma via IPC (no `off`, elas voltam para o tiling). É
+idempotente: rodar `on` de novo não muda nada se já está tudo flutuando.
+
+Com o modo ligado:
+
+| Atalho | Ação |
+|---|---|
+| `Super` + botão esquerdo | Arrasta a janela |
+| `Super` + botão direito | Redimensiona |
+| `Super+M` | Maximiza até as bordas da tela |
+| `Super+V` | Devolve a janela focada ao tiling (só ela) |
+| `Super+Shift+V` | Alterna o foco entre flutuantes e tiling |
+
+O que você perde: não há snap de metade de tela por atalho (como no KDE) — dois apps lado a lado
+viram trabalho manual com o mouse. Workspaces, `Alt+Tab`, `Super+P` dos monitores, barra e lock
+screen continuam iguais.
+
 ## Noctalia v5
 
 O Noctalia é o shell do desktop: barra, launcher, notificações, OSD, control center, lock
-screen e wallpaper. O visual padrão é o **Liquid Glass** com a paleta `macOS`: barra no topo
-translúcida, dock de meia altura com auto-hide, painéis em vidro e animações mais rápidas.
+screen e wallpaper. O visual padrão é uma **barra translúcida no topo** com a paleta builtin do
+Noctalia (`Noctalia`, a mesma que o shell usa sem personalização): itens sem ícone, cápsula do
+System Monitor no início, taskbar no centro, painéis em vidro e animações mais rápidas. O dock
+fica desligado — os apps abertos aparecem na taskbar.
 
 ### As duas camadas de configuração
 
@@ -125,17 +170,21 @@ Arquivos complementares em `~/.config/noctalia/`:
   atualiza este arquivo).
 - `91-widget-control-center.toml` — ícone do control center na barra (renderizado com o home
   do usuário).
-- `palettes/macOS.json` — paleta do tema. O msbos é dono dela e a atualiza com backup
-  `.msbos-bak`; para usar outra, crie uma paleta nova em `palettes/` e aponte
-  `custom_palette` no `config.toml`.
+- Paleta: o msbos **não** embarca nenhuma. O tema usa a builtin do Noctalia, e uma paleta
+  escolhida na GUI (Configurações → Aparência) fica no `settings.toml`, que vence o
+  `config.toml` — então ela sobrevive às reexecuções do instalador.
 
-Plugins habilitados por padrão no `settings.toml`: **tmelik/system-monitor** (CPU/RAM na
-cápsula da barra), **raycursive/niri-displays** (monitores, em `Super+P`) e
-**msbos/agent-usage** (uso dos agentes de IA — OpenCode Go e GitHub Copilot — em abas no
-painel). Plugins de comunidade ficam em `~/.local/state/noctalia/plugins/`; plugins locais
-ficam em `~/.local/share/noctalia/plugins/` (os do msbos — `niri-displays`, `agent-usage` e
-`materialized` — são copiados de `assets/noctalia/`). O instalador só copia um plugin se ele
-ainda não existir.
+Plugins habilitados por padrão no `settings.toml`: **tmelik/system-monitor** (a cápsula do
+início da barra, com CPU, GPU, RAM, disco e rede no mesmo widget; clique esquerdo abre a aba
+Sistema do control center) e **raycursive/niri-displays** (monitores, em `Super+P`). Plugins de
+comunidade ficam em `~/.local/state/noctalia/plugins/`; plugins locais ficam em
+`~/.local/share/noctalia/plugins/` (o do msbos — `niri-displays` — é copiado de
+`assets/noctalia/`). O instalador só copia um plugin se ele ainda não existir.
+
+Os plugins de chat/agente saíram do msbos. Se um `agent-usage` (ou o antigo `opencode-go`)
+estiver instalado no seu home, o instalador o arquiva em
+`~/.local/share/noctalia/plugin-archives/` e remove o id do `settings.toml` (com backup
+`.msbos-bak`); para voltar, basta mover o diretório de volta para `plugins/`.
 
 ### Wallpaper
 
@@ -175,6 +224,37 @@ O instalador só **preenche chaves ainda vazias**. Se você trocar o tema pelo *
 Settings**, essa escolha é sua para sempre: o msbos não regride. Os arquivos de tema que
 o projeto controla (GTK, dconf, `profile.d`) são atualizados com backup.
 
+## Nome do sistema (`msbos` em todo lugar)
+
+O sistema se apresenta como **msbos** em qualquer lugar que leia a identidade da distro — o
+`hostnamectl`, o "Sobre o sistema" do KDE, o `fastfetch` e os relatórios de bug. Para isso, a
+etapa `50-configs.sh` gera um `/etc/os-release` a partir da base do Fedora trocando só
+`NAME` e `PRETTY_NAME`:
+
+```
+NAME="msbos"
+PRETTY_NAME="msbos (base Fedora Linux 45)"
+```
+
+`ID`, `ID_LIKE`, `VERSION_ID`, `CPE_NAME` e as chaves `REDHAT_*` **não** mudam: o dnf, os
+repositórios e o próprio instalador continuam identificando a base como Fedora (é o que mantém
+as atualizações e os relatórios funcionando). Um `fastfetch` fica assim:
+
+```
+marcos@msbos
+OS: msbos (base Fedora Linux 45) x86_64
+```
+
+O `msbos-doctor` avisa em dois casos: quando um upgrade do Fedora deixa a versão citada
+defasada, e quando um upgrade do pacote `fedora-release` restaura o symlink do sistema. Rodar a
+etapa de novo resolve os dois. Para voltar ao nome original:
+
+```bash
+sudo rm /etc/os-release && sudo ln -s ../usr/lib/os-release /etc/os-release
+```
+
+O conteúdo original fica em `/etc/os-release.msbos-bak`.
+
 ## Apps padrão
 
 O instalador define, para o usuário-alvo:
@@ -193,6 +273,76 @@ Para trocar, use as configurações do KDE ou `xdg-settings`/`xdg-mime`. O insta
 esses padrões e os reaplica quando você roda a etapa `50-configs.sh` (ou o `install.sh`) de
 novo.
 
+## Apps opcionais: a tela de seleção
+
+O msbos instala por padrão **só o sistema**: sessão (niri + Noctalia), áudio, rede, portais,
+tema Breeze Dark, terminal, shell e os apps KDE que resolvem os arquivos do dia a dia —
+**Dolphin**, **Konsole**, **KWrite**, **Okular**, **Gwenview**, **Ark** e as **Configurações do
+sistema**. Sem eles o duplo-clique abriria "Abrir com" vazio.
+
+Todo o resto é escolhido na hora de instalar. Com terminal, o `install.sh` abre uma tela:
+
+```
+── Apps opcionais ──
+  Apps do dia a dia (KDE)
+ > [ ] Captura de tela com anotação (Spectacle)
+   [ ] Calculadora (KCalc)
+   ...
+  Desenvolvimento
+   [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
+   [x] Compiladores C/C++ (gcc, g++, make)
+
+  11 de 28 marcados · ↑↓ navegam · Espaço marca ·
+  a = todos · n = nenhum · Enter confirma
+```
+
+- **↑ / ↓** movem o cursor (o `>` marca a linha atual; `k`/`j` também valem);
+- **Espaço** marca ou desmarca o item sob o cursor;
+- **a** marca tudo, **n** desmarca tudo;
+- **Enter** confirma o que está marcado, **Ctrl+C** aborta a instalação.
+
+A tela é desenhada em bash puro (sem `dialog`/`newt`): funciona em SSH, serial e VT.
+
+Depois dos 28 apps a mesma tela faz duas escolhas únicas, também com `↑↓` e Espaço:
+
+- **Agente de IA**: `pi` (Pi + `agents-config` na branch `pi`), `opencode` (CLI do OpenCode +
+  `agents-config` na branch `main`) ou **nenhum** (o padrão). O escolhido é instalado na etapa
+  `25-devtools.sh`, junto do `sync` do repositório de configurações. Se você já tem um checkout
+  do `agents-config` registrado no pi (por exemplo `~/Projetos/agents-config`), o instalador usa
+  esse — não cria uma segunda cópia — e só roda o `sync` se ele já estiver na branch certa: sua
+  branch de trabalho nunca é trocada.
+- **Niri**: **padrão** (o pacote do Fedora, já marcado) ou **com zoom** (o fork do msbos em
+  `/usr/local/bin/niri`, compilado em container — ver [zoom do niri](#zoom-do-niri-opcional)).
+
+O que já vem marcado é o perfil de desenvolvedor: kit CLI, compiladores, Rust, Node, Python (com
+`uv`), GitHub CLI, cliente PostgreSQL (`psql`, `pg_dump`, `pg_restore`), Azure CLI, AWS CLI v2,
+contêineres (podman + lazydocker) e virtualização (QEMU/KVM + libvirt + virt-manager).
+**Editores** (Zed, VS Code) e **DataGrip** vêm desmarcados: são escolha sua.
+
+Sem terminal (CI, kickstart, `--yes`) a tela não aparece e valem esses mesmos padrões. Para
+escolher sem interação:
+
+```bash
+sudo ./install.sh --with zed,vscode,datagrip,brave   # ids separados por vírgula
+sudo ./install.sh --with all                          # tudo
+sudo ./install.sh --with none                         # só o sistema
+```
+
+Os ids são: `spectacle`, `kcalc`, `filelight`, `kinfocenter`, `sysmonitor`, `partitionmanager`,
+`elisa`, `dragon`, `kwalletgui`, `brave`, `office`, `localsend`, `sshorch`, `discover`,
+`kitcli`, `gcc`, `rust`, `node`, `python`, `gh`, `postgres`, `azcli`, `awscli`, `containers`,
+`virt`, `zed`, `vscode`, `datagrip`. Um id errado é recusado antes de qualquer instalação.
+
+Para acrescentar um app depois, rode a etapa de dev com o que você quer (ela é idempotente):
+
+```bash
+sudo env MSBOS_WITH=zed,datagrip bash scripts/25-devtools.sh
+```
+
+A seleção só **instala** — nunca remove o que você já tem. A única exceção é o Discover/PackageKit:
+fora da seleção, ele é removido e as atualizações ficam com o DNF (use `--skip-remove` para
+manter).
+
 ## Configurações pessoais
 
 Estes arquivos são instalados **somente se ainda não existirem** (`install_file_once`):
@@ -200,6 +350,7 @@ Estes arquivos são instalados **somente se ainda não existirem** (`install_fil
 - `~/.config/niri/config.kdl`
 - `~/.config/noctalia/config.toml`
 - `~/.config/alacritty/alacritty.toml`
+- `~/.config/fastfetch/config.jsonc`
 - `~/.zshrc`
 - `~/.config/zed/settings.json` e demais arquivos de `assets/zed/`
 - `~/.face` (avatar padrão)
@@ -253,10 +404,10 @@ O shell removido inclui `plasma-desktop`, `plasma-workspace`, `plasma-login-mana
 configuração `/etc/xdg/plasma-welcomerc` desativa somente a página de novidades pós-update, sem
 desativar o app.
 
-A loja Discover, o notifier e todos os pacotes `plasma-discover*` já instalados são mantidos e
-marcados como user-installed, assim como PackageKit quando presente; o msbos não instala pacotes
-Discover ausentes. Notificações e atualizações via Discover continuam disponíveis. Atualizações
-também podem ser feitas manualmente pelo DNF. Os demais apps KDE
+A loja Discover, o notifier e os pacotes `plasma-discover*` só existem se o item **Discover +
+PackageKit** for marcado na tela de seleção: aí os pacotes já instalados são mantidos e marcados
+como user-installed, e notificações/atualizações via Discover continuam disponíveis. Fora da
+seleção, o msbos **remove** Discover e PackageKit e as atualizações ficam com o DNF. Os demais apps KDE
 selecionados (Dolphin, Konsole, Kate/KWrite, Okular, Gwenview, Spectacle, Dragon, Elisa…) e os pacotes que
 mantêm o visual e os portais do KDE funcionando (`plasma-integration`, `plasma-breeze`,
 `plasma-systemsettings`, `polkit-kde`, `xdg-desktop-portal-kde`, `pam-kwallet`, `kde-gtk-config`,
@@ -302,7 +453,8 @@ sudo ./install.sh
 ```
 
 Ele reaplica o que falta, preserva suas configs pessoais e atualiza os arquivos que o projeto
-controla (com backup). Zed e OpenCode se auto-atualizam pelos instaladores oficiais; o
+controla (com backup). Zed se auto-atualiza pelo instalador oficial e o agente de IA (Pi ou
+OpenCode, escolhido com `--agents`) também; o
 `lazydocker` pode ser reinstalado pela etapa `20-stack.sh`.
 
 ## Próximos passos

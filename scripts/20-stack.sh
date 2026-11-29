@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 # 20-stack.sh — stack base (niri + Noctalia + greetd + áudio + utilitários)
-# sobre a base Fedora KDE: apps KDE selecionados, Discover/notifier e backends
-# instalados preservados; tema dark do KDE (Breeze Dark) e apps do usuário.
+# sobre a base Fedora KDE: apps KDE essenciais, o que foi marcado na seleção de
+# apps opcionais, tema dark do KDE (Breeze Dark) e curadoria do LibreOffice.
 #
 # Métodos de instalação:
 #   niri/Noctalia/greetd/áudio   → dnf (repos oficiais do Fedora)
 #   noctalia-greeter             → repo comunitário Terra (--no-greeter p/ pular)
-#   Zed                          → script oficial  (curl -fsSL https://zed.dev/install.sh | sh)
-#   OpenCode v2 CLI              → script oficial  (curl -fsSL https://opencode.ai/v2/install | bash)
 #   Brave                        → repo oficial RPM da Brave Software
 #   ONLYOFFICE                   → repo oficial RPM da ONLYOFFICE
 #   LocalSend                    → flatpak oficial do Flathub (o Fedora não empacota; a release não tem RPM)
+#   SSH_Orchestrator             → RPM da release oficial no GitHub
+#   Editores (Zed/VS Code) e agente de IA → 25-devtools.sh (itens da seleção)
+#   Itens opcionais              → catálogo em lib/common.sh (tela do install.sh)
 #
-# A base é o Fedora KDE: os apps KDE selecionados e todos os plasma-discover*
-# instalados (incluindo notifier) ficam. O shell do Plasma sai de cena com
+# A base é o Fedora KDE: os apps KDE essenciais e os plasma-discover* instalados
+# ficam quando o item "discover" é marcado. O shell do Plasma sai de cena com
 # remoção AGENDADA para o próximo boot (seção 8).
 
 set -euo pipefail
@@ -27,6 +28,13 @@ TU_SHELL="$(getent passwd "${TU}" | cut -d: -f7)"
 log "stack: usuário-alvo: ${TU} (${TU_HOME})"
 
 DNFOPT='--setopt=install_weak_deps=0'
+
+# ─── 0. Apps opcionais ───────────────────────────────────────────────────────
+# O que instalar dos apps opcionais vem da tela de seleção do install.sh
+# (MSBOS_WITH) — sem tela, valem os padrões do catálogo em lib/common.sh.
+# Aqui só instalamos o que foi marcado; nada é removido por causa da escolha,
+# exceto o Discover/PackageKit, que sai quando o item "discover" não foi marcado.
+log "stack: apps opcionais escolhidos: ${MSBOS_WITH:-padrões do catálogo}"
 
 # Captura a loja e todos os pacotes plasma-discover* instalados para marcá-los e protegê-los da
 # remoção do shell. A query não instala pacotes e falha fechada: sem a lista
@@ -154,7 +162,7 @@ fi
 # screenshot nativo do niri).
 # Cofre: a base KDE usa o KWallet (kwalletd + pam-kwallet — destrava no login
 # pelo PAM do greetd); não há seahorse/gnome-keyring no stack.
-UTILS=(alacritty brightnessctl playerctl ntfs-3g exfatprogs dosfstools)
+UTILS=(alacritty fastfetch brightnessctl playerctl ntfs-3g exfatprogs dosfstools)
 for p in "${UTILS[@]}"; do
   run_cmd dnf -y "${DNFOPT}" install "${p}" || warn "utilitário '${p}' indisponível — ignorado"
 done
@@ -190,18 +198,36 @@ SUPORTE=(
   redhat-menus kio-extras kio-admin kdegraphics-thumbnailers ffmpegthumbs
   kglobalacceld kf6-kwallet
 )
-# Apps KDE que o msbos garante presentes (a base KDE já os tem — o Dolphin, o
-# Konsole, o Kate/KWrite etc. são os apps do dia a dia; numa instalação mínima
-# eles completam o desktop). Sem haruna/strawberry/ksystemlog: os equivalentes
-# padrão do KDE são dragon/elisa/kjournald.
+# Apps KDE SEMPRE instalados: os que resolvem os MIME padrão de um desktop
+# (arquivos, terminal, texto, PDF, imagem, compactado) e as Configurações do
+# sistema — sem eles o duplo-clique abre "Abrir com" vazio e o KIO não resolve
+# handler. Todo o resto (Spectacle, KCalc, Filelight, Elisa, Dragon…) está no
+# catálogo de apps opcionais e só entra se for marcado na instalação.
 # plasma-workspace-libs: traz o kcm_users (System Settings → Usuários); o shell
 # do Plasma é removido, mas as libs ficam para o módulo (a remoção usa
 # --no-autoremove para não levar as dependências).
-KDE_APPS=(dolphin dolphin-plugins konsole kwrite okular gwenview ark kcalc
-  kamoso spectacle skanpage krdc krfb kolourpaint kde-connect kfind
-  keditbookmarks kwalletmanager5 kjournald dragon elisa-player filelight
-  kde-partitionmanager plasma-systemmonitor plasma-systemsettings kinfocenter
-  plasma-workspace-libs)
+KDE_APPS=(dolphin dolphin-plugins konsole kwrite okular gwenview ark
+  plasma-systemsettings plasma-workspace-libs)
+# Opcionais do grupo "Apps do dia a dia" (id do catálogo -> pacote)
+KDE_OPCIONAIS=(
+  'spectacle:spectacle'
+  'kcalc:kcalc'
+  'filelight:filelight'
+  'kinfocenter:kinfocenter'
+  'sysmonitor:plasma-systemmonitor'
+  'partitionmanager:kde-partitionmanager'
+  'elisa:elisa-player'
+  'dragon:dragon'
+  'kwalletgui:kwalletmanager5'
+)
+KDE_SEL=()
+for _item in "${KDE_OPCIONAIS[@]}"; do
+  selecao_contem "${_item%%:*}" && KDE_SEL+=("${_item##*:}")
+done
+if ((${#KDE_SEL[@]} > 0)); then
+  log "stack: apps KDE opcionais marcados: ${KDE_SEL[*]}"
+  KDE_APPS+=("${KDE_SEL[@]}")
+fi
 # Instala tudo numa lista só e guarda o que não existir no repo para um resumo
 # no fim (o warn individual sumiria no meio de dezenas de pacotes).
 FALHAS_KDE=()
@@ -226,20 +252,29 @@ if ((${#KDE_INSTALADOS[@]} > 0)); then
   run_cmd dnf -y mark user "${KDE_INSTALADOS[@]}" \
     || warn "kde: falha ao marcar os apps garantidos como user-installed"
 fi
-# A loja, o notifier e todos os backends plasma-discover* já instalados ficam
-# disponíveis; o Discover não é instalado se estiver ausente. Se já instalado,
-# o Welcome também fica disponível para abertura manual; só sua página de
-# novidades pós-update é desativada em 50-configs.sh.
-KDE_MARK_PKGS=(PackageKit plasma-welcome)
-if ((${#DISCOVER_PKGS[@]} > 0)); then
-  KDE_MARK_PKGS+=("${DISCOVER_PKGS[@]}")
-fi
-for p in "${KDE_MARK_PKGS[@]}"; do
-  if rpm -q "${p}" >/dev/null 2>&1; then
-    run_cmd dnf -y mark user "${p}" \
-      || warn "stack: falha ao marcar '${p}' como user-installed"
+# A loja (item "discover" da seleção): marcada, o Discover/notifier e os
+# backends plasma-discover* já instalados ficam e são protegidos da cascata —
+# o msbos não instala pacotes Discover ausentes. Desmarcada, eles saem e a
+# atualização fica só com o dnf (o Welcome sai junto; só a página de novidades
+# pós-update era desativada em 50-configs.sh). Respeita --skip-remove.
+if selecao_contem discover; then
+  KDE_MARK_PKGS=(PackageKit plasma-welcome)
+  if ((${#DISCOVER_PKGS[@]} > 0)); then
+    KDE_MARK_PKGS+=("${DISCOVER_PKGS[@]}")
   fi
-done
+  for p in "${KDE_MARK_PKGS[@]}"; do
+    if rpm -q "${p}" >/dev/null 2>&1; then
+      run_cmd dnf -y mark user "${p}" \
+        || warn "stack: falha ao marcar '${p}' como user-installed"
+    fi
+  done
+elif [[ ${SKIP_REMOVE:-0} == 1 ]]; then
+  log "stack: Discover/PackageKit: remoção desativada (--skip-remove)"
+elif ((${#DISCOVER_PKGS[@]} > 0)) || rpm -q PackageKit >/dev/null 2>&1; then
+  log "curadoria: removendo Discover/PackageKit (atualizações ficam com o dnf)"
+  run_cmd dnf -y "${DNFOPT}" remove "${DISCOVER_PKGS[@]}" PackageKit plasma-welcome \
+    || warn "discover: falha na remoção"
+fi
 # Baloo (indexador do Dolphin): come RAM/CPU — desligado de propósito.
 if command -v balooctl6 >/dev/null 2>&1; then
   run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" balooctl6 disable \
@@ -286,8 +321,10 @@ for p in "${TERM_PKGS[@]}"; do
 done
 
 # ─── 4. Contêineres: lazydocker (TUI) + compat docker/podman ────────────────
-# Idempotente: se o binário já existe, não faz nada.
-if command -v lazydocker >/dev/null 2>&1; then
+# Item "containers" da seleção. Idempotente: se o binário já existe, não faz nada.
+if ! selecao_contem containers; then
+  log "stack: contêineres fora da seleção — lazydocker/podman-docker ignorados"
+elif command -v lazydocker >/dev/null 2>&1; then
   ok "lazydocker já instalado"
 else
   # 1ª tentativa: repo do Fedora
@@ -299,8 +336,10 @@ else
     install_lazydocker_verified || warn "lazydocker: falha na instalação verificada"
   fi
 fi
-run_cmd dnf -y "${DNFOPT}" install podman-docker \
-  || warn "contêineres: 'podman-docker' indisponível — ignorado"
+if selecao_contem containers; then
+  run_cmd dnf -y "${DNFOPT}" install podman-docker \
+    || warn "contêineres: 'podman-docker' indisponível — ignorado"
+fi
 
 # ─── 5. Bluetooth (só se houver adaptador) ──────────────────────────────────
 if [[ -n "$(ls /sys/class/bluetooth 2>/dev/null)" ]]; then
@@ -320,68 +359,20 @@ else
 fi
 
 # ─── 7. Aplicativos do usuário ──────────────────────────────────────────────
+# Os editores (Zed e VS Code) e o agente de IA são itens da seleção e vivem no
+# 25-devtools.sh, junto do resto do ferramental de programação.
 
-# Zed — script oficial (instala em ~/.local/bin, com auto-update).
-# run_cmd com o script interno entre aspas simples: nada é interpolado pelo
-# shell de fora (só as variáveis que passamos via env).
-log "stack: Zed (script oficial: curl -fsSL https://zed.dev/install.sh | sh)"
-run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "SHELL=${TU_SHELL}" \
-  bash -c 'curl -fsSL https://zed.dev/install.sh | sh' \
-  || warn "Zed: falha na instalação pelo script oficial"
-# o instalador oficial instala em ~/.local/bin, fora do PATH de sessões
-# gráficas (niri); o symlink garante o comando no Super+E e em qualquer shell.
-# Só cria o symlink se o binário existir de fato: um link pendente em
-# /usr/local/bin esconde a falha do instalador e confunde o diagnóstico.
-ZED_BIN="${TU_HOME}/.local/bin/zed"
-if [[ ${DRY_RUN} == 1 ]]; then
-  log "dry-run: criaria o symlink /usr/local/bin/zed → ${ZED_BIN} (se o binário existir)"
-elif [[ -x ${ZED_BIN} ]]; then
-  run_cmd ln -sf "${ZED_BIN}" /usr/local/bin/zed \
-    || warn "Zed: falha ao criar symlink em /usr/local/bin"
-else
-  warn "Zed: binário ausente em ${ZED_BIN} — symlink /usr/local/bin/zed não criado"
+# Apps opcionais (marcados na seleção): navegador, escritório, cliente SSH e
+# LocalSend só entram se o item correspondente foi escolhido.
+BRAVE_OK=0; OFFICE_OK=0; SSHORCH_OK=0; LOCALSEND_OK=0
+selecao_contem brave && BRAVE_OK=1
+selecao_contem office && OFFICE_OK=1
+selecao_contem sshorch && SSHORCH_OK=1
+selecao_contem localsend && LOCALSEND_OK=1
+if ((BRAVE_OK + OFFICE_OK + SSHORCH_OK + LOCALSEND_OK > 0)); then
+  log "stack: extras marcados (brave=${BRAVE_OK} office=${OFFICE_OK} sshorchestrator=${SSHORCH_OK} localsend=${LOCALSEND_OK})"
 fi
-
-# OpenCode v2 CLI — script oficial (instala em ~/.opencode/bin).
-# Se já houver versão >= a mais recente instalada, pula a instalação e vai
-# direto para a configuração (agents-config, em 50-configs.sh).
-OC_BIN="$(command -v opencode 2>/dev/null || true)"
-OC_LOCAL=''; OC_LATEST=''
-if [[ -n ${OC_BIN} ]]; then
-  OC_LOCAL="$("${OC_BIN}" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+[^ ]*' | head -n1 || true)"
-fi
-# consulta a versão remota só em modo real — dry-run não acessa a rede
-if [[ ${DRY_RUN} == 0 ]]; then
-  OC_LATEST="$(curl -fsSL --retry 2 --max-time 15 https://opencode.ai/update/api/latest/cli/npm 2>/dev/null \
-    | sed -n 's/.*"version":"\([^"]*\)".*/\1/p' | head -n1 || true)"
-else
-  OC_LATEST="${OC_LOCAL}"   # em dry-run: assume atualizado e não baixa nada
-fi
-if [[ -n ${OC_LOCAL} && -n ${OC_LATEST} ]] \
-   && [[ "$(printf '%s\n%s\n' "${OC_LOCAL}" "${OC_LATEST}" | sort -V | tail -n1)" == "${OC_LOCAL}" ]]; then
-  ok "OpenCode já está atualizado (${OC_LOCAL}) — pulando instalação; indo para a configuração"
-else
-  log "stack: OpenCode v2 CLI (script oficial: curl -fsSL https://opencode.ai/v2/install | bash)"
-  run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "SHELL=${TU_SHELL}" \
-    bash -c 'curl -fsSL https://opencode.ai/v2/install | bash' \
-    || warn "OpenCode: falha na instalação pelo script oficial"
-fi
-# o instalador v2 instala em ~/.opencode/bin e mexe no PATH dos shells;
-# o symlink abaixo garante o comando em qualquer sessão (gráfica inclusive).
-# Só cria o symlink se o binário existir; se o opencode já está no PATH do
-# sistema, não há o que linkar.
-OC_BIN_LOCAL="${TU_HOME}/.opencode/bin/opencode"
-if [[ ${DRY_RUN} == 1 ]]; then
-  log "dry-run: criaria o symlink /usr/local/bin/opencode → ${OC_BIN_LOCAL} (se o binário existir)"
-elif [[ -x ${OC_BIN_LOCAL} ]]; then
-  run_cmd ln -sf "${OC_BIN_LOCAL}" /usr/local/bin/opencode \
-    || warn "OpenCode: falha ao criar symlink em /usr/local/bin"
-elif command -v opencode >/dev/null 2>&1; then
-  log "OpenCode: já está no PATH — symlink /usr/local/bin/opencode não é necessário"
-else
-  warn "OpenCode: binário não encontrado — symlink /usr/local/bin/opencode não criado"
-fi
-
+if ((BRAVE_OK)); then
 # Brave — repo oficial da Brave Software (dnf5 em F41+; fallback dnf4)
 if ! rpm -q brave-browser >/dev/null 2>&1; then
   log "stack: Brave (repo oficial RPM)"
@@ -396,7 +387,9 @@ if ! rpm -q brave-browser >/dev/null 2>&1; then
 else
   ok "Brave já instalado"
 fi
+fi  # BRAVE_OK
 
+if ((OFFICE_OK)); then
 # ONLYOFFICE — repo oficial
 if ! rpm -q onlyoffice-desktopeditors >/dev/null 2>&1; then
   log "stack: ONLYOFFICE Desktop Editors (repo oficial RPM)"
@@ -407,7 +400,9 @@ if ! rpm -q onlyoffice-desktopeditors >/dev/null 2>&1; then
 else
   ok "ONLYOFFICE já instalado"
 fi
+fi  # OFFICE_OK
 
+if ((SSHORCH_OK)); then
 # SSH_Orchestrator — cliente SSH/SFTP (Tauri), RPM da release oficial no GitHub
 if rpm -qa | grep -qi '^ssh-orchestrator'; then
   ok "SSH_Orchestrator já instalado"
@@ -429,7 +424,9 @@ else
     warn "SSH_Orchestrator: não encontrei asset .x86_64.rpm na última release"
   fi
 fi
+fi  # SSHORCH_OK
 
+if ((LOCALSEND_OK)); then
 # LocalSend — compartilhamento de arquivos na LAN (alternativa ao AirDrop).
 # O Fedora não empacota e a release oficial não publica RPM: instalamos o
 # flatpak OFICIAL do desenvolvedor no Flathub (org.localsend.localsend_app —
@@ -448,6 +445,7 @@ else
   run_cmd flatpak install -y flathub "${LOCALSEND_ID}" \
     || warn "LocalSend: falha na instalação pelo flatpak"
 fi
+fi  # LOCALSEND_OK
 
 # ─── 8. Shell do Plasma (remoção AGENDADA para o próximo boot) ──────────────
 # NUNCA removemos o desktop em uso: o %preun do plasmalogin/plasma-* mexe nos
@@ -456,12 +454,11 @@ fi
 # dnf (o mesmo valia para o gdm). A remoção é agendada via systemd para rodar
 # no próximo boot, ANTES do login (msbos-remove-plasma.service).
 # Sai só o SHELL do Plasma (desktop/workspace/login manager + wizard de
-# primeiro login). Os apps KDE, o Discover/notifier e seus backends ficam. O
-# plasma-welcome, se instalado, também permanece abrível manualmente;
-# 50-configs desativa só a página de novidades pós-update.
+# primeiro login). Os apps KDE ficam (Discover/PackageKit só com o item
+# "discover" marcado).
+# 50-configs desativa só a página de novidades pós-update do Welcome.
 if [[ ${SKIP_REMOVE:-0} == 1 ]]; then
   log "stack: remoções desativadas (--skip-remove)"
-else
   REMOVE_PKGS=()
   for heavy in plasma-desktop plasma-workspace plasma-login-manager plasma-setup; do
     if rpm -q "${heavy}" >/dev/null 2>&1; then
@@ -476,7 +473,7 @@ else
     NetworkManager tuned tuned-ppd
     PackageKit plasma-welcome
     dolphin konsole kwrite okular gwenview ark kcalc spectacle
-    kde-connect kfind dragon elisa-player plasma-systemmonitor kinfocenter
+    dragon elisa-player plasma-systemmonitor kinfocenter filelight
     plasma-integration plasma-breeze plasma-systemsettings plasma-workspace-libs polkit-kde
     xdg-desktop-portal-kde pam-kwallet kde-gtk-config kde-cli-tools dconf
     breeze-icon-theme breeze-cursor-theme redhat-menus

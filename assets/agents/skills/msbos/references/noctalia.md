@@ -10,7 +10,7 @@
 | `~/.local/state/noctalia/settings.toml` | estado da interface gráfica | Prefira mudar pela GUI; edição manual só se pedirem |
 | `~/.config/noctalia/90-greeter-sync.toml` | msbos | **Não** (atualizado pelo instalador) |
 | `~/.config/noctalia/91-widget-control-center.toml` | msbos | **Não** |
-| `~/.config/noctalia/palettes/*.json` | msbos (com backup) | **Não**; para uma paleta pessoal, crie **outro arquivo** de paleta |
+| `~/.config/noctalia/palettes/*.json` | usuário | **Sim**; o msbos não embarca paleta (o tema usa a builtin do Noctalia) |
 
 Os arquivos `90-`/`91-` sugerem que o Noctalia lê arquivos adicionais por ordem. **Antes de criar qualquer arquivo adicional**, confirme na documentação como a ordem e a precedência funcionam. Na dúvida, mude só o `config.toml`.
 
@@ -26,6 +26,20 @@ Os arquivos `90-`/`91-` sugerem que o Noctalia lê arquivos adicionais por ordem
 
 O msbos sincroniza o tema com o greeter no primeiro login. Para repetir: `noctalia msg greeter-sync`.
 Isso dispara uma ação com privilégio via polkit (configurada pelo projeto). **Peça confirmação** antes de rodar e não tente reproduzir esse mecanismo por outro caminho.
+
+## A barra deste sistema
+
+O `settings.toml` em uso (schema `config_version = 20`) tem:
+
+| Parte | Conteúdo |
+|---|---|
+| `[bar.default] start` | `workspaces` + `summary` (a cápsula do plugin `tmelik/system-monitor`: CPU, GPU, RAM, disco e rede num widget; clique esquerdo abre a aba Sistema do control center) |
+| `[bar.default] center` | `media`, `clock`, `control-center`, `taskbar` |
+| `[bar.default] end` | `tray`, notificações, clipboard, rede, bluetooth, volume, brilho, bateria, sessão |
+| `[dock] enabled` | `false` — os apps abertos ficam na taskbar da barra |
+
+Ao mexer em widget/barra, edite o `settings.toml` **pela GUI** quando possível: é a camada que vence
+o `config.toml`, e a GUI reescreve o arquivo inteiro (comentários seus se perdem).
 
 ## Tema dos aplicativos
 

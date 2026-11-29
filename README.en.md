@@ -42,10 +42,10 @@ numeric RAM target: usage varies with the kernel, drivers, GPU and hardware.
 | Graphical session | **niri** — a scrollable-tiling Wayland compositor |
 | Shell | **Noctalia v5** — bar, launcher, notifications, OSD and lock screen |
 | Login | **greetd** + Noctalia Greeter (replaces Plasma Login Manager) |
-| Apps | **KDE** apps kept + Zed, Brave, ONLYOFFICE, LocalSend, lazydocker… |
+| Apps | **KDE** essential apps + whatever you pick in the installer's **selection screen** (editors, office, browser, databases, cloud…) |
 | App theme | **Breeze Dark** (Qt via `kdeglobals`, GTK via dconf/`settings.ini`) |
-| Terminal | translucent **alacritty** with blur + **zsh** with autocomplete |
-| Dev | Rust (rustup), Node LTS via nvm, gcc/make, GitHub CLI, KVM/libvirt |
+| Terminal | translucent **alacritty** with blur + **zsh** with autocomplete + lean **fastfetch** |
+| Dev | Rust (rustup), Node LTS via nvm, gcc/make, GitHub CLI, CLI kit (rg/fd/bat/jq/delta/btop/direnv…), KVM/libvirt, optional AI agent (`--agents`) |
 
 ## Requirements
 

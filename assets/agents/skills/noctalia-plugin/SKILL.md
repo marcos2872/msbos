@@ -67,11 +67,15 @@ niri --version
 niri msg --help
 ```
 
-Neste desktop de referência: **Noctalia 5.3.0**, plugin API até **34**, niri **26.04**. A documentação oficial pode listar APIs 35–39 (idle, layers, OSD), mas o binário 5.3.0 não as aceita. Para um plugin novo aqui:
+Neste desktop: **Noctalia 5.6.0**, `plugin_api` aceito até **56**, niri **26.04**. O teto foi medido no
+binário instalado: um manifesto com `plugin_api = 56` carrega, com `57` aparece como `incompatible`
+em `noctalia msg plugins list`. Para um plugin novo aqui:
 
 - use o **menor `plugin_api`** que cubra os recursos necessários;
-- se usar recursos recentes, teste com `noctalia plugins lint` e com o plugin carregado;
-- não use `[[layer]]` (API 36) nem `noctalia.idle` (API 35) sem atualizar o Noctalia.
+- confirme os números no sistema antes de confiar neles (`noctalia --version` e o teste do
+  `incompatible` descrito em `references/testing.md`) — o teto sobe a cada versão do shell;
+- recursos de API 35–39 (idle, layers, OSD) estão dentro do aceito pelo 5.6.0; se o manifesto for
+  marcado `incompatible`, o recurso não vale nesse host.
 
 O `plugin_api` é o nível **mínimo** exigido, não a versão do plugin nem a versão do Noctalia.
 
@@ -82,7 +86,7 @@ O `plugin_api` é o nível **mínimo** exigido, não a versão do plugin nem a v
 | Ícone/status na barra | `[[widget]]` | Clique, scroll, IPC, settings por instância. |
 | Janela/pop-up com controles | `[[panel]]` | Tamanho no manifesto; foco de teclado; `ui.*`. |
 | Processo em background | `[[service]]` | Sem UI; publica estado, HTTP/SSE, polling. |
-| Overlay de tela cheia | `[[layer]]` | API 36; não disponível no 5.3.0. |
+| Overlay de tela cheia | `[[layer]]` | Requer `plugin_api` ≥ 36 (aceito pelo 5.6.0). |
 | Botão no control center | `[[shortcut]]` | Toggle/ação rápida. |
 | Resultados no launcher | `[[launcher_provider]]` | Prefixo próprio, `onQuery`/`onActivate`. |
 | Tile no desktop | `[[desktop_widget]]` | UI declarativa; posição é do usuário. |
@@ -280,7 +284,7 @@ noctalia msg plugin me/meu-plugin:widget focused set "novo texto"
 - Logs: `~/.cache/noctalia/noctalia.log`; filtre por `meu-plugin`.
 - Use `noctalia.log()` dentro do script para diagnosticar.
 - O lint verifica settings declarados × uso no código; ele **não** valida toda a semântica de UI.
-- Manifesto com `plugin_api` acima do suportado é ignorado pelo host (`supported range is 3-34` no 5.3.0) e aparece como `incompatible` em `noctalia msg plugins list` — o lint não pega isso.
+- Manifesto com `plugin_api` acima do suportado é ignorado pelo host (no 5.6.0 o teto medido é 56) e aparece como `incompatible` em `noctalia msg plugins list` — o lint não pega isso.
 - Confira o tema nos dois modos (claro/escuro) e com a paleta do usuário: cores por role acompanham sozinhas; hex fixo quebra.
 - Antes de concluir, teste também desabilitar/habilitar, reiniciar o Noctalia e abrir o painel pela CLI.
 
@@ -307,7 +311,8 @@ Checklist e empacotamento: [`references/testing.md`](references/testing.md).
 
 Quando a documentação não bastar, siga esta ordem:
 
-1. **Código local instalado**: `~/.local/share/noctalia/plugins/` (inclui `niri-displays` e `msbos-ai-chat`).
+1. **Código local instalado**: `~/.local/share/noctalia/plugins/` (o do msbos é `niri-displays`;
+   `msbos-ai-chat` é projeto do usuário, fora do msbos).
 2. **Docs oficiais v5**: <https://docs.noctalia.dev/noctalia/plugins/development/>.
 3. **Repositório oficial**: <https://github.com/noctalia-dev/official-plugins> (`example`, `screen_recorder`, `noctalia.d.luau`).
 4. **Repositório da comunidade**: <https://github.com/noctalia-dev/community-plugins>.

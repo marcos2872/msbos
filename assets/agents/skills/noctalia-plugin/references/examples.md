@@ -88,7 +88,7 @@ example/dnd.luau
 example/banner.luau
 ```
 
-Não copie o `plugin_api = 36` do exemplo para um Noctalia 5.3.0; ajuste para os recursos que o seu plugin usa (ou remova as entradas de layer).
+Não copie o `plugin_api` de um exemplo sem conferir o teto do host (no 5.6.0 daqui: 56); ajuste para os recursos que o seu plugin usa (ou remova as entradas de layer).
 
 ## Exemplos reais
 

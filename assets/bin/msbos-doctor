@@ -52,6 +52,7 @@ ok()   { N_OK=$((N_OK + 1));   printf '%s[OK ]%s %s\n' "${C_OK}"   "${C_RST}" "$
 av()   { N_AV=$((N_AV + 1));   printf '%s[AV ]%s %s\n' "${C_WARN}" "${C_RST}" "$1"; }
 er()   { N_ER=$((N_ER + 1));   printf '%s[ER ]%s %s\n' "${C_ERR}"  "${C_RST}" "$1"; }
 skip() { N_SKIP=$((N_SKIP + 1)); printf '%s[-- ]%s %s\n' "${C_DIM}" "${C_RST}" "$1"; }
+info() { printf '%s[-- ]%s %s\n' "${C_DIM}" "${C_RST}" "$1"; }
 section() { printf '\n%s── %s ──%s\n' "${C_INFO}" "$1" "${C_RST}"; }
 die() { printf '%s[ER ]%s %s\n' "${C_ERR}" "${C_RST}" "$1" >&2; exit 2; }
 
@@ -122,6 +123,23 @@ elif [[ -z ${XDG_CURRENT_DESKTOP:-} ]]; then
   skip 'sem sessão gráfica (TTY/SSH) — sessão atual não avaliada'
 else
   av "sessão atual: ${XDG_CURRENT_DESKTOP} (esperado: niri)"
+fi
+
+# Identidade do sistema (/etc/os-release). O 50-configs grava um arquivo real em
+# /etc derivado de /usr/lib/os-release; um upgrade do fedora-release pode
+# restaurar o symlink (aí o nome volta a ser "Fedora Linux") e um upgrade do
+# Fedora deixa a versão citada defasada.
+osr_nome="$(sed -n 's/^NAME="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /etc/os-release 2>/dev/null | head -n1)"
+osr_ver_etc="$(sed -n 's/^VERSION_ID="\{0,1\}\([0-9]*\)"\{0,1\}$/\1/p' /etc/os-release 2>/dev/null | head -n1)"
+osr_ver_base="$(sed -n 's/^VERSION_ID="\{0,1\}\([0-9]*\)"\{0,1\}$/\1/p' /usr/lib/os-release 2>/dev/null | head -n1)"
+if [[ -L /etc/os-release ]]; then
+  av 'sistema se apresenta como Fedora (symlink em /etc/os-release) — rode 50-configs.sh para aplicar a identidade do msbos'
+elif [[ ${osr_nome} == msbos && ${osr_ver_etc} == "${osr_ver_base}" ]]; then
+  ok "identidade do sistema: msbos (base Fedora ${osr_ver_base})"
+elif [[ ${osr_nome} == msbos ]]; then
+  av "identidade do sistema defasada (msbos cita Fedora ${osr_ver_etc:-?}, base é ${osr_ver_base:-?}) — rode 50-configs.sh"
+else
+  av "identidade do sistema: '${osr_nome:-?}' (esperado msbos) — rode 50-configs.sh"
 fi
 
 # ─── 2. login ──────────────────────────────────────────────────────────────
@@ -242,6 +260,18 @@ else
   er 'niri não instalado'
 fi
 
+# O niri rejeita renderização por software: sem um render node de GPU a sessão
+# fica em tela preta (numa VM, é o virtio-gpu sem accel3d + GL). O único texto
+# que aparece no VT, nesse caso, é um aviso de deprecação do /usr/bin/niri-session
+# — que não é a causa e confunde quem está depurando.
+if compgen -G '/dev/dri/renderD*' >/dev/null 2>&1; then
+  ok 'GPU com render node (/dev/dri/renderD*) — o niri tem o que precisa'
+elif have systemd-detect-virt && [[ "$(systemd-detect-virt 2>/dev/null || true)" != none ]]; then
+  av "sem render node de GPU (VM \"$(systemd-detect-virt 2>/dev/null)\") — o niri rejeita software (llvmpipe) e a tela fica preta; use virtio-gpu com accel3d=yes + GL no Spice (docs/solucao-de-problemas.md)"
+else
+  av 'sem render node de GPU (/dev/dri/renderD*) — o niri exige aceleração; veja o driver da GPU'
+fi
+
 niri_cfg=''
 if [[ -f ${TU_HOME}/.config/niri/config.kdl ]]; then
   niri_cfg="${TU_HOME}/.config/niri/config.kdl"
@@ -341,14 +371,17 @@ else
   er 'Konsole ausente — ele não deve ser removido'
 fi
 
+# Só os apps KDE SEMPRE instalados (handlers de MIME + Configurações). Os
+# opcionais (Spectacle, Elisa, Dragon…) dependem da seleção do usuário: cobrar
+# a presença deles geraria aviso falso em quem não os marcou.
 kde_faltando=()
-for p in dolphin kwrite okular gwenview spectacle dragon elisa-player; do
+for p in dolphin kwrite okular gwenview ark plasma-systemsettings; do
   rpm_has "${p}" || kde_faltando+=("${p}")
 done
 if ((${#kde_faltando[@]} == 0)); then
-  ok 'apps KDE garantidos presentes (Dolphin, Kate/KWrite, Okular...)'
+  ok 'apps KDE essenciais presentes (Dolphin, KWrite, Okular, Gwenview, Ark, Configurações)'
 else
-  av "apps KDE ausentes: ${kde_faltando[*]}"
+  av "apps KDE essenciais ausentes: ${kde_faltando[*]}"
 fi
 
 # Sem applications.menu o kbuildsycoca6 gera um cache sem nenhum .desktop:
@@ -544,6 +577,26 @@ if [[ ${XDG_CURRENT_DESKTOP:-} == *niri* ]]; then
 else
   skip "RAM em uso: ${ram_mib} MiB — meça dentro da sessão niri em idle"
 fi
+
+# ─── 5b. snapshot de desempenho ────────────────────────────────────────────
+# Números para comparar antes/depois de um ajuste — sem meta, só medição.
+# Não conta como aviso: nada aqui é avaliado, é foto do momento.
+section 'Snapshot de desempenho'
+info "boot: $(systemd-analyze 2>/dev/null | sed -n '1s/^Startup finished in //p' | sed 's/[[:space:]]*$//')"
+info "serviços rodando: $(systemctl list-units --state=running --type=service --no-legend --no-pager 2>/dev/null | wc -l) · habilitados: $(systemctl list-unit-files --state=enabled --type=service --no-legend --no-pager 2>/dev/null | wc -l)"
+if have zramctl && [[ -e /sys/block/zram0 ]]; then
+  z_data="$(zramctl --noheadings --bytes --output DATA /dev/zram0 2>/dev/null | tr -d ' ' || true)"
+  z_comp="$(zramctl --noheadings --bytes --output COMPR /dev/zram0 2>/dev/null | tr -d ' ' || true)"
+  if [[ ${z_data} =~ ^[0-9]+$ && ${z_comp} =~ ^[0-9]+$ ]] && ((z_data >= 1048576 && z_comp > 0)); then
+    info "zram0: $((z_data / 1024 / 1024)) MiB de dados, $((z_comp / 1024 / 1024)) MiB comprimidos (razão $((z_data / z_comp))x)"
+  elif [[ ${z_data} =~ ^[0-9]+$ ]]; then
+    info "zram0: swap praticamente sem uso (${z_data} bytes de dados)"
+  fi
+fi
+info 'top 5 por RSS (MiB):'
+ps -eo rss=,comm= --sort=-rss 2>/dev/null | head -n5 | while read -r rss comm; do
+  info "  $((rss / 1024))  ${comm}"
+done
 
 # ─── 6. integrações ────────────────────────────────────────────────────────
 section 'Integrações e segurança'

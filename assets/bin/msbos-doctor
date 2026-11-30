@@ -365,44 +365,21 @@ else
   av 'settings.toml do Noctalia ausente (a GUI cria no primeiro uso)'
 fi
 
-if rpm_has konsole; then
-  ok 'Konsole presente (terminal do dia a dia)'
+if rpm_has ghostty; then
+  ok 'ghostty presente (terminal padrão)'
 else
-  er 'Konsole ausente — ele não deve ser removido'
+  er 'ghostty ausente — é o terminal padrão do msbos'
 fi
 
-# Só os apps KDE SEMPRE instalados (handlers de MIME + Configurações). Os
-# opcionais (Spectacle, Elisa, Dragon…) dependem da seleção do usuário: cobrar
-# a presença deles geraria aviso falso em quem não os marcou.
-kde_faltando=()
-for p in dolphin kwrite okular gwenview ark plasma-systemsettings; do
-  rpm_has "${p}" || kde_faltando+=("${p}")
+# Apps GNOME que o 20-stack sempre instala (handlers de MIME + monitor).
+apps_faltando=()
+for p in nautilus gnome-text-editor papers loupe file-roller gnome-system-monitor; do
+  rpm_has "${p}" || apps_faltando+=("${p}")
 done
-if ((${#kde_faltando[@]} == 0)); then
-  ok 'apps KDE essenciais presentes (Dolphin, KWrite, Okular, Gwenview, Ark, Configurações)'
+if ((${#apps_faltando[@]} == 0)); then
+  ok 'apps GNOME essenciais presentes (Nautilus, Text Editor, Papers, Loupe, File Roller, Monitor)'
 else
-  av "apps KDE essenciais ausentes: ${kde_faltando[*]}"
-fi
-
-# Sem applications.menu o kbuildsycoca6 gera um cache sem nenhum .desktop:
-# o KIO não resolve handler padrão e o Dolphin abre "Abrir com" vazio.
-if [[ -f /etc/xdg/menus/applications.menu ]]; then
-  ok 'menu XDG presente (redhat-menus)'
-else
-  er 'applications.menu ausente (instale redhat-menus) — Dolphin abre "Abrir com" vazio'
-fi
-
-plasma_presente=()
-for p in plasma-desktop plasma-workspace plasma-login-manager plasma-setup; do
-  rpm_has "${p}" && plasma_presente+=("${p}")
-done
-if ((${#plasma_presente[@]} == 0)); then
-  ok 'shell do Plasma removido'
-elif [[ -f /etc/systemd/system/msbos-remove-plasma.service ]] &&
-  [[ "$(unit_state msbos-remove-plasma.service)" == enabled ]]; then
-  av "shell do Plasma presente (${plasma_presente[*]}) — remoção agendada para o próximo boot"
-else
-  av "shell do Plasma presente (${plasma_presente[*]}) — remoção não agendada"
+  av "apps GNOME essenciais ausentes: ${apps_faltando[*]}"
 fi
 
 TU_SHELL="$(getent passwd "${TU}" | cut -d: -f7)"
@@ -412,11 +389,11 @@ case ${TU_SHELL} in
 esac
 
 pessoais_faltando=()
-[[ -f ${TU_HOME}/.config/alacritty/alacritty.toml ]] || pessoais_faltando+=('alacritty.toml')
+[[ -f ${TU_HOME}/.config/ghostty/config ]] || pessoais_faltando+=('ghostty/config')
 [[ -f ${TU_HOME}/.zshrc ]] || pessoais_faltando+=('.zshrc')
 [[ -f ${TU_HOME}/.face ]] || pessoais_faltando+=('.face')
 if ((${#pessoais_faltando[@]} == 0)); then
-  ok 'configs pessoais presentes (alacritty, .zshrc, avatar)'
+  ok 'configs pessoais presentes (ghostty, .zshrc, avatar)'
 else
   av "configs ausentes no home: ${pessoais_faltando[*]}"
 fi

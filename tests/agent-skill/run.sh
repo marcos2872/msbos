@@ -309,17 +309,17 @@ phase0() {
   if [[ -f "$HOME/.config/niri/config.kdl" ]]; then
     assert_grep "PRE-NIRI-POLKIT" \
       "config do niri inicia o agente polkit" \
-      'polkit-kde-authentication-agent-1' "$HOME/.config/niri/config.kdl"
+      'polkit-mate-authentication-agent-1' "$HOME/.config/niri/config.kdl"
   else
     fail "PRE-NIRI-POLKIT" "config do niri ausente: $HOME/.config/niri/config.kdl"
   fi
 
   local missing=() p
-  for p in niri noctalia greetd polkit polkit-kde tuned dolphin konsole; do
+  for p in niri noctalia greetd polkit mate-polkit tuned nautilus ghostty; do
     rpm -q "$p" >/dev/null 2>&1 || missing+=("$p")
   done
   if ((${#missing[@]} == 0)); then
-    pass "PRE-STACK" "stack essencial instalado (niri, Noctalia, greetd, polkit-kde, KDE apps)"
+    pass "PRE-STACK" "stack essencial instalado (niri, Noctalia, greetd, polkit, apps GNOME)"
   else
     fail "PRE-STACK" "pacotes essenciais ausentes: ${missing[*]}"
   fi
@@ -416,14 +416,13 @@ phase1() {
   fi
 
   local missing_prot=() p
-  for p in kde-connect kfind dragon elisa-player plasma-systemmonitor kinfocenter \
-           plasma-systemsettings pam-kwallet kde-gtk-config kglobalacceld kate \
-           zsh python3 plasma-desktop plasmalogin; do
+  for p in nautilus gnome-text-editor papers loupe file-roller gnome-system-monitor \
+           seahorse showtime ghostty mate-polkit dconf zsh python3 \
+           gnome-keyring flatpak zram-generator; do
     grep -q -- "'$p'" "$HELPER" 2>/dev/null || missing_prot+=("$p")
   done
-  grep -q -- "dolphin(-" "$HELPER" 2>/dev/null && missing_prot+=("dolphin(-.*) protege dolphin-emu")
   if ((${#missing_prot[@]} == 0)); then
-    pass "STATIC-PROTECTED" "protegidos alinhados com o conjunto KDE/shell do projeto"
+    pass "STATIC-PROTECTED" "protegidos alinhados com o conjunto GNOME/terminal do projeto"
   else
     fail_or_known "STATIC-PROTECTED" \
       "protegidos ausentes/incorretos: ${missing_prot[*]}"

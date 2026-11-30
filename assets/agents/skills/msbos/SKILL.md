@@ -154,7 +154,7 @@ sudo — e a regra do root continua: só pelo helper do polkit. Para um item só
 
 ## Onde está cada coisa
 
-- Config do usuário (pode editar, com confirmação): `~/.config/niri/config.kdl`, `~/.config/noctalia/config.toml`, `~/.zshrc`, `~/.config/alacritty/alacritty.toml`, `~/.config/fastfetch/config.jsonc`
+- Config do usuário (pode editar, com confirmação): `~/.config/niri/config.kdl`, `~/.config/noctalia/config.toml`, `~/.zshrc`, `~/.config/ghostty/config`, `~/.config/fastfetch/config.jsonc`
 - **Não edite** (o msbos sobrescreve na atualização): `/etc/xdg/niri/config.kdl`, `/etc/os-release` (a identidade do sistema), `90-greeter-sync.toml` e `91-widget-control-center.toml`, e os arquivos **gerados** `~/.config/niri/float-all.kdl` e `~/.config/niri/zoom.kdl`. A paleta é sua: o msbos não embarca nenhuma (o tema usa a builtin do Noctalia) — troque pela GUI, ou crie um arquivo em `palettes/` e aponte `custom_palette`.
 - Detalhes por assunto:
   - `references/niri.md` — sintaxe, validação, monitores, atalhos

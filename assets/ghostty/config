@@ -1,0 +1,26 @@
+# msbos — ghostty
+#
+# O msbos não embarca paleta: o tema do Noctalia é a paleta builtin dele. Aqui
+# fica só o NEUTRO do fundo (preto e cinzas) — o mesmo do config.toml do shell.
+#
+# Translúcido, no mesmo espírito da barra do Noctalia. O blur NÃO é do ghostty:
+# quem desfoca o wallpaper atrás da janela é a window-rule do terminal em
+# assets/niri/config.kdl (background-effect, niri 26.04+), e a opacidade final é
+# o produto das duas (0.85 × 0.90 da regra global).
+
+background-opacity = 0.85
+window-padding-x = 1
+window-padding-y = 1
+
+font-family = JetBrains Mono
+font-size = 11.5
+scrollback-limit-lines = 10000
+
+cursor-style = bar
+cursor-style-blink = false
+
+background = #0B0B0D
+foreground = #F5F5F7
+cursor-color = #F5F5F7
+selection-background = #1F1F22
+selection-foreground = #F5F5F7

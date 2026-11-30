@@ -73,7 +73,7 @@ Campos podem variar com a versão do niri; trate campos opcionais com `if value 
 niri msg action focus-workspace 2
 niri msg action focus-window --id 123
 niri msg action close-window --id 123
-niri msg action spawn -- alacritty
+niri msg action spawn -- ghostty
 niri msg action spawn -- sh -c 'comando'
 niri msg action move-window-to-workspace 2
 ```
@@ -87,7 +87,7 @@ niri msg action spawn --help
 ```
 
 - `spawn -- <cmd> [args...]` executa direto; `spawn-sh` usa shell.
-- Para dados dinâmicos, prefira argv (`spawn -- alacritty --working-directory ...`) e evite `sh -c`.
+- Para dados dinâmicos, prefira argv (`spawn -- ghostty --working-directory ...`) e evite `sh -c`.
 - Ações que mudam foco/janela são visíveis ao usuário: confirme antes quando a skill exigir.
 
 ## Outputs (monitores)

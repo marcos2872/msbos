@@ -622,10 +622,10 @@ if [[ -f /usr/share/applications/org.kde.elisa.desktop ]] || [[ ${DRY_RUN} == 1 
 fi
 
 # ─── 7. Terminal: ghostty + zsh com autocomplete + fastfetch ───────────────
-# Também install_file_once: .zshrc, alacritty.toml e o config do fastfetch são
-# configs pessoais. O config do fastfetch só mostra as informações que
-# descrevem o msbos (niri, zram, monitores) — ver assets/fastfetch/config.jsonc.
-install_file_once "alacritty/alacritty.toml" "${TU_HOME}/.config/alacritty/alacritty.toml"
+# Também install_file_once: .zshrc, o config do ghostty e o do fastfetch são
+# configs pessoais. O do fastfetch só mostra as informações que descrevem o
+# msbos (niri, zram, monitores) — ver assets/fastfetch/config.jsonc.
+install_file_once "ghostty/config" "${TU_HOME}/.config/ghostty/config"
 install_file_once "zsh/zshrc" "${TU_HOME}/.zshrc"
 install_file_once "fastfetch/config.jsonc" "${TU_HOME}/.config/fastfetch/config.jsonc"
 
@@ -690,7 +690,7 @@ if [[ ${GREETER_SYNC_READY} == 1 ]]; then
 fi
 
 # ─── 9. Permissões dos arquivos do usuário ──────────────────────────────────
-run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/niri" "${TU_HOME}/.config/noctalia" "${TU_HOME}/.config/alacritty" "${TU_HOME}/.config/autostart" "${TU_HOME}/.config/gtk-3.0" "${TU_HOME}/.config/gtk-4.0" "${TU_HOME}/.local/state/noctalia" "${TU_HOME}/.local/share/noctalia"
+run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/niri" "${TU_HOME}/.config/noctalia" "${TU_HOME}/.config/ghostty" "${TU_HOME}/.config/autostart" "${TU_HOME}/.config/gtk-3.0" "${TU_HOME}/.config/gtk-4.0" "${TU_HOME}/.local/state/noctalia" "${TU_HOME}/.local/share/noctalia"
 run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/xdg-desktop-portal"
 run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/zed" "${TU_HOME}/.local/share/jupyter"
 run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.local/share/msbos"
@@ -759,11 +759,11 @@ cat <<EOF
      com a sessão "niri" já disponível; no primeiro login o msbos
      sincroniza a aparência automaticamente (se não aparecer:
      noctalia msg greeter-sync)
-   • O shell do Plasma é removido no PRÓXIMO boot; os apps KDE ficam
-     (Dolphin, Konsole, Kate/KWrite, Okular, Gwenview, Spectacle...)
    • Shell: Noctalia v5 (barra, launcher, notificações, lock, OSD)
-   • Tema dos apps: Breeze Dark (o dark padrão do KDE); Noctalia como está
-   • Atalhos: Super+T terminal (alacritty) · Super+Space launcher · Super+S control center
+   • Apps: GNOME (Arquivos, Editor de Texto, Papers, Loupe, File Roller,
+     Monitor do Sistema, Calculadora, Discos...)
+   • Tema dos apps: dark padrão do GNOME (libadwaita); Noctalia como está
+   • Atalhos: Super+T terminal (ghostty) · Super+Space launcher · Super+S control center
               Super+B Brave · Super+E Zed · Super+P monitores · Alt+Tab switcher
               Print screenshot (o restante são os defaults oficiais do niri)
    • Apps opcionais: escolhidos na tela do instalador (ou por --with)

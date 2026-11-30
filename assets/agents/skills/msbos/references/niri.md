@@ -38,7 +38,7 @@ layout {
 }
 
 binds {
-    Mod+T { spawn "alacritty"; }
+    Mod+T { spawn "ghostty"; }
 }
 
 output "eDP-1" {

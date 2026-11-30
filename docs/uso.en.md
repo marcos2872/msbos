@@ -403,8 +403,15 @@ that keep KDE styling and portals working (`plasma-integration`, `plasma-breeze`
 `plasma-systemsettings`, `polkit-kde`, `xdg-desktop-portal-kde`, `pam-kwallet`, `kde-gtk-config`,
 `konsole`) are kept. Removal uses `--no-autoremove` to keep the shell's dependencies; in
 particular `plasma-workspace-libs`, which provides the **Users** module of System Settings
-(`kcm_users`). msbos installs a **Users** launcher shortcut
-(`~/.local/share/applications/msbos-usuarios.desktop`) to open the module directly.
+(`kcm_users`). Opening the whole System Settings is pointless — half of its modules need KWin —
+so msbos ships its own **System settings** app (`msbos-configuracoes`, a GTK4/libadwaita window
+with a section sidebar, a **Configurações** button in the control center and a launcher entry):
+network (`nmcli`), bluetooth (`bluetoothctl`), sound (`wpctl`), power, appearance (Noctalia IPC +
+`gsettings`), default apps (`xdg-mime`), users and the niri key bindings. No KDE System Settings
+module is opened — the ones that needed KWin would have no effect outside Plasma.
+The niri key bindings are managed there by `msbos-atalhos`, which writes
+`~/.config/niri/atalhos.kdl`, validates it with `niri validate` and includes that fragment from
+`config.kdl` — the main file is never hand-edited.
 
 To follow it:
 

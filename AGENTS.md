@@ -69,6 +69,7 @@ done
 for f in "${scripts[@]}"; do bash -n "$f" || exit 1; done
 shellcheck -S warning "${scripts[@]}"
 ./tests/noctalia-settings-guard.sh   # o reparo do settings.toml só casa com o layout antigo
+./tests/msbos-configuracoes-check.sh # autoteste dos backends do app de Configurações
 ./install.sh --dry-run           # simula tudo, sem alterar nada
 ```
 
@@ -196,7 +197,8 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `dbus-1/services/` (→ `~/.local/share/dbus-1/services/`), `profile.d/`, `sysctl.d/`,
   `oomd.conf`, `zram-generator.conf`, `yum.repos.d/terra.repo`,
   `wallpapers/` (→ `/usr/share/msbos-walls/`), `plugins-local/`
-  (→ `~/.local/share/noctalia/plugins/`; hoje só `niri-displays` — o plugin de agente saiu),
+  (→ `~/.local/share/noctalia/plugins/`; hoje `niri-displays` e `configuracoes` — o plugin de
+  agente saiu),
   `autostart/` (→ `~/.config/autostart/`),
   `applications/` (→ `~/.local/share/applications/`),
   `xdg-desktop-portal/` (→ `~/.config/xdg-desktop-portal/`).
@@ -207,6 +209,12 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   incluído pelo config, com `niri msg action load-config-file` para valer na hora e conversão das
   janelas já abertas via `toggle-window-floating --id` —,
   `msbos-cpu-governor`,
+  `msbos-atalhos` — atalhos do usuário do niri em `~/.config/niri/atalhos.kdl`, validados com
+  `niri validate` e incluídos pelo config (é o que o app `msbos-configuracoes` chama) —,
+  `msbos-configuracoes` — app de Configurações do sistema em GTK4/libadwaita (janela própria:
+  rede via `nmcli`, bluetooth via `bluetoothctl`, som via `wpctl`, energia, aparência via IPC do
+  Noctalia + `gsettings`, apps padrão via `xdg-mime`, usuários e atalhos do niri); expõe `--check`
+  para o autoteste dos backends —,
   `msbos-seapplet` — cópia do applet do setroubleshoot com patch do GLib.GError —,
   `msbos-doctor` — diagnóstico somente-leitura do sistema instalado —,
   `msbos-greeter-sync` — sync da aparência com o greeter no primeiro login —,

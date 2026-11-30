@@ -108,6 +108,15 @@ window-rule {
     default-window-height { fixed 920; }
 }
 
+// App de Configurações do msbos (msbos-configuracoes): janela própria, então
+// abre flutuante e com tamanho fixo — no tiling ela viraria mais uma coluna.
+window-rule {
+    match app-id="dev\\.msbos\\.Configuracoes"
+    open-floating true
+    default-column-width { fixed 1020; }
+    default-window-height { fixed 760; }
+}
+
 // Seletores do portal (arquivos no GTK e compartilhamento de tela no GNOME):
 // abrem flutuantes e centralizados, fora do tiling, num tamanho padrão.
 window-rule {

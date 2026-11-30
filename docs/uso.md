@@ -413,8 +413,15 @@ mantêm o visual e os portais do KDE funcionando (`plasma-integration`, `plasma-
 `plasma-systemsettings`, `polkit-kde`, `xdg-desktop-portal-kde`, `pam-kwallet`, `kde-gtk-config`,
 `konsole`) são mantidos. A remoção usa `--no-autoremove` para manter as dependências do shell;
 em especial `plasma-workspace-libs`, que traz o módulo **Usuários** do System Settings
-(`kcm_users`). O msbos instala o atalho **Usuários** no launcher
-(`~/.local/share/applications/msbos-usuarios.desktop`) para abrir o módulo direto.
+(`kcm_users`). Para não abrir o System Settings inteiro — metade dos módulos dele depende do KWin —
+o msbos traz o seu próprio app de **Configurações do sistema** (`msbos-configuracoes`, janela
+GTK4/libadwaita com sidebar de seções, botão **Configurações** no control center e atalho no
+launcher): rede (`nmcli`), bluetooth (`bluetoothctl`), som (`wpctl`), energia, aparência (IPC do
+Noctalia + `gsettings`), apps padrão (`xdg-mime`), usuários e os atalhos do niri. Nenhum módulo do
+System Settings do KDE é aberto — os que dependiam do KWin não teriam efeito fora do Plasma.
+Os atalhos do niri são gerenciados ali pelo `msbos-atalhos`, que grava
+`~/.config/niri/atalhos.kdl`, valida com `niri validate` e inclui o fragmento no `config.kdl` —
+o arquivo principal não é editado à mão.
 
 Para acompanhar:
 

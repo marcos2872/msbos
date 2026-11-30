@@ -37,6 +37,9 @@ jobs:
       - name: guarda do settings.toml do Noctalia
         run: ./tests/noctalia-settings-guard.sh
 
+      - name: autoteste do app de Configurações (backends)
+        run: ./tests/msbos-configuracoes-check.sh
+
   lint:
     name: shellcheck
     runs-on: ubuntu-latest

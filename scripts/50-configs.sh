@@ -445,6 +445,16 @@ run_cmd chmod 755 /usr/local/bin/msbos-wallpaper
 # e o include desse fragmento é criado pelo próprio helper na primeira execução.
 install_file "bin/msbos-niri-float" "/usr/local/bin/msbos-niri-float"
 run_cmd chmod 755 /usr/local/bin/msbos-niri-float
+# Atalhos do usuário do niri: grava ~/.config/niri/atalhos.kdl e inclui o
+# fragmento no config.kdl na primeira execução (é o que o app de Configurações
+# do msbos chama para adicionar/remover atalhos).
+install_file "bin/msbos-atalhos" "/usr/local/bin/msbos-atalhos"
+run_cmd chmod 755 /usr/local/bin/msbos-atalhos
+# App de Configurações do sistema: janela própria (GTK4/libadwaita) que fala
+# direto com nmcli/bluetoothctl/wpctl/gsettings e o IPC do Noctalia — sem abrir
+# os módulos do System Settings do KDE, que precisam do KWin.
+install_file "bin/msbos-configuracoes" "/usr/local/bin/msbos-configuracoes"
+run_cmd chmod 755 /usr/local/bin/msbos-configuracoes
 # Diagnóstico somente-leitura do sistema instalado (não altera nada).
 install_file "bin/msbos-doctor" "/usr/local/bin/msbos-doctor"
 run_cmd chmod 755 /usr/local/bin/msbos-doctor
@@ -631,6 +641,11 @@ fi
 # System Settings inteiro.
 install_file "applications/msbos-usuarios.desktop" \
   "${TU_HOME}/.local/share/applications/msbos-usuarios.desktop"
+# Painel próprio de configuração do sistema (app msbos-configuracoes): rede,
+# bluetooth, som, aparência, energia, atalhos do niri e apps padrão. Evita
+# abrir o System Settings, cujos módulos do KWin são inúteis fora do Plasma.
+install_file "applications/msbos-configuracoes.desktop" \
+  "${TU_HOME}/.local/share/applications/msbos-configuracoes.desktop"
 
 # ─── 7. Terminal: tema do alacritty + zsh com autocomplete + fastfetch ─────
 # Também install_file_once: .zshrc, alacritty.toml e o config do fastfetch são

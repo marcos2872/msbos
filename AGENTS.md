@@ -23,10 +23,11 @@ e em `docs/` (PT), com versões em inglês `*.en.md`.
 ## Comandos
 
 Não existe `package.json` nem `Makefile`. O ponto de entrada é o `install.sh`, que descobre e roda
-`scripts/NN-*.sh` em ordem; o CI em `.github/workflows/ci.yml` roda seis jobs (bash -n,
-shellcheck, dry-run e a skill de agentes em `fedora:45`; rebranding e build do site no runner).
+`scripts/NN-*.sh` em ordem; o CI em `.github/workflows/ci.yml` roda sete jobs (bash -n,
+shellcheck, dry-run, pacotes e a skill de agentes em `fedora:45`; rebranding e build do site no runner).
 Não há suíte de testes unitários — a verificação disponível é sintaxe, lint, `--dry-run`, os
-testes de `tests/` (rename-guard e a guarda do settings.toml do Noctalia), o build do site e os
+testes de `tests/` (rename-guard, a guarda do settings.toml do Noctalia e os pacotes do
+`20-stack.sh` resolvendo no dnf), o build do site e os
 checks pós-instalação.
 
 ```bash
@@ -69,6 +70,7 @@ done
 for f in "${scripts[@]}"; do bash -n "$f" || exit 1; done
 shellcheck -S warning "${scripts[@]}"
 ./tests/noctalia-settings-guard.sh   # o reparo do settings.toml só casa com o layout antigo
+./tests/pacotes-resolvem.sh          # as listas do 20-stack.sh existem e se resolvem (dnf --assumeno)
 ./install.sh --dry-run           # simula tudo, sem alterar nada
 ```
 
@@ -124,10 +126,10 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   - `20-stack.sh` — núcleo (niri, Noctalia, greetd, PipeWire, portais, `gnome-keyring`, `flatpak`,
     `zram-generator`, `plymouth`), utilitários, zsh + fonte, **apps GNOME** sempre instalados
     (`nautilus`, `gnome-text-editor`, `papers`, `loupe`, `file-roller`, `gnome-calculator`,
-    `baobab`, `gnome-disk-utility`, `gnome-system-monitor`, `gnome-screenshot`, `seahorse`,
-    `gnome-music`, `showtime`, `mate-polkit`), o terminal **ghostty** (repo COPR
+    `baobab`, `gnome-disk-utility`, `gnome-system-monitor`, `seahorse`, `decibels`, `showtime`,
+    `mate-polkit` + codecs GStreamer e thumbnailers; Wi-Fi e `upower` porque o `@core` não traz), o terminal **ghostty** (repo COPR
     `assets/yum.repos.d/copr-ghostty.repo`) e **apps opcionais da seleção** (`MSBOS_WITH`: Brave,
-    ONLYOFFICE, SSH_Orchestrator, LocalSend). Não há nada para remover: a base mínima não traz
+    ONLYOFFICE, SSH_Orchestrator, LocalSend, impressão/CUPS). Não há nada para remover: a base mínima não traz
     shell nem apps.
   - `25-devtools.sh` — todos os itens abaixo são **da seleção** (`gcc`, `kitcli`, `python`,
     `gh`, `rust`, `node`, `postgres`, `azcli`, `awscli`, `containers`, `virt`, `zed`, `vscode`,
@@ -159,7 +161,7 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     tema dark do GNOME (GTK/dconf/gsettings: `color-scheme=prefer-dark`, cursor `breeze_cursors`),
     greetd/PAM e
     sync do greeter, Plymouth/branding, wallpapers, apps padrão
-    (Nautilus/Editor de Texto/Loupe/Papers/Showtime/File Roller/Música), ghostty/zsh/fastfetch,
+    (Nautilus/Editor de Texto/Loupe/Papers/Showtime/File Roller/Decibels), ghostty/zsh/fastfetch,
     **autostart do usuário**
     (seapplet com patch e sync do greeter no primeiro login), a **identidade do sistema** em `/etc/os-release`
     (arquivo real derivado de `/usr/lib/os-release`, mexendo só em `NAME`/`PRETTY_NAME` — `ID`,

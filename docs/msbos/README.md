@@ -183,14 +183,18 @@ Instala `/etc/profile.d/msbos-nvidia.sh` no perfil NVIDIA/híbrido e avisa sobre
 A etapa mais extensa (~350 linhas) e a única que altera a composição de pacotes do sistema:
 
 - **Núcleo obrigatório** (`greetd niri noctalia jemalloc pipewire… portais polkit udisks2 gvfs
-  NetworkManager tuned curl git xdg-utils`, fontes Noto, `breeze-cursor-theme`, `gnome-keyring`,
+  NetworkManager upower tuned curl git xdg-utils`, fontes Noto, `breeze-cursor-theme`, `gnome-keyring`,
   `flatpak`, `zram-generator`, `plymouth` + tema spinner), com uma retentativa após
   `dnf clean all`. Falha aqui aborta a instalação.
-- **Utilitários** instalados um a um; falha vira aviso.
-- **Apps GNOME** (fixos, um a um): `nautilus`, `gnome-text-editor`, `papers`, `loupe`,
-  `file-roller`, `gnome-calculator`, `baobab`, `gnome-disk-utility`, `gnome-system-monitor`,
-  `gnome-screenshot`, `seahorse`, `gnome-music`, `showtime`, `mate-polkit` e `ghostty`; as falhas
-  são somadas em `FALHAS_APP`.
+- **Utilitários** (incluindo a fonte de emoji e o `xdg-user-dirs`) numa transação única com
+  `--skip-unavailable` (`instala_tolerante`); o que faltar vira aviso.
+- **Wi-Fi**: `NetworkManager-wifi` quando existe placa sem fio (`/sys/class/net/*/wireless`).
+- **Apps GNOME** (fixos, numa transação única): `nautilus`, `gnome-text-editor`, `papers`,
+  `loupe`, `file-roller`, `gnome-calculator`, `baobab`, `gnome-disk-utility`,
+  `gnome-system-monitor`, `seahorse`, `decibels`, `showtime`, `mate-polkit` e `ghostty`, mais os
+  codecs GStreamer (good, bad-free, openh264) e os thumbnailers do Nautilus; os ausentes viram
+  um aviso só. A captura de tela é a do niri (o `gnome-screenshot` não funciona fora do GNOME
+  Shell).
 - **Repo do ghostty**: `assets/yum.repos.d/copr-ghostty.repo` (COPR `scottames`, com
   `includepkgs=ghostty`) é instalado antes do pacote. Se o COPR sumir, sai aviso e o resto segue.
 - **Apps de terceiros**: Zed (script oficial), agente de IA opcional (Pi ou OpenCode v2, instalador
@@ -287,7 +291,7 @@ desktop, e nada é retirado do sistema.
 
 | Instalado | Motivo |
 |---|---|
-| Apps GNOME (`nautilus`, `gnome-text-editor`, `papers`, `loupe`, `file-roller`, `gnome-calculator`, `baobab`, `gnome-disk-utility`, `gnome-system-monitor`, `gnome-screenshot`, `seahorse`, `gnome-music`, `showtime`) | desktop funcional, com dark do GNOME |
+| Apps GNOME (`nautilus`, `gnome-text-editor`, `papers`, `loupe`, `file-roller`, `gnome-calculator`, `baobab`, `gnome-disk-utility`, `gnome-system-monitor`, `seahorse`, `decibels`, `showtime`) + codecs GStreamer e thumbnailers | desktop funcional, com dark do GNOME |
 | `ghostty` (COPR `scottames`) | terminal padrão |
 | `mate-polkit` | agente de autenticação do niri |
 | `gnome-keyring` | Secret Service da sessão |

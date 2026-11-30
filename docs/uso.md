@@ -264,7 +264,7 @@ O instalador define, para o usuário-alvo:
 | Imagens | Loupe |
 | PDF | Papers |
 | Vídeo | Showtime |
-| Áudio | Música (GNOME) |
+| Áudio | Decibels |
 | Compactados | File Roller |
 
 Para trocar, use `xdg-settings`/`xdg-mime`. O instalador define esses padrões e os reaplica
@@ -289,7 +289,7 @@ Todo o resto é escolhido na hora de instalar. Com terminal, o `install.sh` abre
    [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
    [x] Compiladores C/C++ (gcc, g++, make)
 
-  10 de 18 marcados · ↑↓ navegam · Espaço marca ·
+  11 de 19 marcados · ↑↓ navegam · Espaço marca ·
   a = todos · n = nenhum · Enter confirma
 ```
 
@@ -325,7 +325,7 @@ sudo ./install.sh --with all                          # tudo
 sudo ./install.sh --with none                         # só o sistema
 ```
 
-Os ids são: `brave`, `office`, `localsend`, `sshorch`,
+Os ids são: `brave`, `office`, `localsend`, `sshorch`, `print`,
 `kitcli`, `gcc`, `rust`, `node`, `python`, `gh`, `postgres`, `azcli`, `awscli`, `containers`,
 `virt`, `zed`, `vscode`, `datagrip`. Um id errado é recusado antes de qualquer instalação.
 

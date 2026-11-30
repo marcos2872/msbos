@@ -7,7 +7,7 @@ Registro da decisão (mantido por histórico; o código é a fonte da verdade).
 | Tema | Decisão |
 |---|---|
 | Base recomendada | **Fedora Everything 45, "Minimal Install"** (netinstall). O msbos só adiciona: não há shell, apps nem loja para remover |
-| Apps do desktop | **GNOME** (GTK/libadwaita): Nautilus, Text Editor, Papers, Loupe, File Roller, Calculadora, Baobab, Discos, Monitor, Screenshot, Seahorse, Música, Showtime |
+| Apps do desktop | **GNOME** (GTK/libadwaita): Nautilus, Text Editor, Papers, Loupe, File Roller, Calculadora, Baobab, Discos, Monitor, Seahorse, Decibels (áudio), Showtime |
 | Terminal | **ghostty** (COPR `scottames`, não há pacote oficial no Fedora), no lugar do alacritty e do konsole |
 | Tema | **dark padrão do GNOME** (`color-scheme=prefer-dark`, GTK Adwaita, cursor `breeze_cursors`); libadwaita ignora tema de usuário |
 | Cofre | **gnome-keyring** (`Secret=gnome-keyring` no `niri-portals.conf`), no lugar do KWallet |

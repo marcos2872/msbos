@@ -130,19 +130,22 @@ The effective driver only applies after reboot.
   Noto fonts, the Breeze cursor, `gnome-keyring`, `flatpak`, `zram-generator`, plymouth and the
   Plymouth spinner theme.
 - **Power**: uses `tuned-ppd` when present; otherwise installs `power-profiles-daemon`.
-- **Utilities**: fastfetch, brightnessctl, playerctl, ntfs-3g, exfatprogs, dosfstools;
-  optional `swaybg`, `wlsunset`, `ddcutil`, `pipewire-alsa`.
+- **Utilities**: fastfetch, brightnessctl, playerctl, ntfs-3g, exfatprogs, dosfstools, an emoji
+  font, `xdg-user-dirs`, `swaybg`, `wlsunset`, `ddcutil`, `pipewire-alsa`. With a wireless card,
+  `NetworkManager-wifi` (`@core` does not ship it).
 - **GNOME apps**: `nautilus`, `gnome-text-editor`, `papers`, `loupe`, `file-roller`,
   `gnome-calculator`, `baobab`, `gnome-disk-utility`, `gnome-system-monitor`,
-  `gnome-screenshot`, `seahorse`, `gnome-music`, `showtime` and `mate-polkit` (the session's
-  polkit agent). They are installed one by one: a package missing from the repos warns instead
-  of aborting.
+  `seahorse`, `decibels`, `showtime` and `mate-polkit` (the session's polkit agent), plus the
+  GStreamer codecs and Nautilus thumbnailers (only recommended by the apps). They go in a single
+  transaction with `--skip-unavailable`: a package missing from the repos warns instead of
+  aborting. `tests/pacotes-resolvem.sh` (CI job `pacotes`) checks they all exist and resolve.
 - **Terminal**: `ghostty` (COPR `scottames`, installed as the asset
   `assets/yum.repos.d/copr-ghostty.repo`) plus zsh, autosuggestions, syntax highlighting, fzf,
   bash-completion and the JetBrains Mono font.
 - **Containers**: `lazydocker` (Fedora repo or release binary with verified sha256) and
   `podman-docker`.
-- **Bluetooth**: installs `bluez` only when an adapter exists.
+- **Bluetooth**: always installs `bluez`; the service only starts when an adapter exists (a
+  dongle plugged in later works without reinstalling).
 - **Greeter**: without `--no-greeter`, adds the Terra repo and installs `noctalia-greeter`; on
   failure it warns and greetd uses the default greeter.
 - **Optional apps**: they come from the selection screen (`MSBOS_WITH`). Brave and ONLYOFFICE
@@ -171,8 +174,8 @@ Everything is idempotent: it detects what already exists and skips it.
 - Installs the local SELinux module `msbos-loadkeys-dontaudit`, which silences the benign
   `loadkeys` false positive on the session VT.
 - Disables `avahi-daemon`, `cups` (the `cups.socket` stays for on-demand printing), `sssd`,
-  `fprintd`, `dnf-automatic` (+ timer, masked), `systemd-pstore` and `bluetooth` when there is
-  no adapter. Updates stay with DNF.
+  `fprintd`, `dnf-automatic` (+ timer, masked), `systemd-pstore`. `bluetooth` stays
+  enabled: it only starts when an adapter exists. Updates stay with DNF.
 - Enables `tuned-ppd` (or `power-profiles-daemon`), `tuned`, `podman.socket` and
   `systemd-oomd`; creates the `/var/run/docker.sock` compatibility symlink and enables the
   rootless Podman socket so `lazydocker` works without sudo.
@@ -229,7 +232,7 @@ Everything is idempotent: it detects what already exists and skips it.
   `agents-config` from the `pi` branch; `opencode` installs the v2 CLI and clones `main`. Both run
   the repo's `sync.sh`.
 - **Defaults**: Brave as browser; Nautilus, Text Editor, Loupe, Papers, Showtime, File Roller
-  and Music through `xdg-mime`.
+  and Decibels through `xdg-mime`.
 - **Terminal**: ghostty and `.zshrc` once; sets zsh as the shell and ensures the path is in
   `/etc/shells` (required by the greeter sync's `pkexec`).
 - **Autostart**: installs the patched seapplet
@@ -341,7 +344,7 @@ shellcheck -S warning "${scripts[@]}"
 ./install.sh --dry-run
 ```
 
-CI in `.github/workflows/ci.yml` runs six jobs on every push/PR — three in a `fedora:45`
+CI in `.github/workflows/ci.yml` runs seven jobs on every push/PR — four in a `fedora:45`
 container, one more on `fedora:45` for the agent skill, and the rebranding and site jobs
 directly on the runner:
 
@@ -349,11 +352,13 @@ directly on the runner:
 2. **lint** — `shellcheck -S warning`.
 3. **dry-run** — creates a `ci` user (UID 1000) and runs `./install.sh --dry-run --user ci`,
    also with `--with-niri-zoom` (step `55` validates the assets without network or builds).
-4. **rebranding** — `tests/rename-guard.sh`: blocks the old names outside the
+4. **pacotes** — `tests/pacotes-resolvem.sh`: the `20-stack.sh` lists (with the ghostty
+   COPR) go through a `dnf install --assumeno`, which flags a missing name or a conflict.
+5. **rebranding** — `tests/rename-guard.sh`: blocks the old names outside the
    migration/detection scripts and the historical documentation.
-5. **agent-skill** — phase 1 of `tests/agent-skill/run.sh`: validates the privileged helper
+6. **agent-skill** — phase 1 of `tests/agent-skill/run.sh`: validates the privileged helper
    assets and the `msbos-priv` argument matrix, without root.
-6. **site** — runs `python3 web/build.py` (checks links and anchors in the generated pages) and
+7. **site** — runs `python3 web/build.py` (checks links and anchors in the generated pages) and
    fails if the committed `.html` in `web/` is out of date with the `.md`.
 
 ## Development: adding a step

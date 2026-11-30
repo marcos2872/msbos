@@ -111,7 +111,7 @@ OS: msbos (base Fedora Linux 45) x86_64</code></pre></div>
 <p>O conteúdo original fica em <code>/etc/os-release.msbos-bak</code>.</p>
 <h2 id="apps-padrão">Apps padrão</h2>
 <p>O instalador define, para o usuário-alvo:</p>
-<div class="table-wrap"><table><thead><tr><th>Tipo</th><th>App</th></tr></thead><tbody><tr><td>Navegador (http/https)</td><td>Brave</td></tr><tr><td>Gerenciador de arquivos</td><td>Arquivos (Nautilus)</td></tr><tr><td>Editor de texto</td><td>Editor de Texto (GNOME)</td></tr><tr><td>Imagens</td><td>Loupe</td></tr><tr><td>PDF</td><td>Papers</td></tr><tr><td>Vídeo</td><td>Showtime</td></tr><tr><td>Áudio</td><td>Música (GNOME)</td></tr><tr><td>Compactados</td><td>File Roller</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Tipo</th><th>App</th></tr></thead><tbody><tr><td>Navegador (http/https)</td><td>Brave</td></tr><tr><td>Gerenciador de arquivos</td><td>Arquivos (Nautilus)</td></tr><tr><td>Editor de texto</td><td>Editor de Texto (GNOME)</td></tr><tr><td>Imagens</td><td>Loupe</td></tr><tr><td>PDF</td><td>Papers</td></tr><tr><td>Vídeo</td><td>Showtime</td></tr><tr><td>Áudio</td><td>Decibels</td></tr><tr><td>Compactados</td><td>File Roller</td></tr></tbody></table></div>
 <p>Para trocar, use <code>xdg-settings</code>/<code>xdg-mime</code>. O instalador define esses padrões e os reaplica quando você roda a etapa <code>50-configs.sh</code> (ou o <code>install.sh</code>) de novo.</p>
 <h2 id="apps-opcionais-a-tela-de-seleção">Apps opcionais: a tela de seleção</h2>
 <p>O msbos instala por padrão <strong>só o sistema</strong>: sessão (niri + Noctalia), áudio, rede, portais, tema dark, terminal (ghostty), shell e os apps GNOME que resolvem os arquivos do dia a dia — <strong>Arquivos</strong>, <strong>Editor de Texto</strong>, <strong>Papers</strong>, <strong>Loupe</strong>, <strong>File Roller</strong>, <strong>Monitor do Sistema</strong> e o <strong>Showtime</strong>. Sem eles o duplo-clique abriria "Abrir com" vazio.</p>
@@ -125,7 +125,7 @@ OS: msbos (base Fedora Linux 45) x86_64</code></pre></div>
    [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
    [x] Compiladores C/C++ (gcc, g++, make)
 
-  10 de 18 marcados · ↑↓ navegam · Espaço marca ·
+  11 de 19 marcados · ↑↓ navegam · Espaço marca ·
   a = todos · n = nenhum · Enter confirma</code></pre></div>
 <ul><li><strong>↑ / ↓</strong> movem o cursor (o <code>&gt;</code> marca a linha atual; <code>k</code>/<code>j</code> também valem);</li><li><strong>Espaço</strong> marca ou desmarca o item sob o cursor;</li><li><strong>a</strong> marca tudo, <strong>n</strong> desmarca tudo;</li><li><strong>Enter</strong> confirma o que está marcado, <strong>Ctrl+C</strong> aborta a instalação.</li></ul>
 <p>A tela é desenhada em bash puro (sem <code>dialog</code>/<code>newt</code>): funciona em SSH, serial e VT.</p>
@@ -136,7 +136,7 @@ OS: msbos (base Fedora Linux 45) x86_64</code></pre></div>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo ./install.sh --with zed,vscode,datagrip,brave   # ids separados por vírgula
 sudo ./install.sh --with all                          # tudo
 sudo ./install.sh --with none                         # só o sistema</code></pre></div>
-<p>Os ids são: <code>brave</code>, <code>office</code>, <code>localsend</code>, <code>sshorch</code>, <code>kitcli</code>, <code>gcc</code>, <code>rust</code>, <code>node</code>, <code>python</code>, <code>gh</code>, <code>postgres</code>, <code>azcli</code>, <code>awscli</code>, <code>containers</code>, <code>virt</code>, <code>zed</code>, <code>vscode</code>, <code>datagrip</code>. Um id errado é recusado antes de qualquer instalação.</p>
+<p>Os ids são: <code>brave</code>, <code>office</code>, <code>localsend</code>, <code>sshorch</code>, <code>print</code>, <code>kitcli</code>, <code>gcc</code>, <code>rust</code>, <code>node</code>, <code>python</code>, <code>gh</code>, <code>postgres</code>, <code>azcli</code>, <code>awscli</code>, <code>containers</code>, <code>virt</code>, <code>zed</code>, <code>vscode</code>, <code>datagrip</code>. Um id errado é recusado antes de qualquer instalação.</p>
 <p>Para acrescentar um app depois, rode a etapa de dev com o que você quer (ela é idempotente):</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo env MSBOS_WITH=zed,datagrip bash scripts/25-devtools.sh</code></pre></div>
 <p>A seleção só <strong>instala</strong> — nunca remove nada.</p>

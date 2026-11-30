@@ -117,4 +117,4 @@ printf '%s ref=%s user=%s\n' "$(date --iso-8601=seconds)" "${MSBOS_REF}" "${TARG
 rm -f "${ESTADO}/firstboot.attempts"
 log "instalação concluída — marcador gravado em ${DONE}"
 systemctl disable "${UNIT}" >/dev/null 2>&1 || true
-log "a remoção do shell do Plasma e o primeiro login valem no próximo boot; reinicie quando quiser"
+log "a configuração e o primeiro login valem no próximo boot; reinicie quando quiser"

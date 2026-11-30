@@ -2,7 +2,7 @@
 # 50-configs.sh — configurações finais:
 #   • niri (config.kdl do usuário + fallback do sistema)
 #   • Noctalia (esqueleto de config do usuário)
-#   • tema dark dos apps: Breeze Dark (o dark padrão do KDE) + GTK
+#   • tema dark dos apps: dark padrão do GNOME (libadwaita) via dconf/GTK
 #   • greetd + PAM (greeter Noctalia se disponível)
 #   • papel de parede padrão + helpers msbos-wallpaper e msbos-doctor
 #   • autostart do primeiro login que sincroniza a aparência com o greeter
@@ -173,107 +173,24 @@ if [[ -f ${NOCT_SETTINGS} ]] && grep -qE 'msbos/(agent-usage|opencode-go)' "${NO
   fi
 fi
 
-# ─── 2c. Tema dark dos apps: Breeze Dark (o dark padrão do KDE) ─────────────
-# O msbos não entrega tema próprio: os apps usam o "Breeze Dark" do KDE. O
-# shell (Noctalia) segue com o visual próprio dele — ele não é KDE/GTK/Qt.
-# A fonte da verdade é o KDE do próprio usuário: o 1º bloco só PREENCHE chaves
-# que o usuário ainda não definiu no ~/.config/kdeglobals/kcminputrc (o System
-# Settings mexe nos MESMOS arquivos — uma escolha feita na GUI nunca é
-# sobrescrita). O resto garante o mesmo dark nos apps GTK/Electron, que leem
-# dconf/portal + settings.ini:
-#   • /etc/dconf/db/local.d/00-msbos-dark: padrão de sistema (color-scheme +
-#     gtk/icon/cursor-theme) aplicado via `dconf update` — vale para todo usuário.
+# ─── 2c. Tema dark dos apps (GNOME/libadwaita) ──────────────────────────────
+# Os apps são GTK/libadwaita: não há tema próprio do msbos, e libadwaita ignora
+# tema de usuário por design. O que vale é o `color-scheme=prefer-dark`, que o
+# portal org.freedesktop.appearance e os próprios apps leem. Três camadas dizem
+# a mesma coisa:
+#   • /etc/dconf/db/local.d/00-msbos-dark: padrão de SISTEMA (dconf update),
+#     aplicado a qualquer usuário;
 #   • ~/.config/gtk-3.0|4.0/settings.ini: fallback lido direto pelo GTK, sem
-#     precisar de sessão D-Bus (cobre diálogos no primeiro login).
-#   • /etc/profile.d/msbos-theme.sh: XCURSOR_* (cursor breeze_cursors único no
-#     niri e nos apps) + QT_QPA_PLATFORMTHEME=kde (platform theme do KDE,
-#     plasma-integration — sem ele os apps Qt não aplicam o Breeze).
-#   • gsettings como TU: atualiza o banco dconf EXISTENTE do usuário (o default
-#     de sistema sozinho não muda um user db já criado como claro).
-# Idempotente: arquivos de tema são dono do msbos (install_file, com backup
-# .msbos-bak); o gsettings só escreve quando o valor atual ainda não é o escuro;
-# o kwriteconfig6 só escreve no kdeglobals o que o usuário não escolheu.
-if [[ ${DRY_RUN} == 1 ]]; then
-  log "dry-run: preencheria Breeze Dark (ColorScheme/widgetStyle/Icons/cursor) no kdeglobals/kcminputrc de ${TU} — só o que ainda não foi definido"
-elif command -v kwriteconfig6 >/dev/null 2>&1; then
-  kcfg() {  # preenche a chave SÓ se o usuário ainda não escolheu (System Settings manda)
-    local file="$1" group="$2" key="$3" val="$4"
-    if [[ -f ${TU_HOME}/.config/${file} ]] \
-       && grep -qE "^${key}[[:space:]]*=" "${TU_HOME}/.config/${file}"; then
-      log "tema: ${file} ${key} já definido pelo usuário — mantido"
-      return 0
-    fi
-    run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" \
-      kwriteconfig6 --file "${file}" --group "${group}" --key "${key}" "${val}" \
-      || warn "tema: falha ao definir ${key}=${val} em ${file}"
-  }
-  kcfg kdeglobals KDE widgetStyle Breeze
-  kcfg kdeglobals Icons Theme breeze-dark
-  kcfg kcminputrc Mouse cursorTheme breeze_cursors
-
-  # ColorScheme sozinho não basta: o Plasma grava as cores já resolvidas em
-  # [Colors:*], e essas seções vencem o esquema em apps KDE/Qt. Numa instalação
-  # em que o usuário nunca escolheu tema, o kdeglobals pode ter as seções claras
-  # do Breeze Light; escrever só a chave deixaria os apps claros (o doctor via
-  # ColorScheme=BreezeDark e dava OK). Aplicamos o .colors inteiro quando não há
-  # escolha do usuário (chave ausente) ou quando ela já é BreezeDark mas as
-  # cores não acompanham (instalações antigas).
-  ler_kde() {
-    runuser -u "${TU}" -- env "HOME=${TU_HOME}" \
-      kreadconfig6 --file kdeglobals --group "$1" --key "$2" 2>/dev/null || true
-  }
-  aplicar_breeze_dark() {
-    local colors="/usr/share/color-schemes/BreezeDark.colors"
-    local grupo='' linha chave valor
-    if [[ ! -r ${colors} ]]; then
-      warn "tema: ${colors} ausente — Breeze Dark não aplicado"
-      return 1
-    fi
-    while IFS= read -r linha || [[ -n ${linha} ]]; do
-      case "${linha}" in
-        ''|\#*) continue ;;
-        \[*\])
-          grupo="${linha#[}"
-          grupo="${grupo%]}"
-          ;;
-        *=*)
-          [[ -n ${grupo} ]] || continue
-          chave="${linha%%=*}"
-          valor="${linha#*=}"
-          run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" \
-            kwriteconfig6 --file kdeglobals --group "${grupo}" --key "${chave}" "${valor}" \
-            || return 1
-          ;;
-      esac
-    done < "${colors}"
-  }
-
-  esquema="$(ler_kde General ColorScheme)"
-  if [[ -z ${esquema} ]]; then
-    log "tema: nenhum esquema escolhido — aplicando Breeze Dark"
-    aplicar_breeze_dark || warn "tema: falha ao aplicar o Breeze Dark"
-  elif [[ ${esquema} != BreezeDark ]]; then
-    log "tema: esquema '${esquema}' escolhido pelo usuário — mantido"
-  else
-    fundo="$(ler_kde 'Colors:Window' BackgroundNormal)"
-    if [[ ${fundo} =~ ^([0-9]+),([0-9]+),([0-9]+)$ ]] &&
-      ((BASH_REMATCH[1] + BASH_REMATCH[2] + BASH_REMATCH[3] < 300)); then
-      log "tema: Breeze Dark já aplicado (fundo escuro)"
-    else
-      log "tema: ColorScheme=BreezeDark com fundo '${fundo:-?}' — reaplicando o esquema"
-      aplicar_breeze_dark || warn "tema: falha ao aplicar o Breeze Dark"
-    fi
-  fi
-else
-  warn "tema: kwriteconfig6 ausente (kde-cli-tools) — apps KDE/Qt usam o padrão do sistema"
-fi
+#     D-Bus (cobre diálogos no primeiro login);
+#   • gsettings como TU: atualiza o banco dconf EXISTENTE do usuário (o padrão
+#     de sistema sozinho não muda um user db já criado em claro).
+# O cursor continua sendo o breeze_cursors (vale em GTK, Qt e Electron).
 install_file "gtk-3.0/settings.ini" "${TU_HOME}/.config/gtk-3.0/settings.ini"
 install_file "gtk-4.0/settings.ini" "${TU_HOME}/.config/gtk-4.0/settings.ini"
-install_file "profile.d/msbos-theme.sh" "/etc/profile.d/msbos-theme.sh"
 install_file "dconf/db/local.d/00-msbos-dark" "/etc/dconf/db/local.d/00-msbos-dark"
 run_cmd dconf update || warn "dconf update falhou — padrão de sistema pode não aplicar"
 if [[ ${DRY_RUN} == 1 ]]; then
-  log "dry-run: definiria gtk-theme=Breeze, color-scheme=prefer-dark, icon-theme=breeze-dark e cursor=breeze_cursors para ${TU}"
+  log "dry-run: definiria color-scheme=prefer-dark, cursor=breeze_cursors e fonte Noto Sans 10 para ${TU}"
 else
   # dbus-run-session permite rodar o gsettings sem sessão gráfica ativa; o
   # dconf persiste em ~/.config/dconf/user, então vale no próximo login.
@@ -289,9 +206,7 @@ else
       || run_cmd "${GSET_BASE[@]}" gsettings set org.gnome.desktop.interface "${chave}" "${valor}" \
       || warn "tema: falha ao definir ${chave}=${valor} para ${TU}"
   }
-  gset gtk-theme "'Breeze'"
   gset color-scheme "'prefer-dark'"
-  gset icon-theme "'breeze-dark'"
   gset cursor-theme "'breeze_cursors'"
   gset cursor-size "24"
   gset font-name "'Noto Sans 10'"
@@ -400,37 +315,17 @@ if [[ -r ${OSR_BASE} ]]; then
   fi
 fi
 
-# ─── 2e. Secret Service (KWallet) no niri ───────────────────────────────────
-# Apps Electron/Tauri (Delta, VS Code etc.) leem credenciais via libsecret,
-# que procura o nome org.freedesktop.secrets no barramento de sessão. O KWallet
-# não publica esse nome: o ksecretd iniciado pelo pam_kwallet no greetd fica
-# vivo sem registrar nome no bus, e o Plasma (que normalmente sobe o serviço)
-# não existe na sessão niri. Sem um .service de D-Bus o nome não é ativável e
-# o app falha com "Couldn't read your saved credentials from the keychain".
-# A correção é o service de D-Bus do USUÁRIO: qualquer app ativa o ksecretd
-# sob demanda, sem unit systemd e sem corrida com um spawn-at-startup
-# existente (o ksecretd do PAM continua residente, mas não dono do nome).
-# Vale no próximo login; recarregamos o bus abaixo para valer também na
-# sessão atual, quando ela já está aberta.
-if command -v ksecretd >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
-  install_file "dbus-1/services/org.freedesktop.secrets.service" \
-    "${TU_HOME}/.local/share/dbus-1/services/org.freedesktop.secrets.service"
-  if [[ ${DRY_RUN} == 1 ]]; then
-    log "dry-run: recarregaria o barramento de ${TU} para ativar o Secret Service sem novo login"
-  elif [[ -S /run/user/${TU_UID}/bus ]] && command -v dbus-send >/dev/null 2>&1; then
-    if run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "XDG_RUNTIME_DIR=/run/user/${TU_UID}" \
-      "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${TU_UID}/bus" \
-      dbus-send --session --type=method_call --dest=org.freedesktop.DBus \
-      / org.freedesktop.DBus.ReloadConfig >/dev/null 2>&1; then
-      ok "secret service: org.freedesktop.secrets ativável sob demanda (ksecretd)"
-    else
-      warn "secret service: falha ao recarregar o barramento — vale no próximo login"
-    fi
-  else
-    log "secret service: ativação sob demanda configurada (vale no próximo login)"
-  fi
+# ─── 2e. Secret Service no niri ─────────────────────────────────────────────
+# Apps Electron/Tauri (Delta, VS Code etc.) leem credenciais via libsecret, que
+# procura o nome org.freedesktop.secrets no barramento de sessão. O cofre do
+# msbos é o gnome-keyring: o pacote já publica o .service em
+# /usr/share/dbus-1/services, então qualquer app ativa o daemon sob demanda —
+# não há nada para instalar aqui (o antigo .service do ksecretd saiu junto com
+# o KWallet). O niri-portals.conf roteia a interface Secret para ele.
+if command -v gnome-keyring-daemon >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
+  ok "secret service: gnome-keyring ativável sob demanda (org.freedesktop.secrets)"
 else
-  warn "secret service: ksecretd ausente — instale pam-kwallet (kf6-kwallet)"
+  warn "secret service: gnome-keyring ausente — instale o pacote (CORE do 20-stack)"
 fi
 
 # ─── 3. Papel de parede + helpers ───────────────────────────────────────────
@@ -590,35 +485,39 @@ if command -v brave-browser >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
   ok "Brave definido como navegador padrão (https/http)"
 fi
 
-# ─── 6b. Apps KDE como padrões (do usuário) ───────────────────────────────────
+# ─── 6b. Apps padrão (do usuário) ───────────────────────────────────────────
 mime_default() {
   local desktop="$1"; shift
   run_cmd runuser -u "${TU}" -- env "${TU_ENV[@]}" \
     xdg-mime default "${desktop}" "$@" >/dev/null 2>&1 || true
 }
-if [[ -f /usr/share/applications/org.kde.dolphin.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
-  mime_default org.kde.dolphin.desktop inode/directory application/x-gnome-saved-search
-  ok "Dolphin definido como gerenciador de arquivos padrão"
+if [[ -f /usr/share/applications/org.gnome.Nautilus.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
+  mime_default org.gnome.Nautilus.desktop inode/directory application/x-gnome-saved-search
+  ok "Arquivos (Nautilus) definido como gerenciador de arquivos padrão"
 fi
-if [[ -f /usr/share/applications/org.kde.kwrite.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
-  mime_default org.kde.kwrite.desktop text/plain
-  ok "KWrite definido como editor de texto padrão"
+if [[ -f /usr/share/applications/org.gnome.TextEditor.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
+  mime_default org.gnome.TextEditor.desktop text/plain
+  ok "Editor de Texto definido como editor padrão"
 fi
-if [[ -f /usr/share/applications/org.kde.gwenview.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
-  mime_default org.kde.gwenview.desktop image/png image/jpeg image/webp
-  ok "Gwenview definido como visualizador de imagens padrão"
+if [[ -f /usr/share/applications/org.gnome.Loupe.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
+  mime_default org.gnome.Loupe.desktop image/png image/jpeg image/webp
+  ok "Loupe definido como visualizador de imagens padrão"
 fi
-if [[ -f /usr/share/applications/org.kde.okular.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
-  mime_default org.kde.okular.desktop application/pdf
-  ok "Okular definido como leitor de PDF padrão"
+if [[ -f /usr/share/applications/org.gnome.Papers.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
+  mime_default org.gnome.Papers.desktop application/pdf
+  ok "Papers definido como leitor de PDF padrão"
 fi
-if [[ -f /usr/share/applications/org.kde.dragonplayer.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
-  mime_default org.kde.dragonplayer.desktop video/mp4 video/x-matroska
-  ok "Dragon definido como player de vídeo padrão"
+if [[ -f /usr/share/applications/org.gnome.Showtime.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
+  mime_default org.gnome.Showtime.desktop video/mp4 video/x-matroska
+  ok "Showtime definido como player de vídeo padrão"
 fi
-if [[ -f /usr/share/applications/org.kde.elisa.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
-  mime_default org.kde.elisa.desktop audio/mpeg audio/flac audio/x-wav
-  ok "Elisa definido como player de áudio padrão"
+if [[ -f /usr/share/applications/org.gnome.FileRoller.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
+  mime_default org.gnome.FileRoller.desktop application/zip application/x-tar
+  ok "File Roller definido como compactador padrão"
+fi
+if [[ -f /usr/share/applications/org.gnome.Music.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
+  mime_default org.gnome.Music.desktop audio/mpeg audio/flac audio/x-wav
+  ok "Música (GNOME) definido como player de áudio padrão"
 fi
 
 # ─── 7. Terminal: ghostty + zsh com autocomplete + fastfetch ───────────────
@@ -695,9 +594,6 @@ run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/xdg-desktop-portal"
 run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/zed" "${TU_HOME}/.local/share/jupyter"
 run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.local/share/msbos"
 run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.local/share/applications"
-if [[ -d ${TU_HOME}/.local/share/dbus-1 || ${DRY_RUN} == 1 ]]; then
-  run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.local/share/dbus-1"
-fi
 run_cmd chown "${TU}:${TU}" "${TU_HOME}/.zshrc"
 # o avatar padrão (~/.face) é instalado root:root pelo install_file_once
 if [[ -f ${TU_HOME}/.face ]]; then

@@ -144,12 +144,9 @@ else
 fi
 
 # ─── 2. Utilitários leves ───────────────────────────────────────────────────
-# dolphin + gvfs/ntfs-exfat: sem eles o erro é "Not authorized to perform
-# operation" (udisks2 sem gvfs) ou volume ilegível (NTFS/exFAT de SSDs externos).
-# spectacle: capturas/anotações (grim/slurp saíram — os atalhos Print usam o
-# screenshot nativo do niri).
-# Cofre: a base KDE usa o KWallet (kwalletd + pam-kwallet — destrava no login
-# pelo PAM do greetd); não há seahorse/gnome-keyring no stack.
+# gvfs/ntfs-exfat: sem eles o erro é "Not authorized to perform operation"
+# (udisks2 sem gvfs) ou volume ilegível (NTFS/exFAT de SSDs externos).
+# Cofre: o gnome-keyring (CORE) é o Secret Service da sessão.
 UTILS=(fastfetch brightnessctl playerctl ntfs-3g exfatprogs dosfstools)
 for p in "${UTILS[@]}"; do
   run_cmd dnf -y "${DNFOPT}" install "${p}" || warn "utilitário '${p}' indisponível — ignorado"

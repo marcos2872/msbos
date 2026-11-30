@@ -1,16 +1,15 @@
-# msbos — padrão escuro do KDE/Breeze para GTK/libadwaita/portal (via `dconf update`).
-# Os apps GTK/Electron (e o portal org.freedesktop.appearance) leem o dconf; sem
-# isto cairiam no Adwaita claro/escuro padrão do GTK, divergindo dos apps KDE
-# (que usam o Breeze Dark do kdeglobals — ver 50-configs.sh).
+# msbos — padrão escuro (GNOME/libadwaita) para GTK, portal e apps Electron.
+# Os apps leem o dconf; sem isto alguns cairiam no claro. O valor que manda nos
+# apps libadwaita é o `color-scheme` (tema de usuário é ignorado por design);
+# o tema GTK3 é o Adwaita, a variante escura vem do prefer-dark.
 # NOTA: o caminho org/gnome/desktop/interface é só o transporte do padrão
-# freedesktop (lido por GTK/libadwaita/portais) — o desktop GNOME não está
-# instalado; o Fedora usa o KDE e o msbos troca o shell pelo niri.
-# Valores = os defaults do Fedora KDE: tema GTK Breeze (variante escura via
-# prefer-dark), ícones breeze-dark e cursor breeze_cursors.
+# freedesktop (lido por GTK/libadwaita/portais) — o desktop GNOME completo não
+# está instalado; o shell é o niri e o tema do shell é do Noctalia.
+# Cursor: breeze_cursors (o mesmo do projeto desde sempre; vale em GTK/Qt).
 [org/gnome/desktop/interface]
-gtk-theme='Breeze'
+gtk-theme='Adwaita'
 color-scheme='prefer-dark'
-icon-theme='breeze-dark'
+icon-theme='Adwaita'
 cursor-theme='breeze_cursors'
 cursor-size=24
 font-name='Noto Sans 10'

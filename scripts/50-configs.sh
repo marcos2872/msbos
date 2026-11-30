@@ -322,7 +322,14 @@ fi
 # /usr/share/dbus-1/services, então qualquer app ativa o daemon sob demanda —
 # não há nada para instalar aqui (o antigo .service do ksecretd saiu junto com
 # o KWallet). O niri-portals.conf roteia a interface Secret para ele.
-if command -v gnome-keyring-daemon >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
+# Instalação antiga (msbos-KDE): o .service do USUÁRIO aponta para o ksecretd e
+# vence o do pacote — os apps seguem no KWallet. Não apagamos: os segredos
+# estão no KWallet, e removê-lo deixaria os apps sem as credenciais salvas.
+SECRET_USR="${TU_HOME}/.local/share/dbus-1/services/org.freedesktop.secrets.service"
+if grep -qs 'ksecretd' "${SECRET_USR}"; then
+  warn "secret service: ${SECRET_USR} ainda aponta para o KWallet (ksecretd)"
+  warn "  para usar o gnome-keyring: migre os segredos e apague esse arquivo (vale no próximo login)"
+elif command -v gnome-keyring-daemon >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
   ok "secret service: gnome-keyring ativável sob demanda (org.freedesktop.secrets)"
 else
   warn "secret service: gnome-keyring ausente — instale o pacote (CORE do 20-stack)"
@@ -515,9 +522,9 @@ if [[ -f /usr/share/applications/org.gnome.FileRoller.desktop ]] || [[ ${DRY_RUN
   mime_default org.gnome.FileRoller.desktop application/zip application/x-tar
   ok "File Roller definido como compactador padrão"
 fi
-if [[ -f /usr/share/applications/org.gnome.Music.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
-  mime_default org.gnome.Music.desktop audio/mpeg audio/flac audio/x-wav
-  ok "Música (GNOME) definido como player de áudio padrão"
+if [[ -f /usr/share/applications/org.gnome.Decibels.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
+  mime_default org.gnome.Decibels.desktop audio/mpeg audio/flac audio/x-wav audio/ogg
+  ok "Decibels definido como player de áudio padrão"
 fi
 
 # ─── 7. Terminal: ghostty + zsh com autocomplete + fastfetch ───────────────

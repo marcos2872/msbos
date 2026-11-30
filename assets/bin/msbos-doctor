@@ -578,6 +578,9 @@ if have busctl; then
       linha_secret="$(printf '%s\n' "${saida_secret}" | awk '$1=="org.freedesktop.secrets"{print}')"
       if [[ -z ${linha_secret} ]]; then
         er 'org.freedesktop.secrets não publicado — apps Electron/Tauri falham no keychain'
+      elif grep -qs ksecretd "${TU_HOME}/.local/share/dbus-1/services/org.freedesktop.secrets.service"; then
+        # resto de instalação antiga: o .service do usuário vence o do gnome-keyring
+        av 'Secret Service ainda no KWallet (~/.local/share/dbus-1/services/org.freedesktop.secrets.service) — migre os segredos e apague o arquivo'
       elif [[ ${linha_secret} == *activatable* ]]; then
         ok 'Secret Service ativável sob demanda (gnome-keyring)'
       else

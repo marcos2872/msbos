@@ -113,10 +113,11 @@ PROTEGIDOS_BASE=(
   # apps GNOME do dia a dia (o desktop que o msbos instala)
   'nautilus' 'gnome-text-editor' 'papers' 'loupe' 'file-roller'
   'gnome-calculator' 'baobab' 'gnome-disk-utility' 'gnome-system-monitor'
-  'gnome-screenshot' 'seahorse' 'gnome-music' 'showtime'
+  'seahorse' 'decibels' 'showtime'
   # terminal padrão e suporte GTK/portal que mantém os apps funcionando
-  'ghostty' 'gnome-keyring(-.*)?' 'mate-polkit' 'polkit-gnome'
-  'dconf' 'xdg-terminal-exec'
+  'ghostty' 'gnome-keyring(-.*)?' 'mate-polkit' 'dconf'
+  # bateria na barra (o Wi-Fi já está em NetworkManager(-.*)?)
+  'upower'
 )
 
 eh_protegido() {

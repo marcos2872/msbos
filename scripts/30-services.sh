@@ -146,8 +146,11 @@ if rpm -q plasma-setup >/dev/null 2>&1; then
   mask plasma-setup
 fi
 
-if [[ -z "$(ls /sys/class/bluetooth 2>/dev/null)" ]]; then
-  off bluetooth
+# bluetooth: habilitado mesmo sem adaptador — só sobe quando o udev vê um
+# (bluetooth.target), e versões antigas do msbos o desligavam sem hardware,
+# o que deixava um dongle USB plugado depois sem funcionar.
+if rpm -q bluez >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
+  on bluetooth
 fi
 
 # ─── 4. Serviços que queremos no boot ───────────────────────────────────────

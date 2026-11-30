@@ -106,6 +106,8 @@ CORE=(
   xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-gnome
   polkit udisks2 gvfs gvfs-mtp
   NetworkManager
+  # upower: bateria e aviso de bateria fraca no Noctalia (só recomendado por ele)
+  upower
   tuned
   curl git xdg-utils
   google-noto-sans-fonts google-noto-sans-mono-fonts
@@ -144,16 +146,47 @@ else
 fi
 
 # ─── 2. Utilitários leves ───────────────────────────────────────────────────
+# instala_tolerante <rótulo> <pacotes...> — UMA transação dnf (cada dnf relê os
+# metadados; um por pacote custava minutos). --skip-unavailable pula nome
+# inexistente; se a transação falhar por outro motivo (conflito), cai para um
+# pacote por vez. Pacote ausente vira aviso, nunca aborta.
+instala_tolerante() {
+  local rotulo="$1" p faltando=(); shift
+  if ! run_cmd dnf -y "${DNFOPT}" install --skip-unavailable "$@"; then
+    warn "${rotulo}: transação única falhou — tentando pacote por pacote"
+    for p in "$@"; do
+      run_cmd dnf -y "${DNFOPT}" install "${p}" || true
+    done
+  fi
+  [[ ${DRY_RUN} == 1 ]] && return 0
+  for p in "$@"; do
+    rpm -q --whatprovides "${p}" >/dev/null 2>&1 || faltando+=("${p}")
+  done
+  if ((${#faltando[@]} > 0)); then
+    warn "${rotulo}: ${#faltando[@]} pacote(s) não instalado(s): ${faltando[*]}"
+  fi
+}
+
 # gvfs/ntfs-exfat: sem eles o erro é "Not authorized to perform operation"
 # (udisks2 sem gvfs) ou volume ilegível (NTFS/exFAT de SSDs externos).
 # Cofre: o gnome-keyring (CORE) é o Secret Service da sessão.
-UTILS=(fastfetch brightnessctl playerctl ntfs-3g exfatprogs dosfstools)
-for p in "${UTILS[@]}"; do
-  run_cmd dnf -y "${DNFOPT}" install "${p}" || warn "utilitário '${p}' indisponível — ignorado"
-done
-for p in swaybg wlsunset ddcutil pipewire-alsa; do
-  run_cmd dnf -y "${DNFOPT}" install "${p}" || warn "opcional '${p}' indisponível — ignorado"
-done
+# A base mínima (@core) não traz fonte de emoji nem xdg-user-dirs (pastas
+# Documentos/Downloads/... criadas no login pelo autostart dele).
+UTILS=(
+  fastfetch brightnessctl playerctl ntfs-3g exfatprogs dosfstools
+  google-noto-color-emoji-fonts xdg-user-dirs
+  swaybg wlsunset ddcutil pipewire-alsa
+)
+instala_tolerante utilitários "${UTILS[@]}"
+
+# Wi-Fi: o @core traz só o NetworkManager; sem o plugin (que puxa o
+# wpa_supplicant) o notebook não vê rede nenhuma depois do reboot.
+if compgen -G '/sys/class/net/*/wireless' >/dev/null; then
+  run_cmd dnf -y "${DNFOPT}" install NetworkManager-wifi \
+    || warn "NetworkManager-wifi: falha na instalação — sem Wi-Fi no próximo boot"
+else
+  log "stack: sem placa Wi-Fi — NetworkManager-wifi não será instalado"
+fi
 
 # ─── 2b. Apps GNOME + terminal ghostty ──────────────────────────────────────
 # A base mínima não traz app nenhum: esta lista é o desktop do msbos. O tema é
@@ -162,8 +195,13 @@ done
 #   • nautilus: arquivos (MIME inode/directory) · gnome-text-editor: texto
 #   • papers: PDF · loupe: imagens · file-roller: archives
 #   • gnome-calculator · baobab (uso de disco) · gnome-disk-utility (discos)
-#   • gnome-system-monitor · gnome-screenshot · seahorse (GUI do cofre)
-#   • gnome-music (áudio) · showtime (vídeo)
+#   • gnome-system-monitor · seahorse (GUI do cofre)
+#   • decibels (áudio: abre o arquivo, sem indexador — o GNOME Música depende
+#     do localsearch residente) · showtime (vídeo)
+#   • captura de tela: a do próprio niri (Print); o gnome-screenshot depende da
+#     API do GNOME Shell e não funciona no niri
+#   • codecs GStreamer (mp4/mkv/mp3/flac) e thumbnailers do Nautilus: só são
+#     recomendados pelos apps e não vêm com install_weak_deps=0
 #   • mate-polkit: agente de autenticação polkit para o niri (o polkit-kde saiu);
 #     o binário é spawnado pelo config do niri
 #   • ghostty: terminal padrão, do COPR scottames (o Fedora não empacota). O repo
@@ -174,23 +212,16 @@ install_file "yum.repos.d/copr-ghostty.repo" "/etc/yum.repos.d/msbos-copr-ghostt
 APPS_GNOME=(
   nautilus gnome-text-editor papers loupe file-roller
   gnome-calculator baobab gnome-disk-utility
-  gnome-system-monitor gnome-screenshot seahorse
-  gnome-music showtime mate-polkit ghostty
+  gnome-system-monitor seahorse
+  decibels showtime mate-polkit ghostty
+  gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugin-openh264
+  glycin-thumbnailer gst-thumbnailers
 )
-FALHAS_APP=()
-for p in "${APPS_GNOME[@]}"; do
-  run_cmd dnf -y "${DNFOPT}" install "${p}" \
-    || { warn "apps: '${p}' indisponível — ignorado"; FALHAS_APP+=("${p}"); }
-done
-if ((${#FALHAS_APP[@]} > 0)); then
-  warn "apps: ${#FALHAS_APP[@]} pacote(s) não instalado(s): ${FALHAS_APP[*]}"
-fi
+instala_tolerante apps "${APPS_GNOME[@]}"
 
 # ─── 3. Terminal: zsh com autocomplete + fonte ──────────────────────────────
 TERM_PKGS=(zsh zsh-autosuggestions zsh-syntax-highlighting fzf bash-completion jetbrains-mono-fonts)
-for p in "${TERM_PKGS[@]}"; do
-  run_cmd dnf -y "${DNFOPT}" install "${p}" || warn "terminal: '${p}' indisponível — ignorado"
-done
+instala_tolerante terminal "${TERM_PKGS[@]}"
 
 # ─── 4. Contêineres: lazydocker (TUI) + compat docker/podman ────────────────
 # Item "containers" da seleção. Idempotente: se o binário já existe, não faz nada.
@@ -213,12 +244,13 @@ if selecao_contem containers; then
     || warn "contêineres: 'podman-docker' indisponível — ignorado"
 fi
 
-# ─── 5. Bluetooth (só se houver adaptador) ──────────────────────────────────
-if [[ -n "$(ls /sys/class/bluetooth 2>/dev/null)" ]]; then
-  run_cmd dnf -y "${DNFOPT}" install bluez || warn "bluez: falha na instalação"
-else
-  log "stack: sem adaptador Bluetooth — bluez não será instalado"
-fi
+# ─── 5. Bluetooth ───────────────────────────────────────────────────────────
+# Sempre instalado: o bluetooth.service só sobe quando o udev vê um adaptador
+# (bluetooth.target + ConditionPathIsDirectory=/sys/class/bluetooth), então sem
+# hardware não custa RAM — e um dongle USB plugado depois funciona sem
+# reinstalar. Áudio BT (SBC/AAC/LDAC/LC3) já vem no pipewire-libs; o agente de
+# pareamento é o do Noctalia.
+run_cmd dnf -y "${DNFOPT}" install bluez || warn "bluez: falha na instalação"
 
 # ─── 6. Greeter do Noctalia (repo comunitário Terra) ────────────────────────
 if [[ ${NO_GREETER} == 1 ]]; then
@@ -318,6 +350,18 @@ else
     || warn "LocalSend: falha na instalação pelo flatpak"
 fi
 fi  # LOCALSEND_OK
+
+# Impressão (item "print"): o @core não traz CUPS, então ONLYOFFICE/Brave não
+# imprimem. O socket sobe o cupsd sob demanda (nada residente sem uso) e vale
+# no próximo boot; as impressoras são adicionadas em http://localhost:631.
+if selecao_contem print; then
+  if run_cmd dnf -y "${DNFOPT}" install cups cups-filters; then
+    run_cmd systemctl enable cups.socket || warn "impressão: falha ao habilitar cups.socket"
+    ok "impressão: CUPS instalado (sob demanda via cups.socket)"
+  else
+    warn "impressão: falha ao instalar o CUPS"
+  fi
+fi
 
 # ─── 9. Flatpak × controle parental (malcontent) ────────────────────────────
 # Só importa quando o accounts-daemon desta versão do Fedora tem o suporte a

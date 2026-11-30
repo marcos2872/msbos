@@ -10,7 +10,7 @@
 #   GPU_PROFILE auto|intel|amd|nvidia|hybrid|none
 #   WITH_NIRI_ZOOM 1 = instala o niri com zoom por output (fork opt-in)
 #   EXTRAS      all|none|ask — apps opcionais (escritório, navegador, LocalSend,
-#               SSH_Orchestrator); ask pergunta quando há terminal
+#               SSH_Orchestrator, impressão); ask pergunta quando há terminal
 #   AGENTS      pi|opencode|none|ask — agente de IA instalado (CLI + agents-config)
 #   MSBOS_WITH  lista csv dos itens opcionais escolhidos (tela de seleção), ou
 #               "none"; vazio = padrões do catálogo (MSBOS_CATALOGO)
@@ -33,6 +33,7 @@ MSBOS_CATALOGO=(
   'office|1|0|ONLYOFFICE (escritório)'
   'localsend|1|0|LocalSend (arquivos na LAN, flatpak)'
   'sshorch|1|0|SSH_Orchestrator (cliente SSH/SFTP)'
+  'print|1|0|Impressão (CUPS; impressoras em http://localhost:631)'
   'kitcli|2|1|Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)'
   'gcc|2|1|Compiladores C/C++ (gcc, g++, make)'
   'rust|2|1|Rust (rustup)'

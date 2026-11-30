@@ -58,7 +58,10 @@ trap limpa EXIT
 if [[ ${DRY_RUN} == 1 ]]; then
   log "dry-run: baixaria ${MACSHELL_URL} (MacShell ${MACSHELL_VER}, sha256 ${MACSHELL_TARBALL_SHA256:0:12}…)"
 else
+  # mktemp -d cria 0700 do root: o instalador roda como o usuário-alvo e
+  # precisa LER a árvore extraída (senão "Permission denied" no install.sh)
   tmp="$(mktemp -d)"
+  run_cmd chmod 755 "${tmp}"
   log "macshell: baixando MacShell ${MACSHELL_VER} (commit ${MACSHELL_SHA:0:7})"
   if ! curl -fsSL --retry 3 --retry-delay 2 "${MACSHELL_URL}" -o "${tmp}/macshell.tar.gz"; then
     err "macshell: falha ao baixar ${MACSHELL_URL}"
@@ -72,6 +75,7 @@ else
   fi
   ok "macshell: tarball conferido (sha256 OK)"
   run_cmd tar -xzf "${tmp}/macshell.tar.gz" -C "${tmp}" || exit 1
+  run_cmd chmod -R a+rX "${tmp}/MacShell-${MACSHELL_SHA}" || exit 1
 fi
 
 # ─── 4. instalador do projeto, como o usuário-alvo ─────────────────────────

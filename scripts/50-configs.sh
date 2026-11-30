@@ -48,8 +48,8 @@ install_file_once "niri/config.kdl" "${TU_HOME}/.config/niri/config.kdl"
 install_file "niri/config.kdl" "/etc/xdg/niri/config.kdl"
 
 # ─── 1a. Portal do niri: seletor de arquivos no GTK ─────────────────────────
-# O niri usa default=gnome;gtk para o ScreenCast; o FileChooser do backend
-# GNOME delega ao Nautilus, que o msbos não instala. O GTK tem seletor próprio.
+# O niri usa default=gnome;gtk: o backend GNOME faz ScreenCast e FileChooser
+# (via Nautilus, do stack); o GTK é o fallback.
 install_file "xdg-desktop-portal/niri-portals.conf" \
   "${TU_HOME}/.config/xdg-desktop-portal/niri-portals.conf"
 
@@ -391,8 +391,8 @@ if [[ -n ${GREETER_BIN} ]]; then
     ok "greeter: Noctalia (${GREETER_BIN})"
   fi
 else
-  GREETER_CMD="greetd"
-  log "greeter: padrão do greetd (noctalia-greeter não instalado)"
+  GREETER_CMD="agreety --cmd niri-session"
+  log "greeter: agreety do greetd, em texto (noctalia-greeter não instalado)"
 fi
 render_file "greetd/config.toml" "/etc/greetd/config.toml" "__GREETER_CMD__" "${GREETER_CMD}"
 
@@ -457,7 +457,7 @@ else
 fi
 
 # ─── 4b. Zed — configurações, temas e extensões ─────────────────────────────
-# O Zed é instalado pelo script oficial em 20-stack.sh; aqui replicamos o
+# O Zed é instalado pelo script oficial em 25-devtools.sh; aqui replicamos o
 # ambiente do editor:
 #   • settings.json — tema, fontes, REPL/Jupyter, feature flags e a lista de
 #     extensões em auto_install_extensions (o Zed baixa/atualiza sozinho no
@@ -596,12 +596,16 @@ if [[ ${GREETER_SYNC_READY} == 1 ]]; then
 fi
 
 # ─── 9. Permissões dos arquivos do usuário ──────────────────────────────────
-run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/niri" "${TU_HOME}/.config/noctalia" "${TU_HOME}/.config/ghostty" "${TU_HOME}/.config/autostart" "${TU_HOME}/.config/gtk-3.0" "${TU_HOME}/.config/gtk-4.0" "${TU_HOME}/.local/state/noctalia" "${TU_HOME}/.local/share/noctalia"
-run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/xdg-desktop-portal"
-run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/zed" "${TU_HOME}/.local/share/jupyter"
-run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.local/share/msbos"
-run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.local/share/applications"
-run_cmd chown "${TU}:${TU}" "${TU_HOME}/.zshrc"
+# Só o que existe: zed/jupyter/applications dependem da seleção, e chown num
+# caminho ausente derrubaria a etapa (set -e) numa instalação limpa.
+for d in .config/niri .config/noctalia .config/ghostty .config/autostart \
+  .config/gtk-3.0 .config/gtk-4.0 .config/xdg-desktop-portal .config/zed \
+  .local/state/noctalia .local/share/noctalia .local/share/jupyter \
+  .local/share/msbos .local/share/applications .zshrc; do
+  if [[ -e ${TU_HOME}/${d} ]]; then
+    run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/${d}"
+  fi
+done
 # o avatar padrão (~/.face) é instalado root:root pelo install_file_once
 if [[ -f ${TU_HOME}/.face ]]; then
   run_cmd chown "${TU}:${TU}" "${TU_HOME}/.face"

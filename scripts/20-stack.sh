@@ -100,20 +100,24 @@ install_lazydocker_verified() {
 # (inclusive os GTK; continua sendo o cursor do projeto).
 CORE=(
   greetd niri noctalia jemalloc
-  pipewire pipewire-pulse wireplumber
+  pipewire pipewire-pulseaudio wireplumber
   # -gnome é o backend do ScreenCast (compartilhar janela/tela) que o niri
   # recomenda; com install_weak_deps=0 a recomendação não vem sozinha.
   xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-gnome
-  polkit udisks2 gvfs gvfs-mtp
-  NetworkManager
+  polkit udisks2 gvfs gvfs-mtp gvfs-smb
+  # -wifi (puxa o wpa_supplicant, ativado sob demanda): sem ele não há Wi-Fi,
+  # nem de um dongle USB plugado depois
+  NetworkManager NetworkManager-wifi
   # upower: bateria e aviso de bateria fraca no Noctalia (só recomendado por ele)
   upower
   tuned
   curl git xdg-utils
   google-noto-sans-fonts google-noto-sans-mono-fonts
   breeze-cursor-theme
-  # cofre (Secret Service): gnome-keyring ativa org.freedesktop.secrets no bus
-  gnome-keyring
+  # cofre (Secret Service): gnome-keyring ativa org.freedesktop.secrets no bus;
+  # o -pam (pam_gnome_keyring.so, chamado pelo PAM do greetd) destranca o
+  # cofre no login — sem ele, todo app libsecret pede a senha do keyring
+  gnome-keyring gnome-keyring-pam
   # flatpak: LocalSend e a checagem de malcontent dependem dele
   flatpak
   # zram-generator: o 40-tuning.sh só escreve a config; sem o pacote ela não vale
@@ -181,23 +185,12 @@ UTILS=(
   fastfetch brightnessctl playerctl ntfs-3g exfatprogs dosfstools
   google-noto-color-emoji-fonts xdg-user-dirs
   swaybg wlsunset ddcutil pipewire-alsa
+  # áudio: firmware SOF (Intel 10ª ger.+ e alguns AMD; fica no grupo
+  # hardware-support, fora do Minimal Install) e os perfis UCM (fone/HDMI)
+  alsa-sof-firmware alsa-ucm
 )
 instala_tolerante utilitários "${UTILS[@]}"
 
-# Wi-Fi: o @core traz só o NetworkManager; sem o plugin (que puxa o
-# wpa_supplicant) o notebook não vê rede nenhuma depois do reboot.
-# Sem firmware a interface wlan nem existe (visto num Intel 8260 com a base
-# mínima), então também vale a placa PCI de rede sem fio (classe 0x0280).
-tem_wifi() {
-  compgen -G '/sys/class/net/*/wireless' >/dev/null && return 0
-  grep -qs '^0x0280' /sys/bus/pci/devices/*/class
-}
-if tem_wifi; then
-  run_cmd dnf -y "${DNFOPT}" install NetworkManager-wifi \
-    || warn "NetworkManager-wifi: falha na instalação — sem Wi-Fi no próximo boot"
-else
-  log "stack: sem placa Wi-Fi — NetworkManager-wifi não será instalado"
-fi
 # Firmware Intel: o linux-firmware recomenda o das outras marcas (Realtek,
 # Atheros, MediaTek, Broadcom), mas o da Intel fica no grupo hardware-support,
 # fora do "Minimal Install". O driver carrega sem ele e a placa fica muda
@@ -239,6 +232,12 @@ APPS_GNOME=(
   glycin-thumbnailer gst-thumbnailers
 )
 instala_tolerante apps "${APPS_GNOME[@]}"
+# Sem o ghostty (COPR fora do ar) a base mínima fica sem terminal nenhum — nem
+# para rodar o msbos-doctor. O foot (~1 MiB) aparece no launcher (Super+D).
+if [[ ${DRY_RUN} == 0 ]] && ! rpm -q ghostty >/dev/null 2>&1; then
+  warn "ghostty ausente — instalando o foot como terminal de reserva (abra pelo launcher)"
+  run_cmd dnf -y "${DNFOPT}" install foot || warn "foot: falha na instalação — sistema sem terminal gráfico"
+fi
 
 # ─── 3. Terminal: zsh com autocomplete + fonte ──────────────────────────────
 TERM_PKGS=(zsh zsh-autosuggestions zsh-syntax-highlighting fzf bash-completion jetbrains-mono-fonts)

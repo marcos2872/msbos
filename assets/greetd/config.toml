@@ -2,7 +2,7 @@
 # __GREETER_CMD__ é substituído na instalação:
 #   - com noctalia-greeter: "/usr/bin/env NOCTALIA_GREETER_ASSETS_DIR=...
 #     /usr/bin/noctalia-greeter-session -- --session niri" (mascote do msbos)
-#   - sem:                  "greetd" (greeter padrão em texto)
+#   - sem:                  "agreety --cmd niri-session" (login em texto)
 
 [terminal]
 vt = 1

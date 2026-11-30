@@ -582,6 +582,9 @@ section 'Integrações e segurança'
 # apps Electron/Tauri (Delta, VS Code...) falham ao ler credenciais.
 if have gnome-keyring-daemon || rpm_has gnome-keyring; then
   ok 'gnome-keyring instalado (cofre do msbos)'
+  if ! compgen -G '/usr/lib*/security/pam_gnome_keyring.so' >/dev/null; then
+    av 'pam_gnome_keyring.so ausente — o cofre não destranca no login (instale gnome-keyring-pam)'
+  fi
 else
   er 'gnome-keyring ausente — instale o pacote (CORE do 20-stack)'
 fi

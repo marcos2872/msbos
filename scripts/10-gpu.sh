@@ -130,6 +130,12 @@ ensure_igpu() {
     run_cmd dnf -y "${DNFOPT}" install "${pkg}" \
       || warn "${pkg}: falha na instalação"
   fi
+  # VA-API: o mesa-dri-drivers já traz o da AMD (radeonsi_drv_video.so); o da
+  # Intel Gen9+ (iHD) é pacote à parte — sem ele o vídeo decodifica na CPU.
+  if [[ ${vendor} == intel ]]; then
+    run_cmd dnf -y "${DNFOPT}" install libva-intel-media-driver \
+      || warn "libva-intel-media-driver: falha na instalação — vídeo decodificado na CPU"
+  fi
 }
 
 main() {

@@ -9,8 +9,6 @@
 #   TARGET_USER usuário-alvo para configuração (opcional)
 #   GPU_PROFILE auto|intel|amd|nvidia|hybrid|none
 #   WITH_NIRI_ZOOM 1 = instala o niri com zoom por output (fork opt-in)
-#   EXTRAS      all|none|ask — apps opcionais (escritório, navegador, LocalSend,
-#               SSH_Orchestrator, impressão); ask pergunta quando há terminal
 #   AGENTS      pi|opencode|none|ask — agente de IA instalado (CLI + agents-config)
 #   MSBOS_WITH  lista csv dos itens opcionais escolhidos (tela de seleção), ou
 #               "none"; vazio = padrões do catálogo (MSBOS_CATALOGO)

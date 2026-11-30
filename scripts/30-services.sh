@@ -54,12 +54,15 @@ if [[ "$(systemctl get-default 2>/dev/null)" != graphical.target ]]; then
   log "boot: alvo padrão → graphical.target (era $(systemctl get-default 2>/dev/null || echo '?'))"
 fi
 
-# ─── 2. Usuário do greeter (noctalia-greeter) ───────────────────────────────
+# ─── 2. Usuário do greeter ──────────────────────────────────────────────────
+# O config.toml do greetd roda o greeter como "greeter" — com o Noctalia e
+# também no fallback agreety (--no-greeter / Terra fora do ar). Sem o usuário,
+# o greetd entra em loop de restart e não há login gráfico.
+if ! id greeter >/dev/null 2>&1; then
+  run_cmd useradd -r -d /var/lib/noctalia-greeter -s /usr/sbin/nologin \
+    -c 'Noctalia Greeter' greeter
+fi
 if command -v noctalia-greeter-session >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
-  if ! id greeter >/dev/null 2>&1; then
-    run_cmd useradd -r -d /var/lib/noctalia-greeter -s /usr/sbin/nologin \
-      -c 'Noctalia Greeter' greeter
-  fi
   # O diretório de estado tem de existir e pertencer ao greeter mesmo quando o
   # usuário já existia (reinstalação, pacote anterior): o apply-appearance grava
   # o sync.toml ali e falha silenciosamente se o diretório não existir.
@@ -109,6 +112,11 @@ fi
 # pelo Discover ou DNF.
 off avahi-daemon
 off cups
+# disable do cups.service também remove o cups.socket (Also=); com o item
+# "print" o CUPS existe e o socket volta, senão nada imprime
+if rpm -q cups >/dev/null 2>&1; then
+  on cups.socket
+fi
 off sssd
 off fprintd
 off dnf-automatic
@@ -170,7 +178,8 @@ on tuned
 on podman.socket   # API do Podman (usada pelo lazydocker)
 
 # compat: ferramentas que esperam /var/run/docker.sock (lazydocker/docker CLI)
-if [[ ! -e /var/run/docker.sock ]] && { rpm -q podman >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; }; then
+# (o tmpfiles.d do podman-docker recria o link a cada boot; aqui vale já)
+if [[ ! -e /var/run/docker.sock ]] && { rpm -q podman-docker >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; }; then
   run_cmd ln -sf /run/podman/podman.sock /var/run/docker.sock
   log "serviço: /var/run/docker.sock → socket do Podman (compatibilidade)"
 fi

@@ -15,8 +15,8 @@ desktop ou resolver problemas, veja [docs/index.md](../index.md).
 
 | Item | Valor |
 |---|---|
-| Alvo | Fedora 44/45 KDE já instalado (rota C, sem ISO própria) |
-| Resultado | boot pelo `greetd` → sessão `niri` + shell `Noctalia v5`, apps KDE mantidos com Breeze Dark |
+| Alvo | Fedora 44/45 mínimo (Everything, "Minimal Install") já instalado (rota C, sem ISO própria) |
+| Resultado | boot pelo `greetd` → sessão `niri` + shell `Noctalia v5`, apps GNOME no dark padrão e terminal `ghostty` |
 | Stack de execução | bash 5 (`set -euo pipefail`), dnf/dnf5, systemd, polkit, SELinux |
 | Código compilado | nenhum — exceto o niri com zoom (opt-in), compilado em podman e instalado em `/usr/local/bin/niri` |
 | Entradas | `install.sh` (local), `bootstrap.sh` (sem git), `bootstrap.sh --firstboot` (kickstart) |
@@ -55,7 +55,6 @@ install.sh  ──exporta flags──►  scripts/NN-*.sh  ──usa──►  l
 | `--no-greeter` | `NO_GREETER=1` | Não adiciona o repo Terra nem instala `noctalia-greeter` |
 | `--user NOME` | `TARGET_USER=NOME` | Usuário-alvo (padrão: quem chamou o sudo) |
 | `--gpu-profile P` | `GPU_PROFILE=P` | `auto\|intel\|amd\|nvidia\|hybrid\|none` |
-| `--skip-remove` | `SKIP_REMOVE=1` | Nunca remove pacotes (nem agenda a remoção do Plasma) |
 | `--with-niri-zoom` | `WITH_NIRI_ZOOM=1` | Habilita a etapa opt-in `55-niri-zoom.sh` |
 | `-h`, `--help` | — | `usage()` extrai o cabeçalho de comentários do próprio script |
 
@@ -73,7 +72,7 @@ dentro do diretório temporário — o `MSBOS_ROOT` efetivo passa a ser esse tem
 | `TMPDIR` | sistema | base dos temporários |
 
 Pré-checagens: `/etc/fedora-release` legível, `curl` e `tar` no PATH; avisa se `stdin` não é TTY
-(sem `--yes` o `install.sh` pergunta antes de remover o Plasma). As flags são repassadas, com
+(sem `--yes` as remoções de artefatos antigos são bloqueadas). As flags são repassadas, com
 tratamento especial para `--user` e `--with-niri-zoom`.
 
 ### 2.3 `bootstrap.sh --firstboot` (kickstart)
@@ -100,11 +99,11 @@ instalação com `--yes`.
 |---|---|---|
 | `00-migrate-names.sh` | migra instalação antiga (nomes/paths/estado) | move diretórios, desabilita units antigas, faz backup; no-op em instalação nova |
 | `10-gpu.sh` | detecta GPU e instala driver | RPM Fusion, `akmod-nvidia` + `nvidia-drm.modeset=1`, microcode, `profile.d/msbos-nvidia.sh` |
-| `20-stack.sh` | stack base, apps, curadoria | núcleo niri/Noctalia/greetd/áudio/portais, apps KDE essenciais, apps opcionais da tela de seleção (Brave/ONLYOFFICE/LocalSend/SSH_Orchestrator/Discover/KDE extras), remoção de jogos/PIM/LibreOffice, agendamento da remoção do Plasma |
+| `20-stack.sh` | stack base, apps e terminal | núcleo niri/Noctalia/greetd/áudio/portais, apps GNOME fixos, ghostty (COPR), apps opcionais da tela de seleção (Brave/ONLYOFFICE/LocalSend/SSH_Orchestrator); sem remoção |
 | `25-devtools.sh` | ferramentas de desenvolvimento | gcc/make, `gh`, ipykernel/matplotlib, Rust (rustup), Node (nvm), pnpm/yarn, `@virtualization` + libvirtd |
 | `30-services.sh` | serviços do systemd | greetd assume o boot, DMs mascarados, daemons dispensáveis desligados, `tuned`/`oomd`, socket podman, módulo SELinux |
 | `40-tuning.sh` | memória e desempenho | zram zstd, sysctl, `compress=zstd:1` no btrfs, governor `performance` (sem bateria), oomd, perfil tuned |
-| `50-configs.sh` | configurações finais | niri, Noctalia, Breeze Dark/GTK/dconf, Plymouth/branding, greetd/PAM, wallpapers, apps padrão, zsh/alacritty, autostart, KWallet, Zed, skills |
+| `50-configs.sh` | configurações finais | niri, Noctalia, dark do GNOME (GTK/dconf), Plymouth/branding, greetd/PAM, wallpapers, apps padrão, zsh/ghostty, autostart, Zed, skills |
 | `55-niri-zoom.sh` | **opt-in** (`--with-niri-zoom`) | compila niri patchado em podman e instala `/usr/local/bin/niri` + `zoom.kdl` |
 | `60-agent-skill.sh` | privilégio para agentes | `msbos-priv` + política polkit + listas em `/etc/msbos` + skills `msbos` e `noctalia-plugin` |
 | `99-cleanup-legacy.sh` | remove artefatos antigos | só remove quando o equivalente novo existe; arquiva backups; exige `--yes` |
@@ -142,7 +141,6 @@ boot. A exceção controlada é `systemctl try-restart accounts-daemon` (etapa `
 | `NO_GREETER` | `install.sh` | `20`, `50` | `0\|1` | não instala repo Terra/`noctalia-greeter`; usa o greeter padrão |
 | `TARGET_USER` | `install.sh` | `resolve_target_user` (`00`, `20`, `25`, `30`, `50`, `55`, `60`, `99`) | nome de usuário | dono da configuração; vazio → `SUDO_USER` → primeiro UID 1000–64999 |
 | `GPU_PROFILE` | `install.sh` | `10` | `auto\|intel\|amd\|nvidia\|hybrid\|none` | força o perfil de GPU |
-| `SKIP_REMOVE` | `install.sh` | `20` | `0\|1` | desliga curadoria e agendamento da remoção do Plasma |
 | `WITH_NIRI_ZOOM` | `install.sh`, `bootstrap.sh`, `firstboot.conf` | `55`, `lib/common.sh`, `msbos-firstboot` | `0\|1` | habilita o niri com zoom |
 | `MSBOS_ROOT` | `install.sh`, recalculado em `lib/common.sh` | todas as etapas | path absoluto | raiz do repositório |
 | `FEDORA_VERSION` | `require_fedora` | `10` | `VERSION_ID` | monta as URLs do RPM Fusion |
@@ -182,31 +180,27 @@ Instala `/etc/profile.d/msbos-nvidia.sh` no perfil NVIDIA/híbrido e avisa sobre
 
 ### 7.3 `20-stack.sh`
 
-A etapa mais extensa (~600 linhas) e a única que altera a composição de pacotes do sistema:
+A etapa mais extensa (~350 linhas) e a única que altera a composição de pacotes do sistema:
 
 - **Núcleo obrigatório** (`greetd niri noctalia jemalloc pipewire… portais polkit udisks2 gvfs
-  NetworkManager tuned curl git xdg-utils`, fontes Noto, `breeze-icon-theme`/`breeze-cursor-theme`),
-  com uma retentativa após `dnf clean all`.
-- **Utilitários/opcionais** instalados um a um; falha vira aviso.
-- **Apps KDE** (`dolphin konsole kwrite okular gwenview ark kcalc kamoso spectacle skanpage krdc
-  krfb kolourpaint kde-connect kfind keditbookmarks kwalletmanager5 kjournald dragon elisa-player
-  filelight kde-partitionmanager plasma-systemmonitor plasma-systemsettings kinfocenter`) e o
-  **suporte** que os mantém funcionais (`plasma-integration plasma-breeze breeze-gtk-common
-  pam-kwallet kde-cli-tools dconf kio-*`…), somando falhas em `FALHAS_KDE`.
-- **Apps de terceiros**: Zed (script oficial), agente de IA opcional (Pi ou OpenCode v2, instalador oficial, pulando se a
-  versão local for maior/igual), Brave (repo RPM), ONLYOFFICE (repo RPM), SSH_Orchestrator (RPM da
-  API do GitHub), LocalSend (flatpak do Flathub), lazydocker (repo do Fedora, senão binário
-  verificado por sha256).
-- **Curadoria**: remove jogos, PIM/e-mail, `neochat`, `kmouth`/`kcharselect`/`khelpcenter` e
-  `libreoffice*`; mantém Discover/notifier, `plasma-welcome` e todos os `plasma-discover*`
-  instalados.
-- **Proteção anti-cascata**: `dnf mark user` em `CORE + SUPORTE + KDE_APPS` que estiverem
-  instalados, mais `PackageKit`, `plasma-welcome`, cada `plasma-discover*` e `malcontent` quando
-  aplicável.
-- **Remoção do shell do Plasma**: `preflight_remocao` simula a transação com
-  `/etc/dnf/protected.d/*` afastados, exige linha `Removing` e aborta se algum `KDE_KEEP`
-  aparecer no plano; só então `exige_ok` autoriza instalar `msbos-remove-plasma` +
-  `msbos-remove-plasma.service` e habilitar a unit.
+  NetworkManager tuned curl git xdg-utils`, fontes Noto, `breeze-cursor-theme`, `gnome-keyring`,
+  `flatpak`, `zram-generator`, `plymouth` + tema spinner), com uma retentativa após
+  `dnf clean all`. Falha aqui aborta a instalação.
+- **Utilitários** instalados um a um; falha vira aviso.
+- **Apps GNOME** (fixos, um a um): `nautilus`, `gnome-text-editor`, `papers`, `loupe`,
+  `file-roller`, `gnome-calculator`, `baobab`, `gnome-disk-utility`, `gnome-system-monitor`,
+  `gnome-screenshot`, `seahorse`, `gnome-music`, `showtime`, `mate-polkit` e `ghostty`; as falhas
+  são somadas em `FALHAS_APP`.
+- **Repo do ghostty**: `assets/yum.repos.d/copr-ghostty.repo` (COPR `scottames`, com
+  `includepkgs=ghostty`) é instalado antes do pacote. Se o COPR sumir, sai aviso e o resto segue.
+- **Apps de terceiros**: Zed (script oficial), agente de IA opcional (Pi ou OpenCode v2, instalador
+  oficial, pulando se a versão local for maior/igual), Brave (repo RPM), ONLYOFFICE (repo RPM),
+  SSH_Orchestrator (RPM da API do GitHub), LocalSend (flatpak do Flathub), lazydocker (repo do
+  Fedora, senão binário verificado por sha256).
+- **Sem remoção**: a base mínima não traz shell, apps KDE nem loja — a etapa só instala.
+- **Malcontent (condicional)**: `malcontent` é garantido apenas quando o `accounts-daemon` expõe
+  `com.endlessm.ParentalControls` (checagem compile-time via `grep` no binário); sem ele todo
+  `flatpak run` falharia.
 
 ### 7.4 `25-devtools.sh`
 
@@ -217,9 +211,9 @@ pnpm/yarn. Avisa se `/dev/kvm` não existe; o grupo só vale no próximo login.
 
 ### 7.5 `30-services.sh`
 
-Coloca o `greetd` no boot: desabilita **e mascara** `plasmalogin`/`gdm`/`sddm` (conforme
-instalados), desabilita `avahi-daemon`, `cups` (mantendo `cups.socket`), `sssd`, `fprintd`,
-`dnf-automatic(.timer)`, `systemd-pstore`, `plasma-setup` e `bluetooth` sem hardware; habilita
+Coloca o `greetd` no boot: desabilita **e mascara** `gdm`/`sddm` (se existirem), desabilita
+`avahi-daemon`, `cups` (mantendo `cups.socket`), `sssd`, `fprintd`, `dnf-automatic(.timer)`,
+`systemd-pstore`, `plasma-setup` (se existir) e `bluetooth` sem hardware; habilita
 `greetd`, `tuned` (+ `tuned-ppd` ou `power-profiles-daemon`), `podman.socket` e `systemd-oomd`.
 Cria o usuário `greeter` e `/var/lib/noctalia-greeter` com contexto `xdm_var_lib_t`, instala o
 módulo SELinux `msbos-loadkeys-dontaudit`, cria o symlink `/var/run/docker.sock` →
@@ -236,12 +230,11 @@ erro visível no boot.
 
 ### 7.7 `50-configs.sh`
 
-Configura o ambiente do usuário e do sistema: `plasma-welcomerc` (só a página de novidades),
-config do niri (uma vez no home; sempre em `/etc/xdg/niri/config.kdl` como fallback), portais,
-Noctalia (`config.toml` uma vez; `90-greeter-sync.toml` e `91-widget-control-center.toml` sempre;
-`settings.toml` e plugins só se ausentes), Breeze Dark (kdeglobals/kcminputrc só com chaves
-vazias, GTK3/4, dconf, gsettings), Plymouth/branding, wallpapers, apps padrão via `xdg-mime`/
-`xdg-settings`, zsh (`chsh`, `/etc/shells`), alacritty, autostart, Secret Service do KWallet,
+Configura o ambiente do usuário e do sistema: config do niri (uma vez no home; sempre em
+`/etc/xdg/niri/config.kdl` como fallback), portais, Noctalia (`config.toml` uma vez;
+`90-greeter-sync.toml` e `91-widget-control-center.toml` sempre; `settings.toml` e plugins só se
+ausentes), tema dark do GNOME (GTK3/4, dconf, gsettings), Plymouth/branding, wallpapers, apps
+padrão via `xdg-mime`/`xdg-settings`, zsh (`chsh`, `/etc/shells`), ghostty, autostart,
 jupyter/zed, `msbos-wallpaper`, `msbos-doctor`, `msbos-seapplet` e o sync do greeter.
 
 Decisões relevantes:
@@ -256,9 +249,9 @@ Decisões relevantes:
 - **Bundle do greeter**: `/usr/share/msbos/greeter-assets` com symlink para as fontes do pacote e
   `noctalia.svg` próprio; `NOCTALIA_GREETER_ASSETS_DIR` só é apontado se `tabler.ttf`,
   `tabler.json` e o SVG existirem.
-- **`XwaylandVideoBridge`** é desligado (`Hidden=true`) porque, sem tray do Plasma, virava janela
-  que não fechava; **`seapplet`** é substituído por `msbos-seapplet` (patch do `GLib.GError`).
-- Configs pessoais (`niri`, `noctalia/config.toml`, `zed`, `alacritty`, `.zshrc`, autostart,
+- **`seapplet`** é substituído por `msbos-seapplet` (patch do `GLib.GError`).
+- **Secret Service**: não instala nada — o `.service` de D-Bus do `gnome-keyring` vem do pacote.
+- Configs pessoais (`niri`, `noctalia/config.toml`, `zed`, `ghostty`, `.zshrc`, autostart,
   `~/.face`) usam `install_file_once`: apagar o arquivo restaura o padrão.
 
 ### 7.8 `55-niri-zoom.sh` (opt-in)
@@ -287,41 +280,36 @@ remoção condicionada à existência do equivalente novo. Arquiva backups antig
 roda `daemon-reload`/`reset-failed`, remove módulos SELinux antigos, `dconf update` e
 `sysctl --system`. Exige `--yes`; sem isso, a limpeza fica pendente e a instalação continua.
 
-## 8. Curadoria de pacotes e remoção do Plasma
+## 8. Pacotes: o que o msbos instala
 
-| Mantido | Motivo |
+A base é mínima, então **não há curadoria nem remoção**: o conjunto abaixo é o que existe de
+desktop, e nada é retirado do sistema.
+
+| Instalado | Motivo |
 |---|---|
-| Apps KDE do dia a dia (`dolphin`, `konsole`, `kwrite`, `okular`, `gwenview`, `ark`, `kcalc`, `spectacle`, `kde-connect`, `dragon`, `elisa-player`…) | desktop funcional com Breeze Dark |
-| `plasma-integration`, `plasma-breeze`, `plasma-workspace-libs` | tema, diálogos e `kcm_users` do System Settings |
-| `plasma-systemsettings`, `kinfocenter`, `plasma-systemmonitor`, `polkit-kde`, `xdg-desktop-portal-kde` | utilitários e portais |
-| Discover/notifier e todos os `plasma-discover*` já instalados | notificações e atualizações; nunca são instalados se ausentes |
-| `PackageKit` | backend do Discover (não é desativado em `30`) |
-| `malcontent` (quando o `accounts-daemon` tem `com.endlessm.ParentalControls`) | sem ele, todo `flatpak run` falha (flatpak/flatpak#6142) |
-| `redhat-menus` | sem `/etc/xdg/menus/applications.menu`, o `kbuildsycoca6` gera cache vazio |
+| Apps GNOME (`nautilus`, `gnome-text-editor`, `papers`, `loupe`, `file-roller`, `gnome-calculator`, `baobab`, `gnome-disk-utility`, `gnome-system-monitor`, `gnome-screenshot`, `seahorse`, `gnome-music`, `showtime`) | desktop funcional, com dark do GNOME |
+| `ghostty` (COPR `scottames`) | terminal padrão |
+| `mate-polkit` | agente de autenticação do niri |
+| `gnome-keyring` | Secret Service da sessão |
+| `flatpak` | LocalSend e a checagem de malcontent |
+| `zram-generator` | o `40-tuning.sh` só escreve a config |
+| `plymouth` + `plymouth-theme-spinner` | tema de boot |
+| `malcontent` (condicional) | sem ele, todo `flatpak run` falha (flatpak/flatpak#6142) quando o `accounts-daemon` expõe parental controls |
 
-Removido: jogos (`kmahjongg`, `kmines`, `kpat`), PIM/e-mail (`kmail`, `kontact`, `korganizer`,
-`kaddressbook`, `akregator`), `neochat`, `kmouth`, `kcharselect`, `khelpcenter` e `libreoffice*`
-(escritório = ONLYOFFICE). O **shell** do Plasma (`plasma-desktop`, `plasma-workspace`,
-`plasma-login-manager`, `plasma-setup`) sai no **próximo boot**, via
-`msbos-remove-plasma.service`, porque o `%preun` desses pacotes mexe em units systemd e derrubaria
-a sessão no meio da transação dnf.
-
-A lista `KDE_KEEP` do `20-stack.sh` precisa ficar em sincronia com `KEEP_PKGS`/`APP_PKGS` de
-`assets/libexec/msbos-remove-plasma` — é o contrato que impede a cascata de levar tema, KIO ou
-apps.
+A lista `PROTEGIDOS_BASE` de `assets/libexec/msbos-priv` espelha esse conjunto: o agente de IA não
+consegue removê-los pelo helper.
 
 ## 9. Boot e serviços
 
 | Unit | Tipo | Papel | Habilitada por |
 |---|---|---|---|
 | `msbos-firstboot.service` | oneshot, `RemainAfterExit` | instalação desatendida no primeiro boot (só via kickstart) | `bootstrap.sh --firstboot` |
-| `msbos-remove-plasma.service` | oneshot, `Before=graphical.target` | remove o shell do Plasma antes do login | `20-stack.sh` (após preflight + `--yes`) |
 | `msbos-cpu-governor.service` | oneshot, `RemainAfterExit` | fixa o governor em `performance` a cada boot | `40-tuning.sh` (só sem bateria) |
 | `greetd.service` | system | tela de login (Noctalia Greeter ou padrão) | `30-services.sh` |
 
-Sequência de boot: `firstboot` (se configurado) → `msbos-remove-plasma` → `greetd` → sessão niri →
-`spawn-at-startup` (noctalia, agente polkit) → autostarts do usuário (`msbos-greeter-sync`,
-`sealertauto`, XwaylandVideoBridge desligado).
+Sequência de boot: `firstboot` (se configurado) → `greetd` → sessão niri →
+`spawn-at-startup` (noctalia, agente polkit do mate-polkit) → autostarts do usuário
+(`msbos-greeter-sync`, `sealertauto`).
 
 ## 10. Estado, logs e recuperação
 
@@ -351,7 +339,7 @@ diagnostica o sistema instalado; `msbos-niri-zoom-remove` desfaz o zoom; remover
 | `shellcheck -S warning` | lint dos scripts shell |
 | `tests/rename-guard.sh` | impede que nomes antigos apareçam fora dos scripts de migração/detecção |
 | `./install.sh --dry-run` | simulação completa, sem rede e sem escrita |
-| `msbos-doctor` | diagnóstico somente-leitura: base, etapas, greetd/PAM/greeter, niri/Noctalia, zoom, apps KDE, menu XDG, remoção do Plasma, Breeze Dark, zram/sysctl/governor, RAM idle, SELinux, Podman rootless, NVIDIA |
+| `msbos-doctor` | diagnóstico somente-leitura: base, etapas, greetd/PAM/greeter, niri/Noctalia, zoom, apps GNOME, tema dark, zram/sysctl/governor, RAM idle, SELinux, Podman rootless, NVIDIA |
 | `/var/lib/msbos/steps/` | até onde a instalação chegou |
 
 ## 12. Tratamento de erros
@@ -360,8 +348,8 @@ diagnostica o sistema instalado; `msbos-niri-zoom-remove` desfaz o zoom; remover
 |---|---|
 | Pacote **essencial** ausente | `err` + `exit 1` (ex.: núcleo do `20-stack`, `podman`/`jq` no `55`) |
 | Pacote **opcional** ausente | `\|\| warn "…"` e segue |
-| Query que não pode falhar | falha fechada (`rpm -qa plasma-discover*` → `exit 1`) |
-| Operação destrutiva | `exige_ok` (bloqueia sem `--yes`); `preflight_remocao` aborta em conflito |
+| Etapa essencial | falha no núcleo do `20-stack` → `exit 1` |
+| Operação destrutiva | `exige_ok` (bloqueia sem `--yes`) |
 | Download de terceiro | verificação de SHA-256; divergência aborta |
 | Config inválida gerada | validação antes de aplicar (zram-generator, `niri validate -c`) com rollback do backup |
 | Etapa interrompida | `trap`/subshell restauram `protected.d`; marcadores de estado dizem onde parou |

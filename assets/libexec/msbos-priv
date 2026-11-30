@@ -198,7 +198,7 @@ cmd_dnf_simulate_remove() {
 
 cmd_dnf_remove() {
   valida_pkgs "$@"
-  # o check de protegidos vem antes do retorno de dry-run: um "removeria dolphin"
+  # o check de protegidos vem antes do retorno de dry-run: um "removeria nautilus"
   # no dry-run seria uma mentira sobre a segurança do comando
   checa_alvos "$@"
   if [[ ${DRY_RUN} == 1 ]]; then

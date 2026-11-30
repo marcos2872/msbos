@@ -29,22 +29,19 @@ Regras gerais:
 | `niri/config.kdl` | `/etc/xdg/niri/config.kdl` | `50` | `install_file` (fallback de sistema) |
 | `greetd/config.toml` | `/etc/greetd/config.toml` | `50` | `render_file` (`__GREETER_CMD__`) |
 | `pam.d/greetd` | `/etc/pam.d/greetd` | `50` | `install_file` **condicional** (ver §10) |
-| `profile.d/msbos-theme.sh` | `/etc/profile.d/msbos-theme.sh` | `50` | `install_file` |
 | `profile.d/msbos-nvidia.sh` | `/etc/profile.d/msbos-nvidia.sh` | `10` | `install_file` (perfil NVIDIA/híbrido) |
 | `dconf/db/local.d/00-msbos-dark` | `/etc/dconf/db/local.d/00-msbos-dark` | `50` | `install_file` + `dconf update` |
-| `etc/xdg/plasma-welcomerc` | `/etc/xdg/plasma-welcomerc` | `50` | `install_file` |
 | `sysctl.d/99-msbos.conf` | `/etc/sysctl.d/99-msbos.conf` | `40` | `render_file` (`__MINFREE__`) |
 | `zram-generator.conf` | `/etc/systemd/zram-generator.conf` | `40` | `install_file` |
 | `oomd.conf` | `/etc/systemd/oomd.conf` | `40` | `install_file` (se `systemd-oomd.service` existe) |
 | `msbos-cpu-governor.service` | `/etc/systemd/system/msbos-cpu-governor.service` | `40` | `install_file` (só sem bateria) |
-| `msbos-remove-plasma.service` | `/etc/systemd/system/msbos-remove-plasma.service` | `20` | `install_file` (após preflight + `--yes`) |
 | `msbos-firstboot.service` | `/etc/systemd/system/msbos-firstboot.service` | `bootstrap.sh --firstboot` | `install -D -m 0644` + symlink em `multi-user.target.wants` |
 | `yum.repos.d/terra.repo` | `/etc/yum.repos.d/msbos-terra.repo` | `20` | `install_file` (pulado com `--no-greeter`) |
+| `yum.repos.d/copr-ghostty.repo` | `/etc/yum.repos.d/msbos-copr-ghostty.repo` | `20` | `install_file` (COPR `scottames`, `includepkgs=ghostty`) |
 | `etc/msbos/allowed-units.list` | `/etc/msbos/allowed-units.list` | `60` | `install_file_once` + `root:root 0644` |
 | `etc/msbos/protected.list` | `/etc/msbos/protected.list` | `60` | `install_file_once` + `root:root 0644` |
 | `polkit/org.msbos.priv.policy` | `/usr/share/polkit-1/actions/org.msbos.priv.policy` | `60` | `install_file` + `root:root 0644` |
 | `libexec/msbos-priv` | `/usr/local/libexec/msbos-priv` | `60` | `install_file` + `root:root 0755` + `bin_t` |
-| `libexec/msbos-remove-plasma` | `/usr/local/libexec/msbos-remove-plasma` | `20` | `install_file` + `chmod 755` |
 | `libexec/msbos-firstboot` | `/usr/local/libexec/msbos-firstboot` | `bootstrap.sh --firstboot` | `install -D -m 0755` |
 | `bin/msbos-doctor` | `/usr/local/bin/msbos-doctor` | `50` | `install_file` + `chmod 755` |
 | `bin/msbos-wallpaper` | `/usr/local/bin/msbos-wallpaper` | `50` | `install_file` + `chmod 755` |
@@ -81,16 +78,13 @@ Regras gerais:
 | `noctalia/plugins-local/niri-displays/*` | `~/.local/share/noctalia/plugins/niri-displays/*` | `50` | idem |
 | `gtk-3.0/settings.ini` | `~/.config/gtk-3.0/settings.ini` | `50` | `install_file` |
 | `gtk-4.0/settings.ini` | `~/.config/gtk-4.0/settings.ini` | `50` | `install_file` |
-| `dbus-1/services/org.freedesktop.secrets.service` | `~/.local/share/dbus-1/services/org.freedesktop.secrets.service` | `50` | `install_file` (se `ksecretd` existe) |
 | `branding/msbos-mascot.png` | `~/.face` | `50` | `install_file_once` |
 | `zed/settings.json` | `~/.config/zed/settings.json` | `50` | `install_file_once` (árvore `assets/zed/**`) |
 | `jupyter/kernels/zed-python/kernel.json` | `~/.local/share/jupyter/kernels/zed-python/kernel.json` | `50` | `install_file` (se `python3-ipykernel`) |
-| `applications/msbos-usuarios.desktop` | `~/.local/share/applications/msbos-usuarios.desktop` | `50` | `install_file` |
-| `alacritty/alacritty.toml` | `~/.config/alacritty/alacritty.toml` | `50` | `install_file_once` |
+| `ghostty/config` | `~/.config/ghostty/config` | `50` | `install_file_once` |
 | `fastfetch/config.jsonc` | `~/.config/fastfetch/config.jsonc` | `50` | `install_file_once` |
 | `zsh/zshrc` | `~/.zshrc` | `50` | `install_file_once` |
 | `autostart/sealertauto.desktop` | `~/.config/autostart/sealertauto.desktop` | `50` | `install_file_once` |
-| `autostart/org.kde.xwaylandvideobridge.desktop` | `~/.config/autostart/org.kde.xwaylandvideobridge.desktop` | `50` | `install_file_once` |
 | `autostart/msbos-greeter-sync.desktop` | `~/.config/autostart/msbos-greeter-sync.desktop` | `50` | `install_file_once` (só com `GREETER_SYNC_READY=1`) |
 | `agents/skills/msbos/SKILL.md` + `references/{niri,noctalia,fedora-dnf,propriedade,seguranca}.md` | `~/.agents/skills/msbos/…` | `60` | `install_file` (sempre atualizado) |
 | `agents/skills/msbos/references/local.md` | `~/.agents/skills/msbos/references/local.md` | `60` | `install_file_once` |
@@ -113,14 +107,13 @@ Todas são units **de sistema**, sem units de usuário em `assets/`.
 | Unit | Tipo | Dependências | Comportamento | Habilitada por |
 |---|---|---|---|---|
 | `msbos-cpu-governor.service` | `oneshot`, `RemainAfterExit=yes` | `After/Wants=multi-user.target` | `ExecStart=/usr/local/bin/msbos-cpu-governor` | `40` (`systemctl enable`), só sem bateria |
-| `msbos-remove-plasma.service` | `oneshot` | `Before=graphical.target`, `After=local-fs.target network.target` | `ExecStart=/usr/local/libexec/msbos-remove-plasma`; em sucesso se desabilita e apaga a si mesmo | `20`, após `preflight_remocao` + `exige_ok` |
 | `msbos-firstboot.service` | `oneshot`, `RemainAfterExit=yes`, `TimeoutStartSec=infinity` | `ConditionPathExists=!/var/lib/msbos/firstboot.done` e `=/etc/msbos/firstboot.conf`; `Wants/After=network-online.target`; `Before=greetd.service display-manager.service graphical.target` | `ExecStart=/usr/local/libexec/msbos-firstboot` | `bootstrap.sh --firstboot` (symlink em `multi-user.target.wants`) |
 
 ## 5. Helpers executáveis
 
 | Helper | Linguagem | Propósito | Interface | Instalado em / usado por |
 |---|---|---|---|---|
-| `msbos-doctor` | bash (671 linhas) | diagnóstico **somente-leitura** do sistema instalado | `--user NOME`, `--strict`, `--no-color`, `-h`; exit 0/1/2 | `/usr/local/bin`, uso manual |
+| `msbos-doctor` | bash (~700 linhas) | diagnóstico **somente-leitura** do sistema instalado | `--user NOME`, `--strict`, `--no-color`, `-h`; exit 0/1/2 | `/usr/local/bin`, uso manual |
 | `msbos-wallpaper` | bash | define wallpaper com `swaybg`; procura `~/.config/msbos-walls/` e `/usr/share/msbos-walls/`; fallback cor `#0B0B0D` | — | `/usr/local/bin`, uso manual |
 | `msbos-greeter-sync` | bash | sync único da aparência com o greeter no primeiro login (espera o IPC, roda `noctalia msg greeter-sync`) | —; marcador `~/.local/state/msbos/greeter-sync.done` | autostart `msbos-greeter-sync.desktop` |
 | `msbos-cpu-governor` | bash | grava `performance` em todos os `scaling_governor` graváveis | — | `msbos-cpu-governor.service` |
@@ -128,7 +121,6 @@ Todas são units **de sistema**, sem units de usuário em `assets/`.
 | `msbos-zoom-reset` | bash | destrava e volta o zoom do niri para 1.0 (`niri msg zoom-state`); exige `jq` | `[OUTPUT]`, `--all`, `-h` | bind `Mod+Alt+0` em `niri/zoom.kdl` |
 | `msbos-niri-zoom-remove` | bash | remove `/usr/local/bin/niri`, o marcador e o include do zoom; nunca toca `/usr/bin/niri` | `--user NOME`, `--purge`, `--force`, `-h` | `sudo msbos-niri-zoom-remove` |
 | `msbos-priv` | bash (341 linhas) | helper root via `pkexec` com listas permitidas, limites e trilha de auditoria | `--dry-run`, `dnf-install`, `dnf-simulate-remove`, `dnf-remove`, `dnf-upgrade`, `svc-enable`, `svc-disable`, `svc-restart`, `version`, `help` | skill `msbos` |
-| `msbos-remove-plasma` | bash | remove o shell do Plasma no boot com `KEEP_PKGS`/`APP_PKGS`, preflight `--assumeno` e `--no-autoremove` | — | `msbos-remove-plasma.service` |
 | `msbos-firstboot` | bash | instalação desatendida no primeiro boot; valida `firstboot.conf`, baixa o `bootstrap.sh` e roda `--yes`; até 3 tentativas, teto de 2 h | lê `TARGET_USER`, `MSBOS_REF`, `MSBOS_REPO`, `WITH_NIRI_ZOOM` | `msbos-firstboot.service` |
 | `build-in-container.sh` | bash | build do niri patchado dentro do container (`dnf`, `patch`, `cargo build --release`) | dependências de build como argumentos | **não instalado** — lido do repo pela etapa `55` |
 
@@ -168,9 +160,8 @@ Validações feitas **pelo próprio helper**, depois do polkit:
 
 `PROTEGIDOS_BASE` (embutida) cobre sistema base/boot/segurança (`systemd*`, `glibc*`, `rpm*`,
 `dnf*`, `kernel*`, `grub2*`, `polkit*`, `pam*`, `selinux-policy*`…), a stack do msbos (`greetd`,
-`niri`, `noctalia`, `pipewire`, `tuned`, `zram-generator`…), `zsh`/`python3`, os apps KDE do dia a
-dia e o suporte que os mantém funcionais, além do shell do Plasma (`plasma-desktop`,
-`plasmalogin`) — esse só sai pelo `msbos-remove-plasma`, nunca pelo agente na sessão viva.
+`niri`, `noctalia`, `pipewire`, `tuned`, `zram-generator`…), `zsh`/`python3`, os apps GNOME do dia
+a dia, o terminal `ghostty`, o `gnome-keyring` e o `mate-polkit`.
 
 Não há arquivos `.rules` de polkit em `assets/`. A regra do sync do greeter
 (`org.noctalia.greeter.sync-appearance`) é criada por `noctalia-greeter passwordless-sync enable`.
@@ -216,7 +207,6 @@ Nenhum outro asset usa `__VAR__`; os demais são instalados literalmente.
 | `noctalia/settings.toml` | só se não existir (conteúdo da GUI é do usuário) |
 | plugins Noctalia | `copia_plugin` só age se o diretório do plugin ainda não existe |
 | `noctalia/90-*`, `91-*` e paletas | sempre atualizados (política do dono do msbos) |
-| `dbus-1/services/org.freedesktop.secrets.service` | só se `/usr/bin/ksecretd` existe (ou em dry-run) |
 | `jupyter/kernels/zed-python` | só se `python3-ipykernel` está instalado (ou em dry-run) |
 | `oomd.conf` | só se `/usr/lib/systemd/system/systemd-oomd.service` existe |
 | `msbos-cpu-governor.*` | só se nenhum `/sys/class/power_supply/*/type` é `Battery` |
@@ -256,9 +246,8 @@ Nenhum outro asset usa `__VAR__`; os demais são instalados literalmente.
 | Grupo | Estratégia | Efeito ao repetir a instalação |
 |---|---|---|
 | Tema, portais, units, helpers, política polkit, paletas, `90`/`91` do Noctalia, skills (`msbos` e `noctalia-plugin`, exceto `local.md`) | `install_file` | **sobrescreve** (com backup `.msbos-bak`) |
-| `~/.config/niri/config.kdl`, `~/.config/noctalia/config.toml`, `~/.config/zed/settings.json`, `~/.config/alacritty/alacritty.toml`, `~/.config/fastfetch/config.jsonc`, `~/.zshrc`, `~/.face`, autostarts, `references/local.md`, `/etc/msbos/*.list` | `install_file_once` | **mantém** a versão do usuário |
+| `~/.config/niri/config.kdl`, `~/.config/noctalia/config.toml`, `~/.config/zed/settings.json`, `~/.config/ghostty/config`, `~/.config/fastfetch/config.jsonc`, `~/.zshrc`, `~/.face`, autostarts, `references/local.md`, `/etc/msbos/*.list` | `install_file_once` | **mantém** a versão do usuário |
 | `/etc/pam.d/greetd` | condicional | mantém a versão do pacote |
 | `/etc/fstab` | `sed` com backup | só adiciona `compress=` se ainda não houver |
-| `~/.config/kdeglobals`, `~/.config/kcminputrc` | `kwriteconfig6` | só escreve chaves vazias/ausentes |
 | `~/.local/state/noctalia/settings.toml` | instala só se ausente | mantém |
 | Plugins em `~/.local/{share,state}/noctalia/plugins/` | instala só se o diretório do plugin não existe | mantém (para atualizar, remova o diretório do plugin) |

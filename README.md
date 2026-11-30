@@ -17,9 +17,9 @@
 O **msbos** é minha distro pessoal baseada no Fedora: um conjunto de scripts bash
 idempotentes que transforma um **Fedora 44/45 já instalado** num desktop enxuto, sem ISO
 própria. A instalação segue a **rota C**: em vez de gerar uma ISO, um script de bootstrap
-troca o shell do Plasma pelo **Hyprland** (compositor Wayland) e pelo **quickshell** (a barra,
-o launcher e o dock do próprio projeto), instala o driver de GPU e aplica os ajustes de memória
-e desempenho. Os **apps do KDE continuam** e o
+troca o shell do Plasma pelo **Hyprland** (compositor Wayland) e pelo **MacShell** (menu bar e Dock
+no estilo do macOS, sobre Quickshell), instala o driver de GPU e aplica os ajustes de memória e
+desempenho. Os **apps do KDE continuam** e o
 tema dos aplicativos segue o **Breeze Dark**, o dark padrão do KDE.
 
 O foco é um desktop enxuto e de baixo consumo, sem abrir mão dos apps do dia a dia. Não há
@@ -28,8 +28,8 @@ meta numérica de RAM: o consumo varia com o kernel, os drivers, a GPU e o hardw
 > **Obrigado a quem torna isso possível.** O msbos é só a cola pessoal entre projetos
 > excelentes: o [Fedora Project](https://fedoraproject.org) e a
 > [comunidade KDE](https://kde.org) fornecem a base e os aplicativos; o
-> [Hyprland](https://hypr.land) fornece o compositor; o [quickshell](https://quickshell.org)
-> traz o kit com que o shell do msbos é escrito; e o
+> [Hyprland](https://hypr.land) fornece o compositor; o [MacShell](https://github.com/0-ss/MacShell)
+> (sobre [quickshell](https://quickshell.org)) desenha o menu bar e o Dock; e o
 > [greetd](https://github.com/kennylevinsen/greetd), de **Kenny Levinsen**, cuida do login.
 > Obrigado também a todos os projetos upstream citados nos
 > [créditos completos](docs/creditos.md). O msbos é um projeto pessoal, sem afiliação
@@ -41,7 +41,7 @@ meta numérica de RAM: o consumo varia com o kernel, os drivers, a GPU e o hardw
 |---|---|
 | Base | Fedora 44/45 KDE Plasma Desktop (ou instalação mínima) |
 | Sessão gráfica | **Hyprland** — compositor Wayland com tiling dinâmico (COPR do Hyprland; o Fedora não o empacota) |
-| Shell | **quickshell** — barra, launcher e dock escritos em QML no próprio repo |
+| Shell | **MacShell** — menu bar e Dock no estilo do macOS (Quickshell), instalado de um commit fixo com sha256 |
 | Login | **greetd** + tuigreet (substitui o Plasma Login Manager) |
 | Apps | Apps do **KDE** essenciais + o que você marcar na **tela de seleção** do instalador (editores, escritório, navegador, bancos, nuvem…) |
 | Tema dos apps | **Breeze Dark** (Qt via `kdeglobals`, GTK via dconf/`settings.ini`) |
@@ -93,9 +93,9 @@ básicos: `Super+Space` launcher · `Super+Return` terminal · `Super+Q` fecha a
 | Documento | Conteúdo |
 |---|---|
 | [Instalação](docs/instalacao.md) | Base, ISOs, VM, bootstrap, opções, Anaconda e primeiros passos |
-| [Uso diário](docs/uso.md) | Atalhos do Hyprland/quickshell, wallpapers, apps padrão, tema e configs pessoais |
-| [Arquitetura e etapas](docs/arquitetura.md) | Fluxo dos scripts, as 7 etapas base + migração, `lib/common.sh`, assets e verificação |
-| [Solução de problemas](docs/solucao-de-problemas.md) | dnf, VM/GPU, flatpak, quickshell, greeter e recuperação |
+| [Uso diário](docs/uso.md) | Atalhos do Hyprland/MacShell, wallpapers, apps padrão, tema e configs pessoais |
+| [Arquitetura e etapas](docs/arquitetura.md) | Fluxo dos scripts, as 8 etapas base + migração, `lib/common.sh`, assets e verificação |
+| [Solução de problemas](docs/solucao-de-problemas.md) | dnf, VM/GPU, flatpak, MacShell, greeter e recuperação |
 | [Créditos](docs/creditos.md) | Projetos e pessoas que tornam o msbos possível |
 | [Índice](docs/index.md) | Ponto de entrada de toda a documentação |
 

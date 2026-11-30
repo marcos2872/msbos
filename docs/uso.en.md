@@ -13,7 +13,10 @@ installed **once**: your choices survive re-runs of the installer.
 
 | Shortcut | Action |
 |---|---|
-| `Super+Space` | Launcher (Spotlight) |
+| `Super+Space` | Spotlight |
+| `Super+V` / `Super+.` | Clipboard history / emoji |
+| `Alt+Tab` | Switcher with previews |
+| `Super+Ctrl+W` | Change the wallpaper |
 | `Super+Return` | Terminal (alacritty) |
 | `Super+B` | Brave |
 | `Super+E` | Zed |
@@ -26,9 +29,9 @@ installed **once**: your choices survive re-runs of the installer.
 | `Super+1`…`Super+5` | Go to workspace 1…5 |
 | `Super+Shift+1`…`Super+Shift+5` | Move the window to workspace 1…5 |
 | `Super` + left / right button | Drag / resize the window |
-| `Print` | Region screenshot (to the clipboard) |
+| `Print` | Region screenshot (shell picker) |
 | `Super+Shift+Print` | Full-screen screenshot |
-| `Super+L` | Lock the session |
+| `Super+L` | Lock (MacLock) |
 | `Super+Shift+M` | Leave the session |
 | `Super+Shift+R` | Reload the compositor config |
 | `XF86Audio*` / `XF86MonBrightness*` | Volume, media and brightness |
@@ -36,39 +39,44 @@ installed **once**: your choices survive re-runs of the installer.
 The full compositor reference is at <https://wiki.hyprland.org>. Anything not listed above does
 not exist: to add it, edit `hyprland.lua` and press `Super+Shift+R`.
 
-## The shell: quickshell
+## The shell: MacShell
 
-The desktop shell is **quickshell** running the `.qml` files in `~/.config/quickshell/`:
+The desktop is drawn by **MacShell**, a third-party MIT shell written in Quickshell that
+imitates macOS: menu bar at the top, Dock at the bottom, Spotlight, Control Center,
+notifications, desktop widgets, wallpaper picker and the lock screen (**MacLock**).
 
-| File | Role |
+It is installed by step `57-macshell.sh`, **always from a pinned commit checked by sha256**
+(never "latest"). msbos does not patch its code; what belongs to msbos is `hyprland.lua`
+(autostart, glass layer rules and keybinds).
+
+| Where | What |
 |---|---|
-| `shell.qml` | entry point: loads the bar, the launcher and the dock |
-| `Bar.qml` | menu bar: logo (system menu), focused app name, File/View/Window/Help menus and, on the right, tray, notifications, Wi-Fi, battery, control center and clock |
-| `MenuPopup.qml` | reusable drop-down (glass, 22 px items, shortcut on the right) |
-| `Launcher.qml` | Spotlight-style app search, opened with `Super+Space` |
-| `Dock.qml` | floating bottom dock with hover magnification, running dot and trash |
-| `Notifications.qml` | notification server + notification center cards |
-| `ControlCenter.qml` | Wi-Fi, Bluetooth, volume, brightness, battery and session |
-| `Theme.qml` | tokens (Inter, bar height, radii, glass, blue accent) |
+| `~/.config/quickshell/MacShell/` | the shell (installed code) |
+| `~/.config/quickshell/MacLock/` | the lock screen |
+| `~/.config/macbar/settings.json` | menu bar settings |
+| `~/.config/macdock/settings.json` and `pinned.json` | Dock settings and pinned apps |
+| `~/.config/macwidgets/settings.json` | desktop widgets |
+| `~/.local/bin/macshell-start` | what `hyprland.lua` runs at login (restarts the shell if it dies) |
 
-All of them belong to the project: the installer updates them on every run, with a
-`.msbos-bak` backup. To customise for real, change the `.qml` in the repository
-(`assets/quickshell/`) and run it again — or edit the file in your home knowing the next install
-overwrites it.
+Most configuration is through the **UI**: click the bar logo → *Settings* (or
+`qs -c MacShell ipc call settings open`). Dock (size, auto-hide, magnification), menu bar,
+widgets, theme and wallpaper live there.
 
-quickshell **hot-reloads**: saving any `.qml` restarts the shell by itself. The launcher also
-answers IPC, which is what the shortcuts call:
+Shortcuts and IPC (what the `hyprland.lua` keybinds call):
 
 ```bash
-quickshell ipc call launcher toggle        # open/close Spotlight (Super+Space)
-quickshell ipc call launcher close
-quickshell ipc call controlcenter toggle   # control center
-quickshell ipc call notifications toggle   # notification center
+qs -c MacShell ipc call spotlight toggle     # Spotlight (Super+Space)
+qs -c MacShell ipc call spotlight clipboard  # clipboard history (Super+V)
+qs -c MacShell ipc call spotlight emoji      # emoji (Super+period)
+qs -c MacShell ipc call switcher next        # Alt+Tab with previews
+qs -c MacShell ipc call screenshot region    # Print
+qs -c MacShell ipc call wallpapers toggle    # Super+Ctrl+W
+qs -c MacShell ipc call settings open
+qs -c MacShell ipc call widgets refresh      # refresh weather
 ```
 
-The bar tray shows app icons (left click activates, right click opens the menu at the click
-point). Notifications, a volume OSD and a control center are **not** part of the msbos shell
-yet: notifications come from the app that sends them and volume is adjusted with the media keys.
+If the shell does not come up, check the log in `~/.local/state/macshell/` (and run
+`sh ~/.local/bin/macshell-start` in a terminal to see the error immediately).
 
 ### Wallpaper
 

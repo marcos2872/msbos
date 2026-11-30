@@ -102,7 +102,8 @@ instalação com `--yes`.
 | `25-devtools.sh` | ferramentas de desenvolvimento | gcc/make, `gh`, ipykernel/matplotlib, Rust (rustup), Node (nvm), pnpm/yarn, `@virtualization` + libvirtd |
 | `30-services.sh` | serviços do systemd | greetd assume o boot, DMs mascarados, daemons dispensáveis desligados, `tuned`/`oomd`, socket podman, módulo SELinux |
 | `40-tuning.sh` | memória e desempenho | zram zstd, sysctl, `compress=zstd:1` no btrfs, governor `performance` (sem bateria), oomd, perfil tuned |
-| `50-configs.sh` | configurações finais | Hyprland, shell quickshell, Breeze Dark/GTK/dconf, Plymouth/branding, greetd/PAM, wallpapers, apps padrão, zsh/alacritty, autostart, KWallet, Zed, skills |
+| `50-configs.sh` | configurações finais | Hyprland, Breeze Dark/GTK/dconf, Plymouth/branding, greetd/PAM, wallpapers, apps padrão, zsh/alacritty, autostart, KWallet, Zed, skills |
+| `57-macshell.sh` | instala o shell | MacShell (commit + sha256 fixos), instalador do projeto como o usuário-alvo, sem tocar no Hyprland |
 | `60-agent-skill.sh` | privilégio para agentes | `msbos-priv` + política polkit + listas em `/etc/msbos` + skill `msbos` |
 | `99-cleanup-legacy.sh` | remove artefatos antigos | só remove quando o equivalente novo existe; arquiva backups; exige `--yes` |
 

@@ -41,6 +41,7 @@ Regras gerais:
 | `msbos-remove-plasma.service` | `/etc/systemd/system/msbos-remove-plasma.service` | `20` | `install_file` (após preflight + `--yes`) |
 | `msbos-firstboot.service` | `/etc/systemd/system/msbos-firstboot.service` | `bootstrap.sh --firstboot` | `install -D -m 0644` + symlink em `multi-user.target.wants` |
 | `yum.repos.d/hyprland-copr.repo` | `/etc/yum.repos.d/msbos-hyprland.repo` | `20` | `install_file` (COPR `nett00n/hyprland`, com `excludepkgs=quickshell*`) |
+| `yum.repos.d/quickshell-copr.repo` | `/etc/yum.repos.d/msbos-quickshell.repo` | `20` | `install_file` (COPR `errornointernet/quickshell`, `includepkgs=quickshell-git*`) |
 | `etc/msbos/allowed-units.list` | `/etc/msbos/allowed-units.list` | `60` | `install_file_once` + `root:root 0644` |
 | `etc/msbos/protected.list` | `/etc/msbos/protected.list` | `60` | `install_file_once` + `root:root 0644` |
 | `polkit/org.msbos.priv.policy` | `/usr/share/polkit-1/actions/org.msbos.priv.policy` | `60` | `install_file` + `root:root 0644` |

@@ -3,7 +3,7 @@
 [Português](instalacao.md) · [English](instalacao.en.md)
 
 msbos is installed **on top of an existing Fedora** (route C): there is no custom ISO.
-`install.sh` runs seven base idempotent steps (+ two migration steps,
+`install.sh` runs eight base idempotent steps (+ two migration steps,
 no-ops on a fresh install), installs packages, configures services and applies the tuning.
 Replacing the Plasma shell with Hyprland/quickshell only takes effect after a reboot.
 
@@ -135,7 +135,8 @@ The same options work with the bootstrap, for example
 | `25-devtools.sh` | gcc/make, Rust, Node via nvm, pnpm/yarn and virtualization (KVM/libvirt) |
 | `30-services.sh` | Puts greetd on boot, masks other display managers and disables unnecessary daemons |
 | `40-tuning.sh` | zram, memory sysctls, btrfs compression, CPU governor and oomd |
-| `50-configs.sh` | Configures Hyprland, the quickshell shell, Breeze Dark, greetd/PAM, wallpapers, Zed, zsh and default apps |
+| `50-configs.sh` | Configures Hyprland, Breeze Dark, greetd/PAM, wallpapers, Zed, zsh and default apps |
+| `57-macshell.sh` | Installs the shell (MacShell, pinned commit + sha256) |
 | `60-agent-skill.sh` | Installs the privileged helper (polkit), the root lists and the `msbos` skill for AI agents |
 
 Details for each step: [Architecture and steps](arquitetura.en.md).

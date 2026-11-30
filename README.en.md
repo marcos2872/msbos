@@ -17,8 +17,8 @@
 **msbos** is my personal Fedora-based distribution: a set of idempotent bash scripts that
 turns an **already installed Fedora 44/45** into a lean desktop, without its own ISO.
 Installation follows **route C**: instead of building an ISO, a bootstrap script replaces the
-Plasma shell with **Hyprland** (a Wayland compositor) and **quickshell** (the project's own
-bar, launcher and dock), installs the right GPU driver, and applies the memory and performance tuning. The **KDE apps stay**, and
+Plasma shell with **Hyprland** (a Wayland compositor) and **MacShell** (macOS-style menu bar and
+Dock, on top of Quickshell), installs the right GPU driver, and applies the memory and performance tuning. The **KDE apps stay**, and
 applications keep the **Breeze Dark** theme, KDE's default dark theme.
 
 The focus is a lean, low-consumption desktop without giving up the everyday apps. There is no
@@ -27,8 +27,8 @@ numeric RAM target: usage varies with the kernel, drivers, GPU and hardware.
 > **Thanks to everyone who makes this possible.** msbos is just the personal glue
 > between excellent projects: the [Fedora Project](https://fedoraproject.org) and the
 > [KDE community](https://kde.org) provide the base and the applications;
-> [Hyprland](https://hypr.land) provides the compositor; [quickshell](https://quickshell.org)
-> provides the kit the msbos shell is written with; and
+> [Hyprland](https://hypr.land) provides the compositor; [MacShell](https://github.com/0-ss/MacShell)
+> (on [quickshell](https://quickshell.org)) draws the menu bar and Dock; and
 > [greetd](https://github.com/kennylevinsen/greetd), by **Kenny Levinsen**, handles login.
 > Thanks also to every upstream project listed in the
 > [full credits](docs/creditos.en.md). msbos is a personal project, not affiliated with
@@ -40,7 +40,7 @@ numeric RAM target: usage varies with the kernel, drivers, GPU and hardware.
 |---|---|
 | Base | Fedora 44/45 KDE Plasma Desktop (or a minimal install) |
 | Graphical session | **Hyprland** — a dynamic-tiling Wayland compositor (from a COPR; Fedora does not package it) |
-| Shell | **quickshell** — bar, launcher and dock written in QML in this repo |
+| Shell | **MacShell** — macOS-style menu bar and Dock (Quickshell), installed from a pinned commit with sha256 |
 | Login | **greetd** + tuigreet (replaces Plasma Login Manager) |
 | Apps | **KDE** essential apps + whatever you pick in the installer's **selection screen** (editors, office, browser, databases, cloud…) |
 | App theme | **Breeze Dark** (Qt via `kdeglobals`, GTK via dconf/`settings.ini`) |
@@ -91,9 +91,9 @@ Basic shortcuts: `Super+Space` launcher · `Super+Return` terminal · `Super+Q` 
 | Document | Contents |
 |---|---|
 | [Installation](docs/instalacao.en.md) | Base images, VM, bootstrap, options, Anaconda and first steps |
-| [Daily use](docs/uso.en.md) | Hyprland/quickshell shortcuts, wallpapers, default apps, theme and personal configs |
-| [Architecture and steps](docs/arquitetura.en.md) | Script flow, the 7 base steps + migration, `lib/common.sh`, assets and verification |
-| [Troubleshooting](docs/solucao-de-problemas.en.md) | dnf, VM/GPU, flatpak, quickshell, greeter and recovery |
+| [Daily use](docs/uso.en.md) | Hyprland/MacShell shortcuts, wallpapers, default apps, theme and personal configs |
+| [Architecture and steps](docs/arquitetura.en.md) | Script flow, the 8 base steps + migration, `lib/common.sh`, assets and verification |
+| [Troubleshooting](docs/solucao-de-problemas.en.md) | dnf, VM/GPU, flatpak, MacShell, greeter and recovery |
 | [Credits](docs/creditos.en.md) | Projects and people that make msbos possible |
 | [Index](docs/index.en.md) | Entry point for all documentation |
 

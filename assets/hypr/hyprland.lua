@@ -41,8 +41,8 @@ hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
 
 hl.config({
     general = {
-        gaps_in     = 4,
-        gaps_out    = 8,
+        gaps_in     = 2,
+        gaps_out    = 4,
         border_size = 2,
         col = {
             active_border   = "rgba(8ec7ffff)",
@@ -130,8 +130,9 @@ hl.gesture({
 ---------------------
 
 hl.on("hyprland.start", function()
-    -- shell do msbos: barra, launcher e dock (hot-reload ao salvar os .qml)
-    hl.exec_cmd("quickshell")
+    -- shell do msbos (menu bar + Dock do macOS): macshell-start espera o
+    -- compositor, não sobe uma segunda cópia e reinicia o shell se ele cair
+    hl.exec_cmd("sh $HOME/.local/bin/macshell-start")
     -- papel de parede do msbos (swaybg lendo /usr/share/msbos-walls)
     hl.exec_cmd("msbos-wallpaper")
     -- bloqueio por inatividade
@@ -152,8 +153,12 @@ local mod      = "SUPER"
 local terminal = "alacritty"
 
 -- apps
+local qs = "qs -c MacShell ipc call "
+
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd(terminal))
-hl.bind(mod .. " + Space",  hl.dsp.exec_cmd("quickshell ipc call launcher toggle"))
+hl.bind(mod .. " + Space",  hl.dsp.exec_cmd(qs .. "spotlight toggle"))
+hl.bind(mod .. " + V",      hl.dsp.exec_cmd(qs .. "spotlight clipboard"))
+hl.bind(mod .. " + period", hl.dsp.exec_cmd(qs .. "spotlight emoji"))
 hl.bind(mod .. " + B",      hl.dsp.exec_cmd("brave-browser"))
 hl.bind(mod .. " + E",      hl.dsp.exec_cmd("zed"))
 hl.bind(mod .. " + F",      hl.dsp.exec_cmd("dolphin"))
@@ -177,12 +182,19 @@ for i = 1, 5 do
     hl.bind(mod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
 end
 
--- captura de tela (hyprshot vem do COPR do Hyprland; grim/slurp do Fedora)
-hl.bind("Print",             hl.dsp.exec_cmd("hyprshot -m region --clipboard-only"))
-hl.bind(mod .. " + SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m output"))
+-- captura de tela: o MacShell desenha o seletor de região (usa grim/slurp)
+hl.bind("Print",             hl.dsp.exec_cmd(qs .. "screenshot region"))
+hl.bind(mod .. " + SHIFT + Print", hl.dsp.exec_cmd(qs .. "screenshot screen"))
+-- troca de wallpaper do shell (grava e aplica; usa o swaybg do msbos se faltar awww)
+hl.bind(mod .. " + CTRL + W", hl.dsp.exec_cmd(qs .. "wallpapers toggle"))
+-- Alt+Tab do shell (previews de janela)
+hl.bind("ALT + TAB", hl.dsp.exec_cmd(qs .. "switcher next"))
 
 -- sessão
-hl.bind(mod .. " + L",       hl.dsp.exec_cmd("hyprlock"))
+-- MacLock (tela de bloqueio no mesmo estilo) com fallback para o hyprlock
+hl.bind(mod .. " + L", hl.dsp.exec_cmd(
+    "sh -c 'test -f $HOME/.config/quickshell/MacLock/lock-via-ipc.sh && " ..
+    "sh $HOME/.config/quickshell/MacLock/lock-via-ipc.sh || hyprlock'"))
 hl.bind(mod .. " + SHIFT + M", hl.dsp.exit())
 hl.bind(mod .. " + SHIFT + R", hl.dsp.reload_config())
 
@@ -204,15 +216,14 @@ hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 ---- VIDRO DO SHELL  ---------
 -------------------------------
 
--- O shell do msbos usa alfa baixo nas superfícies (barra, menus, dock) e conta
--- com o blur do compositor atrás delas. O namespace "quickshell" é o que o
--- quickshell registra em cada camada sua.
-hl.layer_rule({
-    name  = "msbos-shell-blur",
-    match = { namespace = "^(quickshell)$" },
-    blur  = true,
-    ignore_alpha = 0.2,
-})
+-- O MacShell desenha as superfícies em vidro e conta com o blur do compositor
+-- atrás delas. Os namespaces são os que ele registra em cada camada: barra
+-- (macbarbg), Dock (macdock) e Spotlight (macspot).
+hl.layer_rule({ name = "macbarbg", match = { namespace = "macbarbg" }, blur = true, ignore_alpha = 0.05, no_anim = true })
+hl.layer_rule({ name = "macdock",  match = { namespace = "macdock" },  blur = true, ignore_alpha = 0.2,  no_anim = true })
+hl.layer_rule({ name = "macspot",  match = { namespace = "macspot" },  blur = true, ignore_alpha = 0.05, no_anim = true })
+-- o seletor de recorte do screenshot não deve aparecer com fade
+hl.layer_rule({ name = "macshot",  match = { namespace = "macshot" },  no_anim = true })
 
 -----------------------
 ---- REGRAS  ----------

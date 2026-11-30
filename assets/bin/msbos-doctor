@@ -102,14 +102,14 @@ else
 fi
 
 STATE_DIR='/var/lib/msbos/steps'
-EXPECTED_STEPS=(10-gpu.sh 20-stack.sh 25-devtools.sh 30-services.sh 40-tuning.sh 50-configs.sh 60-agent-skill.sh)
+EXPECTED_STEPS=(10-gpu.sh 20-stack.sh 25-devtools.sh 30-services.sh 40-tuning.sh 50-configs.sh 57-macshell.sh 60-agent-skill.sh)
 if [[ -d ${STATE_DIR} ]]; then
   faltando=()
   for s in "${EXPECTED_STEPS[@]}"; do
     [[ -f ${STATE_DIR}/${s} ]] || faltando+=("${s}")
   done
   if ((${#faltando[@]} == 0)); then
-    ok 'as 7 etapas do instalador foram concluídas'
+    ok 'as 8 etapas do instalador foram concluídas'
   else
     av "etapas sem marcador em ${STATE_DIR}: ${faltando[*]}"
   fi
@@ -223,7 +223,7 @@ else
 fi
 
 # ─── 3. desktop ────────────────────────────────────────────────────────────
-section 'Desktop (Hyprland + quickshell)'
+section 'Desktop (Hyprland + MacShell)'
 if rpm_has hyprland || have Hyprland; then
   ok 'Hyprland instalado'
 else
@@ -254,20 +254,28 @@ if rpm_has quickshell || have quickshell; then
 else
   er 'quickshell não instalado — não há barra/launcher/dock'
 fi
-qs_faltando=()
-for f in shell.qml Bar.qml Launcher.qml Dock.qml Theme.qml; do
-  [[ -f ${TU_HOME}/.config/quickshell/${f} ]] || qs_faltando+=("${f}")
-done
-if ((${#qs_faltando[@]} == 0)); then
-  ok 'shell do msbos presente (~/.config/quickshell)'
+# Shell: MacShell (menu bar + Dock do macOS) sobre quickshell-git. O pacote do
+# Fedora (0.2.1) não serve: o MacShell usa o binário `qs` do 0.3.x.
+if have qs; then
+  ok 'quickshell-git presente (qs no PATH)'
 else
-  av "arquivos do shell ausentes: ${qs_faltando[*]} — reexecute 50-configs.sh"
+  er 'qs ausente — o MacShell não sobe (rode 20-stack.sh: quickshell-git do COPR)'
 fi
+if [[ -f ${TU_HOME}/.config/quickshell/MacShell/shell.qml ]]; then
+  versao_macshell="$(tr -d '[:space:]' < "${TU_HOME}/.config/quickshell/MacShell/VERSION" 2>/dev/null || true)"
+  ok "MacShell instalado${versao_macshell:+ (versão ${versao_macshell})}"
+else
+  av 'MacShell ausente — rode 57-macshell.sh'
+fi
+[[ -x ${TU_HOME}/.local/bin/macshell-start ]] \
+  || av 'macshell-start ausente em ~/.local/bin — o autostart do hyprland.lua não sobe o shell'
+[[ -f ${TU_HOME}/.config/hypr/macshell.lua ]] \
+  && av 'macshell.lua presente em ~/.config/hypr — o msbos é dono do Hyprland (deve estar .msbos-off)'
 if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
-  if pgrep -u "${TU}" -x quickshell >/dev/null 2>&1; then
-    ok 'quickshell rodando na sessão'
+  if pgrep -u "${TU}" -f 'MacShell' >/dev/null 2>&1; then
+    ok 'MacShell rodando na sessão'
   else
-    av 'quickshell não está rodando (confira o exec-once do hyprland.lua)'
+    av 'MacShell não está rodando — sh ~/.local/bin/macshell-start (log em ~/.local/state/macshell)'
   fi
 else
   skip 'sem sessão Hyprland ativa — shell em execução não avaliado'

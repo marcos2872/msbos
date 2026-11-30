@@ -1,8 +1,8 @@
 # AGENTS.md — msbos
 
 Distro pessoal baseada no **Fedora 44/45 KDE** que transforma um sistema já instalado (rota C,
-sem ISO própria) num desktop com **Hyprland** (compositor Wayland) + **quickshell** (o shell em
-QML do próprio projeto: barra, launcher e dock), focada em um
+sem ISO própria) num desktop com **Hyprland** (compositor Wayland) + **MacShell** (menu bar e Dock
+no estilo do macOS, projeto de terceiro em Quickshell, pinado por commit), focada em um
 desktop enxuto e de baixo consumo — o consumo de RAM varia com o kernel, os drivers, a GPU e o
 hardware, então não há meta numérica. Mantém os **apps do KDE** e o tema dark padrão do KDE
 (**Breeze Dark**) nos aplicativos. O repositório é uma suíte de **scripts bash idempotentes** —
@@ -31,7 +31,7 @@ checks pós-instalação.
 
 ```bash
 ./install.sh --help        # ajuda (extraída do cabeçalho do próprio install.sh)
-./install.sh --dry-run     # simula tudo, sem alterar nada (7 etapas base + migração; 1ª verificação recomendada)
+./install.sh --dry-run     # simula tudo, sem alterar nada (8 etapas base + migração; 1ª verificação recomendada)
 ./install.sh               # instala de verdade (reexecuta com sudo; pergunta antes de remover o shell do Plasma)
 ./install.sh --yes         # sem perguntas (VMs descartáveis / CI)
 ```
@@ -158,8 +158,7 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     com `tuned-ppd` o perfil vai para `performance` via `powerprofilesctl` (só o ppd manda no
     perfil — `tuned-adm` ali seria sobrescrito), sem `tuned-ppd` aplica `latency-performance`.
   - `50-configs.sh` — configurações finais: Hyprland (`hyprland.lua`/`hypridle.conf`/
-    `hyprlock.conf` uma vez — alvará do usuário), shell do quickshell (`assets/quickshell/*.qml`
-    sempre atualizados: é o shell do projeto), portal do Hyprland, Plasma
+    `hyprlock.conf` uma vez — alvará do usuário), portal do Hyprland, Plasma
     Welcome (só a página de novidades pós-update é desativada em `/etc/xdg/plasma-welcomerc`; se
     instalado, o app continua abrível manualmente),
     Breeze Dark (kdeglobals/kcminputrc só com chaves vazias + GTK/dconf/gsettings), greetd/PAM
@@ -170,6 +169,11 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     Secret Service do KWallet no D-Bus, a **identidade do sistema** em `/etc/os-release`
     (arquivo real derivado de `/usr/lib/os-release`, mexendo só em `NAME`/`PRETTY_NAME` — `ID`,
     `VERSION_ID`, `CPE_NAME` e `REDHAT_*` ficam intactos; não existe drop-in oficial) e Zed.
+  - `57-macshell.sh` — instala o **shell**: MacShell (commit e sha256 fixos; só baixa com
+    `DRY_RUN=0`), rodando o instalador do projeto como o usuário-alvo com
+    `--from-dir --local --no-deps --no-services --no-autostart --no-rules --no-start`; o
+    autostart, as layer rules do vidro e os atalhos ficam no `hyprland.lua` do msbos, e um
+    `~/.config/hypr/macshell.lua` criado por ele é arquivado em `.msbos-off`.
   - `60-agent-skill.sh` — helper privilegiado `/usr/local/libexec/msbos-priv`
     (root, `bin_t`), política polkit `org.msbos.priv.policy`, listas de root em
     `/etc/msbos/`, trilha em `/var/log/msbos/actions.log` e a skill `msbos`
@@ -181,12 +185,11 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   instalação. O README é enxuto (o que é + instalação básica + créditos); os detalhes ficam em
   `docs/`.
 - `assets/` espelha os caminhos de destino e é instalado via `install_file`/`render_file`:
-  `hypr/` (hyprland.lua + hypridle.conf + hyprlock.conf), `quickshell/` (shell.qml + Bar,
-  MenuPopup, Dock, Launcher, Notifications, ControlCenter, Theme), `greetd/`, `pam.d/` (não sobrescrever o pam_selinux do pacote!),
+  `hypr/` (hyprland.lua + hypridle.conf + hyprlock.conf), `greetd/` (config + gtkgreet.css), `pam.d/` (não sobrescrever o pam_selinux do pacote!),
   `alacritty/`, `zsh/`, `fastfetch/` (config.jsonc: só o que descreve o msbos — Hyprland, zram, monitores),
   `gtk-3.0/` + `gtk-4.0/` (settings.ini com Breeze), `dconf/db/local.d/00-msbos-dark`,
   `dbus-1/services/` (→ `~/.local/share/dbus-1/services/`), `profile.d/`, `sysctl.d/`,
-  `oomd.conf`, `zram-generator.conf`, `yum.repos.d/hyprland-copr.repo`,
+  `oomd.conf`, `zram-generator.conf`, `yum.repos.d/{hyprland,quickshell}-copr.repo`,
   `wallpapers/` (→ `/usr/share/msbos-walls/`),
   `autostart/` (→ `~/.config/autostart/`),
   `applications/` (→ `~/.local/share/applications/`),

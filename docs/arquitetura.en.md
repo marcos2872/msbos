@@ -98,9 +98,9 @@ Contract between `install.sh`, `bootstrap.sh` and the steps:
 The bootstrap adds `MSBOS_REF`, `MSBOS_REPO`, `MSBOS_URL` and `MSBOS_KEEP`.
 Steps also read `FEDORA_VERSION`, exported by `require_fedora`.
 
-## The seven base steps + migration
+## The eight base steps + migration
 
-Besides the seven base steps below, `install.sh` runs `00-migrate-names.sh` (prepares an old installation without deleting anything) and
+Besides the eight base steps below, `install.sh` runs `00-migrate-names.sh` (prepares an old installation without deleting anything) and
 `99-cleanup-legacy.sh` (removes old artifacts after the new ones exist). On a fresh
 installation the two migration steps are no-ops.
 
@@ -123,7 +123,7 @@ The effective driver only applies after reboot.
 
 ### `20-stack.sh` — stack, apps and curation
 
-- **Core**: `greetd` + `tuigreet` + `cage` + `gtkgreet`, `hyprland`/`hypridle`/`hyprlock`/`hyprpolkitagent`/`hyprshot`
+- **Core**: `greetd` + `tuigreet` + `cage` + `gtkgreet`, `quickshell-git` (COPR, ships `qs`), `hyprland`/`hypridle`/`hyprlock`/`hyprpolkitagent`/`hyprshot`
   (from the `nett00n/hyprland` COPR, enabled by `assets/yum.repos.d/hyprland-copr.repo`),
   `quickshell` (official Fedora package), `xdg-desktop-portal-hyprland`, `jemalloc`,
   PipeWire/WirePlumber, portals (`xdg-desktop-portal` + `-gtk`), polkit/polkit-kde, udisks2/gvfs,
@@ -217,10 +217,9 @@ Everything is idempotent: it detects what already exists and skips it.
 - **Hyprland**: installs `~/.config/hypr/hyprland.lua`, `hypridle.conf` and `hyprlock.conf`
   once (shortcuts and lock timings belong to the user; there is no system fallback because
   Hyprland does not read `/etc/xdg`).
-- **Shell (quickshell)**: the `.qml` files (`shell`, `Bar`, `MenuPopup`, `Dock`, `Launcher`,
-  `Notifications`, `ControlCenter`, `Theme`) belong to the project and are **always** updated,
-  with a `.msbos-bak` backup. The look follows macOS (Inter, glass with blur, 24 px bar, 22 px
-  menu items) and the blur comes from the `hl.layer_rule` on the `quickshell` namespace. quickshell
+- **Shell**: MacShell is installed by step `57-macshell.sh` (third-party project, pinned commit).
+  This step only archives a stray `~/.config/hypr/macshell.lua` — autostart, glass layer rules
+  and keybinds belong to `assets/hypr/hyprland.lua`. quickshell
   hot-reloads on save, and the launcher answers `quickshell ipc call launcher toggle` (what
   `Super+Space` calls).
 - **Hyprland portal**: `~/.config/xdg-desktop-portal/hyprland-portals.conf` keeps

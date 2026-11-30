@@ -1,0 +1,20 @@
+# msbos — COPR comunitário do quickshell (errornointernet/quickshell)
+# O quickshell do Fedora é 0.2.1; o shell do msbos (MacShell) exige 0.3.x e usa o
+# binário `qs`. Este COPR entrega `quickshell-git` (com /usr/bin/qs) e as libs
+# que ele puxa (breakpad/cpptrace).
+# Procedência: https://copr.fedorainfracloud.org/coprs/errornointernet/quickshell/
+#
+# O includepkgs evita que este COPR substitua o pacote `quickshell` do Fedora
+# (que é outro build, sem o `qs`): só o -git e as dependências dele entram daqui.
+# Se um dia a instalação reclamar de uma dependência nova, adicione o nome aqui.
+[msbos-quickshell]
+name=COPR errornointernet/quickshell (msbos — quickshell-git)
+baseurl=https://download.copr.fedorainfracloud.org/results/errornointernet/quickshell/fedora-$releasever-$basearch/
+type=rpm-md
+enabled=1
+gpgcheck=1
+repo_gpgcheck=0
+gpgkey=https://download.copr.fedorainfracloud.org/results/errornointernet/quickshell/pubkey.gpg
+includepkgs=quickshell-git*,breakpad*,cpptrace*
+skip_if_unavailable=1
+metadata_expire=4h

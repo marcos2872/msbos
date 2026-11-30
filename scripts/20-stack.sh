@@ -128,6 +128,10 @@ if [[ -f /etc/yum.repos.d/msbos-terra.repo ]]; then
 fi
 install_file "yum.repos.d/hyprland-copr.repo" "/etc/yum.repos.d/msbos-hyprland.repo"
 warn "COPR nett00n/hyprland habilitado (Hyprland + ecossistema hypr*)"
+# O shell (MacShell) precisa do quickshell 0.3.x e do binário `qs`; o pacote do
+# Fedora é 0.2.1 e não tem o `qs`.
+install_file "yum.repos.d/quickshell-copr.repo" "/etc/yum.repos.d/msbos-quickshell.repo"
+warn "COPR errornointernet/quickshell habilitado (quickshell-git, que traz o qs)"
 
 # breeze-icon-theme/breeze-cursor-theme: ícones (breeze-dark) e cursor
 # (breeze_cursors) do KDE — entram no CORE para sobreviverem a qualquer
@@ -136,8 +140,12 @@ CORE=(
   greetd tuigreet cage gtkgreet jemalloc
   # tuigreet é o fallback de texto do greeter; cage + gtkgreet dão a tela
   # de login gráfica (CSS do repo, wallpaper do msbos ao fundo)
-  hyprland hyprshot hypridle hyprlock hyprpolkitagent
-  quickshell xdg-desktop-portal-hyprland
+  hyprland hyprshot hypridle hyprlock hyprpolkitagent hyprpicker
+  # quickshell-git vem do COPR (traz /usr/bin/qs, exigido pelo MacShell)
+  quickshell-git xdg-desktop-portal-hyprland
+  # dependências do shell: shader do vidro (qsb), svg, clipboard/emoji, gravação,
+  # pickers e notificações
+  qt6-qtshadertools qt6-qtsvg inotify-tools cliphist wf-recorder zenity kdialog libnotify
   pipewire pipewire-pulse wireplumber
   # o portal do Hyprland cobre ScreenCast/Screenshot; o GTK fica de fora dos
   # backends e só o FileChooser dele é usado (ver hyprland-portals.conf).
@@ -155,6 +163,13 @@ CORE=(
   # assets do spinner usados pelo tema de boot msbos (ver 50-configs.sh)
   plymouth-theme-spinner
 )
+# Numa instalação anterior o `quickshell` do Fedora está instalado e conflita em
+# arquivos com o `quickshell-git`: troca explícita antes do núcleo.
+if rpm -q quickshell >/dev/null 2>&1 && ! rpm -q quickshell-git >/dev/null 2>&1; then
+  log "stack: trocando quickshell (Fedora 0.2.1) por quickshell-git (COPR, traz o qs)"
+  run_cmd dnf -y "${DNFOPT}" swap quickshell quickshell-git \
+    || warn "stack: falha ao trocar quickshell por quickshell-git — o shell pode não subir"
+fi
 log "stack: instalando núcleo: ${CORE[*]}"
 if ! run_cmd dnf -y "${DNFOPT}" install "${CORE[@]}"; then
   # espelho fora de sincronia (checksum de repomd/404 de repodata) é

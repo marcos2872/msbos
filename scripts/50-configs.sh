@@ -74,14 +74,24 @@ if [[ -f ${TU_HOME}/.config/hypr/hyprland.conf ]] &&
   fi
 fi
 
-# ─── 1b. Shell: barra, launcher e dock (quickshell) ────────────────────────
-# O msbos é dono destes .qml: são atualizados a cada execução (é o shell do
-# projeto, não uma config pessoal). O quickshell faz hot-reload ao salvar.
-for qml in "${MSBOS_ROOT}"/assets/quickshell/*.qml; do
-  [[ -f ${qml} ]] || continue
-  install_file "quickshell/$(basename "${qml}")" \
-    "${TU_HOME}/.config/quickshell/$(basename "${qml}")"
-done
+# O shell (MacShell) é instalado pela etapa 57-macshell.sh: é um projeto de
+# terceiro baixado num commit fixo, não um asset nosso.
+
+# Um shell anterior do msbos (os .qml próprios) não é mais carregado. Os
+# arquivos ficam arquivados em vez de apagados: se o MacShell falhar, ainda dá
+# para subir o shell antigo com `quickshell`.
+if compgen -G "${TU_HOME}/.config/quickshell/*.qml" >/dev/null; then
+  if [[ ${DRY_RUN} == 1 ]]; then
+    log "dry-run: arquivaria os .qml do shell antigo em ~/.config/quickshell/msbos-legacy/"
+  else
+    run_cmd install -d -m 755 "${TU_HOME}/.config/quickshell/msbos-legacy"
+    for f in "${TU_HOME}"/.config/quickshell/*.qml; do
+      [[ -f ${f} ]] || continue
+      run_cmd mv -f "${f}" "${TU_HOME}/.config/quickshell/msbos-legacy/"
+    done
+    log "config: shell antigo arquivado em ~/.config/quickshell/msbos-legacy/"
+  fi
+fi
 
 # ─── 1c. Portal do Hyprland ────────────────────────────────────────────────
 # Roteia FileChooser/Secret para os backends certos e deixa o ScreenCast com

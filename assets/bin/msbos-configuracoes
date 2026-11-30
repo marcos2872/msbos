@@ -1002,12 +1002,14 @@ def modo_check():
     mostra("áudio", (info or {}).get("sink_descricao", "sem resposta"))
     mostra("perfil energia", (perfil_energia()[0] or "—"))
     mostra("bateria", (bateria() or {}).get("capacity", "sem bateria"))
-    mostra("atalhos", f"{len(lista_atalhos())} + helper {helper_atalhos() or 'AUSENTE'}")
+    exe = helper_atalhos()
+    mostra("atalhos", f"{len(lista_atalhos())} + helper {exe or 'AUSENTE'}")
     mostra("apps pdf", mime_padrao("application/pdf"))
     mostra("usuários", ", ".join(u["nome"] for u in usuarios_locais()) or "—")
-    if not helper_atalhos():
-        falhas += 1
-        print("erro: msbos-atalhos ausente", file=sys.stderr)
+    if not exe:
+        # Sem o helper o app ainda abre (a seção de atalhos avisa); não é erro
+        # de instalação deste binário.
+        print("aviso: msbos-atalhos ausente (seção de atalhos fica vazia)", file=sys.stderr)
     return 1 if falhas else 0
 
 

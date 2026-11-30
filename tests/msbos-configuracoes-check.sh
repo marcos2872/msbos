@@ -14,6 +14,13 @@ app="assets/bin/msbos-configuracoes"
 
 PYTHONPYCACHEPREFIX="$(mktemp -d)" python3 -m py_compile "${app}" || { echo "erro: ${app} não compila" >&2; exit 1; }
 
+# O app é GTK4/libadwaita; num container sem python3-gobject o --check não
+# roda. A compilação acima já vale como verificação nesse caso.
+if ! python3 -c 'import gi; gi.require_version("Adw", "1")' 2>/dev/null; then
+  echo "msbos-configuracoes-check: pulado — sem python3-gobject/gtk4/libadwaita"
+  exit 0
+fi
+
 if ! saida="$(timeout 120 python3 "${app}" --check 2>&1)"; then
   echo "erro: --check falhou" >&2
   echo "${saida}" >&2

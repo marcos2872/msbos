@@ -1,0 +1,198 @@
+#!/usr/bin/env bash
+# msbos-atalhos — atalhos do usuário do niri, sem editar o config.kdl à mão.
+#
+# Uso:
+#   msbos-atalhos list                 # <tecla><TAB><comando>, um por linha
+#   msbos-atalhos add <tecla> <cmd>    # adiciona ou substitui um atalho
+#   msbos-atalhos rm <tecla>           # remove o atalho do fragmento
+#   msbos-atalhos --help
+#
+# O helper mantém ~/.config/niri/atalhos.kdl — UM bloco `binds` com uma linha
+# por atalho, marcada com `// msbos-atalho` no fim — e inclui esse arquivo no
+# config.kdl na primeira execução. O niri não aceita dois blocos `binds` no
+# mesmo arquivo, mas junta os `binds` dos includes e a chave do include vence a
+# do config principal (Configuration:-Include), então um include no FIM do
+# config sobrescreve os atalhos de fábrica. Remover uma entrada do fragmento
+# devolve o atalho como estava no config.kdl.
+#
+# Não precisa de root: mexe só no ~/.config/niri do usuário.
+
+set -euo pipefail
+
+NIRI_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/niri"
+CFG="${NIRI_DIR}/config.kdl"
+FRAG="${NIRI_DIR}/atalhos.kdl"
+INCLUDE_LINE='include "atalhos.kdl"'
+MARCA='// msbos-atalho'
+CABECALHO='// msbos — atalhos do usuário, incluídos pelo config.kdl.
+//
+// Mantido por `msbos-atalhos` (painel Configurações do Noctalia). Cada linha
+// marcada com `// msbos-atalho` foi criada pelo helper; remover o atalho por
+// ele devolve o que o config.kdl define para a mesma tecla.
+binds {
+}'
+
+log()  { printf '[   ] %s\n' "$1"; }
+ok()   { printf '[OK ] %s\n' "$1"; }
+warn() { printf '[AV ] %s\n' "$1" >&2; }
+
+# valida — o próprio niri é a fonte da verdade do KDL.
+valida() {
+  command -v niri >/dev/null 2>&1 || return 0
+  niri validate -c "${CFG}" >/dev/null 2>&1
+}
+
+recarrega() {
+  command -v niri >/dev/null 2>&1 || return 0
+  niri msg action load-config-file >/dev/null 2>&1 || true
+}
+
+# restaura — o fragmento é gerado pelo helper; um config inválido nunca fica.
+restaura() {
+  warn 'o niri recusou o resultado; restaurando o fragmento anterior'
+  if [[ -f ${FRAG}.edit-bak ]]; then
+    mv -f "${FRAG}.edit-bak" "${FRAG}"
+  else
+    rm -f "${FRAG}"
+  fi
+  exit 1
+}
+
+abre_edicao() {
+  mkdir -p "${NIRI_DIR}"
+  if [[ -f ${FRAG} ]]; then
+    cp -a "${FRAG}" "${FRAG}.edit-bak"
+  else
+    printf '%s\n' "${CABECALHO}" > "${FRAG}"
+  fi
+}
+
+fecha_edicao() {
+  rm -f "${FRAG}.edit-bak"
+}
+
+# remove_entrada <tecla> — apaga a linha marcada cujo primeiro campo é a tecla.
+remove_entrada() {
+  local tecla="$1"
+  [[ -f ${FRAG} ]] || return 0
+  awk -v tecla="${tecla}" -v marca="${MARCA}" '
+    index($0, marca) > 0 && $1 == tecla { next }
+    { print }
+  ' "${FRAG}" > "${FRAG}.novo"
+  mv -f "${FRAG}.novo" "${FRAG}"
+}
+
+# insere_entrada <linha> — entra antes do `}` que fecha o bloco `binds`.
+# O valor viaja em ENVIRON porque `awk -v` come as barras invertidas do valor.
+insere_entrada() {
+  NOVA="$1" awk '
+    { linhas[NR] = $0 }
+    END {
+      for (i = NR; i >= 1; i--) {
+        if (linhas[i] ~ /^[[:space:]]*\}[[:space:]]*$/) { fecha = i; break }
+      }
+      for (i = 1; i <= NR; i++) {
+        if (i == fecha) { print ENVIRON["NOVA"] }
+        print linhas[i]
+      }
+    }
+  ' "${FRAG}" > "${FRAG}.novo"
+  mv -f "${FRAG}.novo" "${FRAG}"
+}
+
+# garante_include — o include entra uma vez, no fim, com rollback se o niri
+# recusar (um include quebrado derrubaria os atalhos de fábrica junto).
+garante_include() {
+  if [[ ! -f ${CFG} ]]; then
+    warn "config do niri ausente em ${CFG} — nada foi alterado"
+    exit 1
+  fi
+  grep -qE "^[[:space:]]*include[[:space:]]+\"atalhos\.kdl\"" "${CFG}" && return 0
+  log "adicionando '${INCLUDE_LINE}' em ${CFG} (backup .msbos-bak)"
+  [[ -f ${CFG}.msbos-bak ]] || cp -a "${CFG}" "${CFG}.msbos-bak"
+  cp -a "${CFG}" "${CFG}.edit-bak"
+  printf '\n// msbos: atalhos do usuário (msbos-atalhos / painel Configurações)\n%s\n' \
+    "${INCLUDE_LINE}" >> "${CFG}"
+  if ! valida; then
+    warn 'o niri recusou o config com o include; restaurando o backup'
+    mv -f "${CFG}.edit-bak" "${CFG}"
+    exit 1
+  fi
+  rm -f "${CFG}.edit-bak"
+}
+
+cria_estrutura() {
+  abre_edicao
+  garante_include
+  valida || restaura
+  fecha_edicao
+}
+
+lista() {
+  [[ -f ${FRAG} ]] || return 0
+  awk -v marca="${MARCA}" '
+    index($0, marca) > 0 && /^[[:space:]]*[^[:space:]]+[[:space:]]*\{ spawn-sh "/ {
+      cmd = $0
+      sub(/^[[:space:]]*[^[:space:]]+[[:space:]]*\{ spawn-sh "/, "", cmd)
+      sub(/";[[:space:]]*\}[[:space:]]*\/\/ msbos-atalho.*$/, "", cmd)
+      gsub(/\\"/, "\"", cmd)
+      print $1 "\t" cmd
+    }
+  ' "${FRAG}"
+}
+
+adiciona() {
+  local tecla="$1" cmd="$2" cmd_kdl linha
+  [[ -n ${tecla} && -n ${cmd} ]] || { warn 'uso: msbos-atalhos add <tecla> <comando>'; exit 2; }
+  if [[ ${tecla} =~ [[:space:]] ]]; then
+    warn "tecla inválida: '${tecla}' (sem espaços, ex.: Mod+Shift+T)"
+    exit 2
+  fi
+  # O comando vai dentro de uma string KDL: só `\` e `"` precisam de escape.
+  cmd_kdl="$(printf '%s' "${cmd}" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
+  linha="    ${tecla} { spawn-sh \"${cmd_kdl}\"; } ${MARCA}"
+  cria_estrutura
+  abre_edicao
+  remove_entrada "${tecla}"
+  insere_entrada "${linha}"
+  valida || restaura
+  fecha_edicao
+  recarrega
+  ok "atalho ${tecla} → ${cmd}"
+}
+
+remove() {
+  local tecla="$1"
+  [[ -n ${tecla} ]] || { warn 'uso: msbos-atalhos rm <tecla>'; exit 2; }
+  if ! lista | cut -f1 | grep -qxF -- "${tecla}"; then
+    warn "'${tecla}' não é um atalho do fragmento ${FRAG} (o config.kdl não é tocado)"
+    exit 1
+  fi
+  abre_edicao
+  remove_entrada "${tecla}"
+  valida || restaura
+  fecha_edicao
+  recarrega
+  ok "atalho ${tecla} removido (volta o que o config.kdl define para a tecla)"
+}
+
+case "${1:-list}" in
+  list)
+    lista
+    ;;
+  add)
+    shift
+    adiciona "${1:-}" "${2:-}"
+    ;;
+  rm)
+    shift
+    remove "${1:-}"
+    ;;
+  -h|--help)
+    sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    ;;
+  *)
+    warn "opção inválida: '$1' (use list|add|rm)"
+    exit 2
+    ;;
+esac

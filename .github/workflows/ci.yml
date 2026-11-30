@@ -79,6 +79,20 @@ jobs:
       - name: ./install.sh --dry-run --with-niri-zoom --user ci
         run: ./install.sh --dry-run --with-niri-zoom --user ci
 
+  pacotes:
+    name: pacotes (nomes e dependências resolvem)
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - uses: actions/checkout@v4
+      # O dry-run não consulta o dnf: aqui as listas do 20-stack.sh (com o COPR
+      # do ghostty) passam por uma transação --assumeno, que acusa nome
+      # inexistente ou conflito sem instalar nada.
+      - name: tests/pacotes-resolvem.sh
+        run: |
+          command -v awk >/dev/null || dnf -y -q install gawk
+          ./tests/pacotes-resolvem.sh
+
   rebranding:
     name: rebranding (nome antigo)
     runs-on: ubuntu-latest

@@ -31,7 +31,7 @@ instalado **uma vez**: suas escolhas são preservadas nas reexecuções do insta
 | `Super` + botão esquerdo / direito | Arrastar / redimensionar a janela |
 | `Print` | Captura de região (seletor do shell) |
 | `Super+Shift+Print` | Captura da tela inteira |
-| `Super+L` | Bloquear (MacLock) |
+| `Super+L` | Bloquear (MacLock; o hypridle usa o mesmo bloqueio por inatividade) |
 | `Super+L` | Bloquear a sessão |
 | `Super+Shift+M` | Sair da sessão |
 | `Super+Shift+R` | Recarregar a config do compositor |

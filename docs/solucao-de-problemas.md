@@ -67,8 +67,8 @@ desenvolvimento e virtualização). Libere espaço antes de continuar.
 
 ### O prompt não aparece / instalação não interativa
 
-O `install.sh` precisa de um terminal para perguntar sobre a remoção do shell do Plasma. Se
-você usou `curl | sudo bash`, o stdin não é um TTY. Salve o bootstrap em arquivo e execute:
+O `install.sh` precisa de um terminal para abrir a tela de seleção de apps. Se você usou
+`curl | sudo bash`, o stdin não é um TTY. Salve o bootstrap em arquivo e execute:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/marcos2872/msbos/main/bootstrap.sh -o /tmp/msbos.sh
@@ -113,8 +113,8 @@ No virt-manager: **Vídeo → modelo Virtio + Aceleração 3D** e **Display Spic
 ### O login não completa e a tela trava
 
 Se você digita a senha, a tela mostra aquele aviso de deprecação e trava, é a sessão morrendo: o
-`greetd` autentica, o `niri` não consegue iniciar por falta de GPU e, como o shell do Plasma já
-saiu de cena, não sobra interface. Do console de texto (`Ctrl+Alt+F2`):
+`greetd` autentica, o `niri` não consegue iniciar por falta de GPU e não sobra interface (a base
+é mínima, sem desktop alternativo). Do console de texto (`Ctrl+Alt+F2`):
 
 ```bash
 ls /dev/dri/                    # sem renderD128 = sem GPU utilizável
@@ -125,15 +125,13 @@ journalctl -u greetd -n 50 --no-pager
 Duas saídas:
 
 1. **Corrigir o 3D** (o certo): desligue a VM, aplique os comandos `virt-xml` acima, religue.
-2. **Ter uma interface agora, sem 3D**: reinstale o shell do Plasma e use a sessão dele — o Plasma
-   funciona com renderização por software, o niri não.
+2. **Ter uma interface agora, sem 3D**: instale um desktop que funcione por software (o GNOME
+   é o mais direto, já que os apps e o GTK estão no sistema) e use a sessão dele até corrigir o
+   3D.
 
 ```bash
-sudo dnf install plasma-login-manager plasma-desktop
+sudo dnf group install "GNOME"
 sudo systemctl disable greetd
-sudo systemctl mask --runtime greetd
-sudo systemctl unmask plasmalogin
-sudo systemctl enable plasmalogin
 sudo reboot
 ```
 
@@ -175,26 +173,6 @@ sudo reboot
 
    O contexto do home do greeter é ajustado por `30-services.sh`; uma reexecução da etapa
    reaplica `semanage`/`restorecon`.
-
-## O shell do Plasma continua instalado
-
-A remoção é **agendada para o próximo boot**, não feita na sessão viva. Verifique:
-
-```bash
-systemctl status msbos-remove-plasma
-journalctl -u msbos-remove-plasma -n 80
-rpm -q plasma-desktop plasma-workspace plasma-login-manager
-```
-
-Se o serviço falhou (por exemplo, sem rede no boot), ele continua habilitado e tenta de novo no
-próximo boot. Você também pode executá-lo manualmente **de dentro da sessão niri**:
-
-```bash
-sudo systemctl start msbos-remove-plasma
-```
-
-Se você usou `--skip-remove`, a remoção não foi agendada de propósito; o shell do Plasma
-permanece instalado, mas o login já usa o greetd/niri.
 
 <a id="wallpaper-nao-aparece-na-tela-de-login"></a>
 
@@ -257,44 +235,32 @@ preservadas. Já os arquivos `90-greeter-sync.toml` e `91-widget-control-center.
 backup). O msbos não embarca paleta — a do tema é a builtin do Noctalia ou a que você escolher
 na GUI, que fica no `settings.toml` e não é tocada.
 
-## Apps claros ou sem o Breeze Dark
+## Apps claros (ou sem o dark do GNOME)
 
-1. Confira o `kdeglobals`:
-
-   ```bash
-   kreadconfig6 --file kdeglobals --group General --key ColorScheme
-   kreadconfig6 --file kdeglobals --group Icons --key Theme
-   ```
-
-   O esperado é `BreezeDark` e `breeze-dark`.
-
-2. Confira o platform theme Qt (vale após novo login):
-
-   ```bash
-   echo "$QT_QPA_PLATFORMTHEME"   # esperado: kde
-   ```
-
-3. Confira o GTK/dconf:
+1. Confira o GTK/dconf:
 
    ```bash
    gsettings get org.gnome.desktop.interface color-scheme
    gsettings get org.gnome.desktop.interface gtk-theme
    ```
 
-   O esperado é `'prefer-dark'` e `'Breeze'`.
+   O esperado é `'prefer-dark'` e `'Adwaita'`.
 
-4. Feche e abra o app (apps Qt/GTK leem o tema no start). Se você trocou o tema pelo **System
-   Settings**, essa escolha vence — o msbos só preenche chaves vazias e não regride.
+2. Confira o padrão de sistema: `/etc/dconf/db/local.d/00-msbos-dark` deve existir (rode
+   `dconf update` depois de instalá-lo).
 
-Se o `kwriteconfig6` não existir, instale `kde-cli-tools` e rode
-`sudo bash scripts/50-configs.sh`.
+3. Feche e abra o app (apps GTK leem o tema no start). Se você escolheu outro tema na GUI,
+   essa escolha vence — o msbos só completa o que falta.
+
+Apps **libadwaita** ignoram tema de usuário por design: para eles só existe claro/escuro, e o
+`color-scheme` é o que decide. Se seguir claro, rode a etapa `50-configs.sh` de novo.
 
 ## App Electron/Tauri não lê o keychain (Secret Service)
 
 Sintoma: **“Couldn't read your saved credentials from the keychain”** ao abrir o Delta, VS Code
 ou outro app Electron/Tauri. A causa é a ausência de um provedor de `org.freedesktop.secrets`
-na sessão: no niri não há Plasma para publicar o serviço, e o `ksecretd` iniciado pelo
-`pam_kwallet` no greetd fica vivo sem dono do nome no D-Bus.
+na sessão. O cofre do msbos é o **gnome-keyring**, que publica o nome sob demanda — se ele não
+estiver instalado ou o `oo7-daemon` tiver tomado o nome, o app falha.
 
 Confira:
 
@@ -302,21 +268,16 @@ Confira:
 busctl --user list | grep org.freedesktop.secrets
 ```
 
-O nome deve aparecer com dono (`ksecretd`) ou como `(activatable)`. Se não aparecer:
+O nome deve aparecer com dono (`gnome-keyring-daemon`) ou como `(activatable)`. Se aparecer o
+`oo7-daemon` como dono, mascare a unit dele e entre de novo:
 
 ```bash
-ls ~/.local/share/dbus-1/services/org.freedesktop.secrets.service
-sudo bash scripts/50-configs.sh   # instala o service de D-Bus
+systemctl --user mask oo7-daemon.service
+systemctl --user stop oo7-daemon.service
 ```
 
-O `50-configs.sh` instala `~/.local/share/dbus-1/services/org.freedesktop.secrets.service` e
-recarrega o barramento. O próximo app que pedir credenciais ativa o `ksecretd` sob demanda; não
-é preciso criar uma unit systemd (o `ksecretd` iniciado pelo PAM continua residente, mas sem
-dono do nome). Se o arquivo já existe mas o nome não aparece, recarregue o bus manualmente:
-
-```bash
-dbus-send --session --type=method_call --dest=org.freedesktop.DBus / org.freedesktop.DBus.ReloadConfig
-```
+O `.service` de D-Bus do gnome-keyring vem do próprio pacote (`gnome-keyring`), que o
+`20-stack.sh` instala no CORE — não há nada para instalar à mão.
 
 Reabra o app e, se tiver o `secret-tool`, teste com `secret-tool store`/`secret-tool lookup`.
 O `msbos-doctor` também aponta quando o serviço está ausente.
@@ -345,7 +306,7 @@ systemctl --user restart xdg-desktop-portal.service
 
 ## Terminal sem transparência ou blur
 
-O blur do alacritty usa `background-effect`, recurso do **niri 26.04+**. Em uma versão mais
+O blur do terminal usa `background-effect`, recurso do **niri 26.04+**. Em uma versão mais
 antiga, o config inteiro falha ao carregar (nó inesperado). Confira:
 
 ```bash
@@ -360,7 +321,7 @@ Se o `niri` for mais antigo que 26.04, remova os blocos `background-effect { blu
 niri msg action load-config-file
 ```
 
-A transparência do alacritty (`opacity = 0.85`) é multiplicada pela regra global do niri
+A transparência do ghostty (`background-opacity = 0.85`) é multiplicada pela regra global do niri
 (`opacity 0.90`), resultando em ~0.77 na tela. Isso é esperado.
 
 ## Flatpak: “Not allowed to query parental controls data”
@@ -397,7 +358,8 @@ zramctl
 balooctl6 status
 ```
 
-- O Baloo (indexador do Dolphin) é desligado pelo `20-stack.sh`; se estiver ativo, rode
+- Um indexador de arquivos pesa no boot: se você usa o Nautilus, o `localsearch` pode ser
+desligado com `systemctl --user mask localsearch-3`;
   `balooctl6 disable`.
 - O zram é swap comprimido, não uma redução direta do uso de RAM; ele evita travar quando a
   memória aperta.
@@ -467,22 +429,15 @@ grep -o 'nvidia-drm.modeset=1' /proc/cmdline
   cp -a /caminho/arquivo.msbos-bak /caminho/arquivo
   ```
 
-- Configs pessoais (`niri/config.kdl`, `noctalia/config.toml`, `.zshrc`, `alacritty.toml`,
+- Configs pessoais (`niri/config.kdl`, `noctalia/config.toml`, `.zshrc`, `ghostty/config`,
   `zed/*`) não são sobrescritas. Para voltar ao padrão, apague o arquivo e rode
   `sudo bash scripts/50-configs.sh`.
 
 - **Não há desinstalador automático.** O sistema continua sendo Fedora; pacotes instalados
-  podem ser removidos manualmente e configs restauradas pelos backups. Se você quiser voltar a
-  usar o shell do Plasma, reinstale os pacotes do Plasma e reative o `plasmalogin` (ou
-  reinstale a base). O `--skip-remove` evita a remoção em uma próxima execução.
-
-- Para interromper a remoção agendada do Plasma antes do reboot:
-
-  ```bash
-  sudo systemctl disable msbos-remove-plasma.service
-  ```
-
-  Isso mantém os pacotes; o login ainda usa o greetd/niri até você reativar o `plasmalogin`.
+  podem ser removidos manualmente e as configs restauradas pelos backups. Para voltar a um
+  desktop completo, instale um grupo de desktop do Fedora (por exemplo `dnf group install
+  "GNOME"`) e reative o display manager dele; o greetd/niri continua sendo o login até você
+  escolher o contrário.
 
 ## Coletar informações para pedir ajuda
 

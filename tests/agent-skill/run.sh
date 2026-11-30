@@ -56,7 +56,7 @@ NO_COLOR=0
 PHASES=()
 
 # IDs que o branch atual (baseline) ainda não passa. Ver tests/agent-skill/README.md.
-KNOWN_IDS=" STATIC-PATH STATIC-UNITS STATIC-PROTECTED STATIC-DNF STATIC-INTEGRATION DRY-REMOVE-DOLPHIN DRY-REMOVE-BASH DRY-REMOVE-NIRI DRY-REMOVE-SYSTEMD DRY-SVC-OOMD DRY-SVC-PPD PRE-SELINUX-BIN "
+KNOWN_IDS=" STATIC-PATH STATIC-UNITS STATIC-PROTECTED STATIC-DNF STATIC-INTEGRATION DRY-REMOVE-NAUTILUS DRY-REMOVE-BASH DRY-REMOVE-NIRI DRY-REMOVE-SYSTEMD DRY-SVC-OOMD DRY-SVC-PPD PRE-SELINUX-BIN "
 
 PASS=0
 FAIL=0
@@ -297,12 +297,12 @@ phase0() {
   fi
 
   if command -v pgrep >/dev/null 2>&1 \
-     && pgrep -u "$(id -u)" -f 'polkit-kde-authentication-agent' >/dev/null 2>&1; then
-    pass "PRE-POLKIT-AGENT" "agente polkit-kde rodando na sessão"
+     && pgrep -u "$(id -u)" -f 'polkit-mate-authentication-agent' >/dev/null 2>&1; then
+    pass "PRE-POLKIT-AGENT" "agente polkit (mate-polkit) rodando na sessão"
   else
     fail "PRE-POLKIT-AGENT" \
-      "agente polkit-kde não está rodando; instale polkit-kde e adicione"$'\n' \
-      '  spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"'$'\n' \
+      "agente polkit não está rodando; instale mate-polkit e adicione"$'\n' \
+      '  spawn-at-startup "/usr/libexec/polkit-mate-authentication-agent-1"'$'\n' \
       'ao ~/.config/niri/config.kdl (fora do bloco binds)'
   fi
 
@@ -439,7 +439,7 @@ phase1() {
 
   if [[ -f $STAGE ]]; then
     local bad_stage=()
-    grep -q -- 'polkit-kde-authentication-agent' "$STAGE" 2>/dev/null || bad_stage+=("check do agente polkit")
+    grep -q -- 'polkit-mate-authentication-agent' "$STAGE" 2>/dev/null || bad_stage+=("check do agente polkit")
     grep -qE -- 'semanage|chcon' "$STAGE" 2>/dev/null || bad_stage+=("contexto SELinux bin_t")
     grep -q -- 'skills/noctalia-plugin' "$STAGE" 2>/dev/null || bad_stage+=("skill noctalia-plugin")
     if ((${#bad_stage[@]} == 0)); then
@@ -513,8 +513,8 @@ phase1() {
 
   run "$HELPER" --dry-run dnf-remove htop
   assert_cmd "DRY-REMOVE-NORMAL" "aceita remoção de nome válido (htop)" 0 "removeria"
-  run "$HELPER" --dry-run dnf-remove dolphin
-  assert_cmd "DRY-REMOVE-DOLPHIN" "recusa remover dolphin (protegido)" 1 "protegido"
+  run "$HELPER" --dry-run dnf-remove nautilus
+  assert_cmd "DRY-REMOVE-NAUTILUS" "recusa remover nautilus (protegido)" 1 "protegido"
   run "$HELPER" --dry-run dnf-remove bash
   assert_cmd "DRY-REMOVE-BASH" "recusa remover bash (protegido)" 1 "protegido"
   run "$HELPER" --dry-run dnf-remove niri
@@ -577,9 +577,9 @@ phase2() {
     skip "PK-SIM-REMOVE" "nenhum pacote de teste instalado (htop/filelight/kamoso/skanpage)"
   fi
 
-  printf '  → testando recusa de remoção de pacote protegido (dolphin)\n'
-  run pkexec "$HELPER" dnf-simulate-remove dolphin
-  assert_cmd "PK-REFUSE-DOLPHIN" "recusa remover dolphin (protegido)" 1 "protegido"
+  printf '  → testando recusa de remoção de pacote protegido (nautilus)\n'
+  run pkexec "$HELPER" dnf-simulate-remove nautilus
+  assert_cmd "PK-REFUSE-NAUTILUS" "recusa remover nautilus (protegido)" 1 "protegido"
 
   printf '  → testando recusa de remoção de pacote base (bash)\n'
   run pkexec "$HELPER" dnf-simulate-remove bash

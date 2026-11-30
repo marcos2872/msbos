@@ -7,8 +7,8 @@
 #
 # Como usar: no seu kickstart, crie o usuário (linha `user ...`), aponte
 # MSBOS_ALVO_USUARIO para ele e cole este bloco no fim do arquivo. A base
-# recomendada continua sendo a do msbos: Fedora KDE, ou Fedora Everything com
-# "Minimal Install" (veja docs/instalacao.md).
+# recomendada continua sendo a do msbos: Fedora Everything com "Minimal
+# Install" (veja docs/instalacao.md).
 
 %post --interpreter=/bin/bash --erroronfail --log=/root/msbos-firstboot.log
 set -euxo pipefail

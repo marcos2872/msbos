@@ -7,6 +7,7 @@ scripts and this page — the rest of the documentation uses the current name.
 |---|---|---|
 | **MyOS** | project start | GNOME base; later migrated to Fedora KDE |
 | **omyfedora** | first public version | Fedora KDE + niri + Noctalia, installed by scripts |
+| **msbos (minimal base)** | current version | Fedora Everything "Minimal Install" + GNOME apps + ghostty, no shell removal |
 | **msbos** | current | Personal Fedora-based distro with niri + Noctalia v5 |
 
 ## Why msbos

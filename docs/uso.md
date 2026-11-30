@@ -3,8 +3,8 @@
 [Português](uso.md) · [English](uso.en.md)
 
 Depois do reboot, o **greetd** apresenta a sessão **niri**. O Noctalia v5 desenha a barra, o
-launcher, as notificações, o OSD e a tela de bloqueio; os apps do KDE continuam disponíveis e
-usam o **Breeze Dark**.
+launcher, as notificações, o OSD e a tela de bloqueio; os apps (GNOME/GTK) usam o dark padrão
+do GNOME e o terminal é o **ghostty**.
 
 ## Atalhos
 
@@ -21,7 +21,7 @@ arquivo, suas escolhas são preservadas nas reexecuções do instalador.
 | `Super+P` | Gerenciador de monitores (plugin Niri Displays) |
 | `Alt+Tab` | Window switcher (segura para navegar) |
 | `Super+Alt+L` | Bloquear a sessão |
-| `Super+T` / `Super+Shift+T` | Terminal (alacritty) |
+| `Super+T` / `Super+Shift+T` | Terminal (ghostty) |
 | `Super+B` | Brave |
 | `Super+E` | Zed |
 | `Print` | Screenshot (interface do niri) |
@@ -203,31 +203,28 @@ Formatos aceitos: PNG, JPG/JPEG e WebP. Sem imagens, ele usa a cor sólida `#0B0
 `spawn-at-startup` do helper está comentado no `config.kdl` justamente porque o Noctalia já
 cuida do wallpaper.
 
-## Tema dos apps: Breeze Dark
+## Tema dos apps: dark do GNOME
 
-O msbos não instala um tema próprio. Os apps usam o **Breeze Dark**, o dark padrão do
-KDE, e o Noctalia mantém o visual dele (não é Qt/GTK).
+O msbos não instala um tema próprio. Os apps são GTK/libadwaita e usam o **dark padrão do
+GNOME**; o Noctalia mantém o visual dele (não é Qt/GTK).
 
-- **Qt/KDE**: `~/.config/kdeglobals` recebe `ColorScheme=BreezeDark`, `widgetStyle=Breeze`,
-  ícones `breeze-dark` e cursor `breeze_cursors`; o `plasma-integration` fornece o platform
-  theme Qt via `QT_QPA_PLATFORMTHEME=kde`.
-- **GTK**: `~/.config/gtk-3.0/settings.ini` e `gtk-4.0/settings.ini`, o padrão de sistema em
-  `/etc/dconf/db/local.d/00-msbos-dark` e o `gsettings` do usuário deixam
-  `gtk-theme=Breeze`, `color-scheme=prefer-dark`, `icon-theme=breeze-dark` e cursor
-  `breeze_cursors`.
-- **Compatibilidade**: o `pam-kwallet` destrava o cofre KWallet no login e o
-  `org.freedesktop.secrets` é ativado sob demanda no D-Bus (apps Electron/Tauri também leem
-  credenciais); o `xdg-desktop-portal-kde` e o `polkit-kde` continuam instalados para os apps
-  KDE.
+- **libadwaita/GTK4**: tema de usuário é ignorado por design; o que vale é o
+  `color-scheme=prefer-dark` (lido pelo próprio libadwaita e pelo portal).
+- **GTK3**: `~/.config/gtk-3.0/settings.ini` e `gtk-4.0/settings.ini`, o padrão de sistema em
+  `/etc/dconf/db/local.d/00-msbos-dark` e o `gsettings` do usuário deixam `gtk-theme=Adwaita`,
+  `color-scheme=prefer-dark` e cursor `breeze_cursors` (o cursor do projeto).
+- **Cofre**: o `gnome-keyring` é o Secret Service da sessão; o `.service` de D-Bus vem do
+  próprio pacote e qualquer app o ativa sob demanda. O `mate-polkit` é o agente de
+autenticação da sessão.
 
-O instalador só **preenche chaves ainda vazias**. Se você trocar o tema pelo **System
-Settings**, essa escolha é sua para sempre: o msbos não regride. Os arquivos de tema que
-o projeto controla (GTK, dconf, `profile.d`) são atualizados com backup.
+O instalador só **completa** o que falta (as chaves do dconf e os arquivos de tema): uma
+escolha feita por você na GUI é preservada. Os arquivos de tema que o projeto controla (GTK e
+dconf) são atualizados com backup.
 
 ## Nome do sistema (`msbos` em todo lugar)
 
 O sistema se apresenta como **msbos** em qualquer lugar que leia a identidade da distro — o
-`hostnamectl`, o "Sobre o sistema" do KDE, o `fastfetch` e os relatórios de bug. Para isso, a
+`hostnamectl`, o "Sobre o sistema" do GNOME, o `fastfetch` e os relatórios de bug. Para isso, a
 etapa `50-configs.sh` gera um `/etc/os-release` a partir da base do Fedora trocando só
 `NAME` e `PRETTY_NAME`:
 
@@ -262,37 +259,37 @@ O instalador define, para o usuário-alvo:
 | Tipo | App |
 |---|---|
 | Navegador (http/https) | Brave |
-| Gerenciador de arquivos | Dolphin |
-| Editor de texto | KWrite |
-| Imagens | Gwenview |
-| PDF | Okular |
-| Vídeo | Dragon Player |
-| Áudio | Elisa |
+| Gerenciador de arquivos | Arquivos (Nautilus) |
+| Editor de texto | Editor de Texto (GNOME) |
+| Imagens | Loupe |
+| PDF | Papers |
+| Vídeo | Showtime |
+| Áudio | Música (GNOME) |
+| Compactados | File Roller |
 
-Para trocar, use as configurações do KDE ou `xdg-settings`/`xdg-mime`. O instalador define
-esses padrões e os reaplica quando você roda a etapa `50-configs.sh` (ou o `install.sh`) de
-novo.
+Para trocar, use `xdg-settings`/`xdg-mime`. O instalador define esses padrões e os reaplica
+quando você roda a etapa `50-configs.sh` (ou o `install.sh`) de novo.
 
 ## Apps opcionais: a tela de seleção
 
 O msbos instala por padrão **só o sistema**: sessão (niri + Noctalia), áudio, rede, portais,
-tema Breeze Dark, terminal, shell e os apps KDE que resolvem os arquivos do dia a dia —
-**Dolphin**, **Konsole**, **KWrite**, **Okular**, **Gwenview**, **Ark** e as **Configurações do
-sistema**. Sem eles o duplo-clique abriria "Abrir com" vazio.
+tema dark, terminal (ghostty), shell e os apps GNOME que resolvem os arquivos do dia a dia —
+**Arquivos**, **Editor de Texto**, **Papers**, **Loupe**, **File Roller**, **Monitor do
+Sistema** e o **Showtime**. Sem eles o duplo-clique abriria "Abrir com" vazio.
 
 Todo o resto é escolhido na hora de instalar. Com terminal, o `install.sh` abre uma tela:
 
 ```
 ── Apps opcionais ──
-  Apps do dia a dia (KDE)
- > [ ] Captura de tela com anotação (Spectacle)
-   [ ] Calculadora (KCalc)
+  Escritório, navegador e extras
+ > [ ] Brave (vira o navegador padrão)
+   [ ] ONLYOFFICE (escritório)
    ...
   Desenvolvimento
    [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
    [x] Compiladores C/C++ (gcc, g++, make)
 
-  11 de 28 marcados · ↑↓ navegam · Espaço marca ·
+  10 de 18 marcados · ↑↓ navegam · Espaço marca ·
   a = todos · n = nenhum · Enter confirma
 ```
 
@@ -328,8 +325,7 @@ sudo ./install.sh --with all                          # tudo
 sudo ./install.sh --with none                         # só o sistema
 ```
 
-Os ids são: `spectacle`, `kcalc`, `filelight`, `kinfocenter`, `sysmonitor`, `partitionmanager`,
-`elisa`, `dragon`, `kwalletgui`, `brave`, `office`, `localsend`, `sshorch`, `discover`,
+Os ids são: `brave`, `office`, `localsend`, `sshorch`,
 `kitcli`, `gcc`, `rust`, `node`, `python`, `gh`, `postgres`, `azcli`, `awscli`, `containers`,
 `virt`, `zed`, `vscode`, `datagrip`. Um id errado é recusado antes de qualquer instalação.
 
@@ -339,9 +335,7 @@ Para acrescentar um app depois, rode a etapa de dev com o que você quer (ela é
 sudo env MSBOS_WITH=zed,datagrip bash scripts/25-devtools.sh
 ```
 
-A seleção só **instala** — nunca remove o que você já tem. A única exceção é o Discover/PackageKit:
-fora da seleção, ele é removido e as atualizações ficam com o DNF (use `--skip-remove` para
-manter).
+A seleção só **instala** — nunca remove nada.
 
 ## Configurações pessoais
 
@@ -349,12 +343,12 @@ Estes arquivos são instalados **somente se ainda não existirem** (`install_fil
 
 - `~/.config/niri/config.kdl`
 - `~/.config/noctalia/config.toml`
-- `~/.config/alacritty/alacritty.toml`
+- `~/.config/ghostty/config`
 - `~/.config/fastfetch/config.jsonc`
 - `~/.zshrc`
 - `~/.config/zed/settings.json` e demais arquivos de `assets/zed/`
 - `~/.face` (avatar padrão)
-- `~/.config/autostart/sealertauto.desktop` e `org.kde.xwaylandvideobridge.desktop`
+- `~/.config/autostart/sealertauto.desktop`
 
 Uma reexecução do instalador não sobrescreve esses arquivos. Para voltar ao padrão do
 msbos, apague o arquivo e rode a etapa responsável:
@@ -371,7 +365,7 @@ ausentes.
 
 ## Tela de login (greetd + Noctalia Greeter)
 
-O `greetd` substitui o Plasma Login Manager. O **Noctalia Greeter** vem do repositório
+O `greetd` é o display manager da sessão. O **Noctalia Greeter** vem do repositório
 comunitário **Terra**; com `--no-greeter`, o greetd usa o greeter padrão em texto e o
 Noctalia continua sendo o shell da sessão.
 
@@ -392,54 +386,23 @@ Se o wallpaper não aparecer no login, confira
 o shell listado). Mais detalhes em
 [Solução de problemas](solucao-de-problemas.md#wallpaper-nao-aparece-na-tela-de-login).
 
-## Remoção do shell do Plasma
+## Contas de usuário
 
-No Fedora KDE, o instalador **agenda** a remoção do shell do Plasma para o próximo boot,
-antes do login, via `msbos-remove-plasma.service`. A remoção não acontece na sessão viva
-porque os scriptlets do plasmalogin/plasma-* mexem nos serviços systemd e derrubariam a
-sessão no meio da transação do dnf.
-
-O shell removido inclui `plasma-desktop`, `plasma-workspace`, `plasma-login-manager` e
-`plasma-setup`; `plasma-welcome`, se já instalado, permanece disponível para abertura manual. A
-configuração `/etc/xdg/plasma-welcomerc` desativa somente a página de novidades pós-update, sem
-desativar o app.
-
-A loja Discover, o notifier e os pacotes `plasma-discover*` só existem se o item **Discover +
-PackageKit** for marcado na tela de seleção: aí os pacotes já instalados são mantidos e marcados
-como user-installed, e notificações/atualizações via Discover continuam disponíveis. Fora da
-seleção, o msbos **remove** Discover e PackageKit e as atualizações ficam com o DNF. Os demais apps KDE
-selecionados (Dolphin, Konsole, Kate/KWrite, Okular, Gwenview, Spectacle, Dragon, Elisa…) e os pacotes que
-mantêm o visual e os portais do KDE funcionando (`plasma-integration`, `plasma-breeze`,
-`plasma-systemsettings`, `polkit-kde`, `xdg-desktop-portal-kde`, `pam-kwallet`, `kde-gtk-config`,
-`konsole`) são mantidos. A remoção usa `--no-autoremove` para manter as dependências do shell;
-em especial `plasma-workspace-libs`, que traz o módulo **Usuários** do System Settings
-(`kcm_users`). O msbos instala o atalho **Usuários** no launcher
-(`~/.local/share/applications/msbos-usuarios.desktop`) para abrir o módulo direto.
-
-Para acompanhar:
-
-```bash
-systemctl status msbos-remove-plasma
-journalctl -u msbos-remove-plasma -n 50
-```
-
-Se a remoção falhar (por exemplo, sem rede no boot), o serviço continua habilitado e tenta de
-novo no próximo boot. Com `--skip-remove`, o shell do Plasma permanece instalado, mas o login
-já vai para o greetd/niri.
+Não há GUI de contas: o msbos não instala as Configurações do sistema. Use o terminal
+(`passwd`, `chage -l`, `usermod`, `useradd`) ou `sudo -e /etc/sudoers.d/…` para privilégios.
+Trocar foto/avatar é só substituir `~/.face`.
 
 ## Atualizações
 
-O msbos não instala atualização automática; o `dnf-automatic` é desativado de propósito. A loja,
-o notifier e as notificações do Discover continuam disponíveis; atualize manualmente pelo Discover
-ou pelo DNF quando quiser:
+O msbos não instala atualização automática; o `dnf-automatic` é desativado de propósito.
+Atualize manualmente pelo DNF:
 
 ```bash
 sudo dnf upgrade --refresh
 sudo reboot   # necessário para kernel, driver e initramfs
 ```
 
-Atualizações de firmware também são manuais: se a loja Discover e o suporte do dispositivo
-estiverem disponíveis, use a área de firmware; alternativamente, pela linha de comando, `fwupdmgr`:
+Atualizações de firmware também são manuais, com `fwupdmgr`:
 
 ```bash
 sudo fwupdmgr refresh

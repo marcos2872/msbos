@@ -5,7 +5,7 @@
 O msbos é instalado **sobre um Fedora já existente** (rota C): não há ISO própria. O
 `install.sh` roda sete etapas base idempotentes (+ a etapa opt-in de zoom e duas de migração,
 no-op em instalação nova), instala os pacotes, configura os serviços e aplica os ajustes. A
-troca do shell do Plasma pelo niri/Noctalia só vale depois do reboot.
+troca para o niri/Noctalia vale a partir do reboot.
 
 ## Antes de começar
 
@@ -16,22 +16,19 @@ troca do shell do Plasma pelo niri/Noctalia só vale depois do reboot.
 - Faça backup do que importa. O instalador cria backups `.msbos-bak` dos arquivos que
   sobrescreve, mas isso não substitui um backup seu.
 
-A base recomendada é o **Fedora KDE**: o script remove apenas o *shell* do Plasma (desktop,
-workspace e Plasma Login Manager) e **mantém os apps do KDE**. Uma instalação **mínima** do
-Fedora também funciona e gera um sistema ainda mais enxuto; nesse caso o script adiciona o
-stack e os apps KDE que faltarem.
+A base recomendada é o **Fedora Everything** (netinstall) com **“Minimal Install”**: o script
+instala por cima o desktop completo (niri, Noctalia, apps GNOME, ghostty) e não remove nada.
+Uma instalação já existente também funciona — o msbos só adiciona.
 
 ## Escolha a base
 
 | Imagem | Para quê | Onde baixar |
 |---|---|---|
-| **Fedora KDE** (Live ISO) | Base recomendada; já traz os apps KDE | <https://fedoraproject.org/kde/download> |
-| **Fedora Everything** (netinstall) | Instalação mínima — escolha **“Minimal Install”** no Anaconda | <https://fedoraproject.org/misc> |
+| **Fedora Everything** (netinstall) | Base recomendada — escolha **“Minimal Install”** no Anaconda | <https://fedoraproject.org/misc> |
 
 Espelhos diretos (troque `44` pela versão desejada; a lista completa está em
 <https://mirrors.fedoraproject.org>):
 
-- KDE: <https://download.fedoraproject.org/pub/fedora/linux/releases/44/KDE/x86_64/iso/>
 - Everything: <https://download.fedoraproject.org/pub/fedora/linux/releases/44/Everything/x86_64/iso/>
 
 Confira o checksum com os arquivos `-CHECKSUM` e, se possível, a assinatura OpenPGP do
@@ -40,13 +37,13 @@ Fedora antes de instalar.
 ## Testar em uma VM
 
 O **niri rejeita renderização por software** (llvmpipe) por design. **Ative o 3D antes de
-instalar** — depois que o shell do Plasma sai, uma VM sem 3D fica só com console de texto. Uma VM precisa de
+instalar** — uma VM sem 3D fica só com console de texto (e não há Plasma para recorrer). Uma VM precisa de
 **virtio-gpu com aceleração 3D** e **GL no Spice**; sem isso a sessão fica em tela preta.
 O `qxl`, muito comum em VMs, não funciona com o niri.
 
 ```bash
 virt-install --name msbos --memory 4096 --vcpus 3 --disk size=25 \
-  --cdrom /caminho/Fedora-KDE-Desktop-Live-44.x86_64.iso \
+  --cdrom /caminho/Fedora-Everything-netinst-x86_64-45.iso \
   --os-variant fedora-unknown \
   --graphics spice,gl=on --video virtio,accel3d=yes
 ```
@@ -111,11 +108,10 @@ variáveis da instalação.
 | Opção | Efeito |
 |---|---|
 | `--dry-run` | Simula tudo: não instala, não remove, não escreve e não acessa a rede |
-| `--yes`, `-y` | Autoriza operações destrutivas (remoção do shell do Plasma e limpeza de artefatos antigos) sem perguntar |
+| `--yes`, `-y` | Autoriza operações destrutivas (limpeza de artefatos antigos) sem perguntar |
 | `--no-greeter` | Não adiciona o repositório Terra; usa o greeter padrão do greetd |
 | `--user NOME` | Usuário-alvo da configuração (padrão: quem chamou o sudo) |
 | `--gpu-profile P` | Força `auto`, `intel`, `amd`, `nvidia`, `hybrid` ou `none` |
-| `--skip-remove` | Nunca remove pacotes; apenas instala e ajusta serviços |
 | `--with LISTA` | Apps opcionais a instalar: ids do catálogo separados por vírgula (`--with zed,brave,node`), `all` ou `none`. Sem `--with` e com terminal, o instalador abre a **tela de seleção** |
 | `--agents ask\|pi\|opencode\|none` | Agente de IA do usuário: instala a CLI e o `agents-config` (branch `pi` ou `main`) + `sync.sh`. `ask` (padrão) pergunta quando há terminal |
 | `--with-niri-zoom` | Instala o niri com zoom por output (fork opt-in do PR niri#3246; compila em podman e usa `/usr/local/bin/niri`). Com terminal a tela de seleção já pergunta — use a flag para instalar sem interação |
@@ -131,18 +127,18 @@ O `install.sh` descobre `scripts/[0-9][0-9]-*.sh` em ordem e executa:
 | Etapa | Resumo |
 |---|---|
 | `10-gpu.sh` | Detecta Intel/AMD/NVIDIA (inclusive híbridos) e instala o driver adequado |
-| `20-stack.sh` | Instala niri, Noctalia, greetd, áudio, utilitários, apps e agenda a remoção do shell do Plasma |
+| `20-stack.sh` | Instala niri, Noctalia, greetd, áudio, utilitários, apps GNOME e o terminal ghostty |
 | `25-devtools.sh` | gcc/make, Rust, Node via nvm, pnpm/yarn e virtualização (KVM/libvirt) |
 | `30-services.sh` | Coloca o greetd no boot, mascara outros DMs e desativa daemons dispensáveis |
 | `40-tuning.sh` | zram, sysctl de memória, compressão btrfs, governor e oomd |
-| `50-configs.sh` | Configura niri, Noctalia, Breeze Dark, greetd/PAM, wallpapers, Zed, zsh e apps padrão |
+| `50-configs.sh` | Configura niri, Noctalia, tema dark do GNOME, greetd/PAM, wallpapers, Zed, zsh e apps padrão |
 | `60-agent-skill.sh` | Instala o helper privilegiado (polkit), as listas de root e a skill `msbos` para agentes de IA |
 
 Detalhes de cada etapa: [Arquitetura e etapas](arquitetura.md).
 
-**Nada é parado na sessão atual.** O Plasma continua funcionando até o reboot; a remoção do
-shell do Plasma é agendada para o próximo boot, antes do login, via
-`msbos-remove-plasma.service`. Isso evita derrubar a sessão no meio da transação do dnf.
+**Nada é parado na sessão atual.** Numa VM ou máquina já em uso, o desktop atual continua
+funcionando até o reboot; o greetd assume o boot na próxima inicialização, e nada é removido
+na sessão viva.
 
 Cada etapa concluída deixa um marcador em `/var/lib/msbos/steps/`. Se uma etapa falhar,
 o instalador mostra o código de erro, o histórico e como retomar.
@@ -215,7 +211,7 @@ Esse comando instala três arquivos e **não** instala o desktop agora:
 
 No primeiro boot a unit baixa e executa o `install.sh` (teto de 2 h). Se der certo, grava o
 marcador `/var/lib/msbos/firstboot.done` e se desabilita — o login seguinte já é o desktop do
-msbos, com a remoção do shell do Plasma agendada como sempre. Se falhar, ela tenta de novo nos
+msbos, pronto para o greetd/niri. Se falhar, ela tenta de novo nos
 próximos boots e desiste depois de 3 tentativas (contador em
 `/var/lib/msbos/firstboot.attempts`). Ela **nunca reinicia** a máquina.
 

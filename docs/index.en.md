@@ -22,12 +22,12 @@ troubleshooting and credits.
 | Document | Contents |
 |---|---|
 | [Installation](instalacao.en.md) | Recommended base, downloads, VM with 3D, bootstrap, `install.sh` options, Anaconda and first steps |
-| [Daily use](uso.en.md) | niri/Noctalia shortcuts, wallpapers, default apps, Breeze Dark, personal configs, greeter and updates |
+| [Daily use](uso.en.md) | niri/Noctalia shortcuts, wallpapers, default apps, GNOME dark, personal configs, greeter and updates |
 | [Architecture and steps](arquitetura.en.md) | Execution flow, `lib/common.sh`, the 7 base steps + migration (and the opt-in zoom), assets, state, verification and development |
-| [Troubleshooting](solucao-de-problemas.en.md) | dnf failures, VM/GPU, flatpak, Noctalia, greeter, Plasma and recovery |
+| [Troubleshooting](solucao-de-problemas.en.md) | dnf failures, VM/GPU, flatpak, Noctalia, greeter and recovery |
 | [Migration to msbos](migracao-msbos.en.md) | Moving from a previous install without reinstalling Fedora |
 | [Name history](historico.en.md) | The previous generations of the project name |
-| [Credits](creditos.en.md) | Fedora, KDE, niri, Noctalia, greetd and other upstream projects |
+| [Credits](creditos.en.md) | Fedora, GNOME, niri, Noctalia, greetd and other upstream projects |
 
 ## Portuguese versions
 

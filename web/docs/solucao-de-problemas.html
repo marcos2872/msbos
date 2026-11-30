@@ -85,7 +85,7 @@ sudo ./install.sh</code></pre></div>
 sudo dnf clean all</code></pre></div>
 <p>A primeira instalação baixa muitos pacotes (navegador, ONLYOFFICE, ferramentas de desenvolvimento e virtualização). Libere espaço antes de continuar.</p>
 <h3 id="o-prompt-não-aparece--instalação-não-interativa">O prompt não aparece / instalação não interativa</h3>
-<p>O <code>install.sh</code> precisa de um terminal para perguntar sobre a remoção do shell do Plasma. Se você usou <code>curl | sudo bash</code>, o stdin não é um TTY. Salve o bootstrap em arquivo e execute:</p>
+<p>O <code>install.sh</code> precisa de um terminal para abrir a tela de seleção de apps. Se você usou <code>curl | sudo bash</code>, o stdin não é um TTY. Salve o bootstrap em arquivo e execute:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>curl -fsSL https://raw.githubusercontent.com/marcos2872/msbos/main/bootstrap.sh -o /tmp/msbos.sh
 sudo bash /tmp/msbos.sh</code></pre></div>
 <p>Ou use <code>--yes</code> em uma VM descartável/CI.</p>
@@ -102,17 +102,14 @@ sudo bash /tmp/msbos.sh</code></pre></div>
 virt-xml --connect qemu:///system NOME_DA_VM --edit --graphics gl.enable=yes</code></pre></div>
 <p>No virt-manager: <strong>Vídeo → modelo Virtio + Aceleração 3D</strong> e <strong>Display Spice → GL habilitado</strong>.</p>
 <h3 id="o-login-não-completa-e-a-tela-trava">O login não completa e a tela trava</h3>
-<p>Se você digita a senha, a tela mostra aquele aviso de deprecação e trava, é a sessão morrendo: o <code>greetd</code> autentica, o <code>niri</code> não consegue iniciar por falta de GPU e, como o shell do Plasma já saiu de cena, não sobra interface. Do console de texto (<code>Ctrl+Alt+F2</code>):</p>
+<p>Se você digita a senha, a tela mostra aquele aviso de deprecação e trava, é a sessão morrendo: o <code>greetd</code> autentica, o <code>niri</code> não consegue iniciar por falta de GPU e não sobra interface (a base é mínima, sem desktop alternativo). Do console de texto (<code>Ctrl+Alt+F2</code>):</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>ls /dev/dri/                    # sem renderD128 = sem GPU utilizável
 systemctl status greetd
 journalctl -u greetd -n 50 --no-pager</code></pre></div>
 <p>Duas saídas:</p>
-<ol><li><strong>Corrigir o 3D</strong> (o certo): desligue a VM, aplique os comandos <code>virt-xml</code> acima, religue.</li><li><strong>Ter uma interface agora, sem 3D</strong>: reinstale o shell do Plasma e use a sessão dele — o Plasma funciona com renderização por software, o niri não.</li></ol>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo dnf install plasma-login-manager plasma-desktop
+<ol><li><strong>Corrigir o 3D</strong> (o certo): desligue a VM, aplique os comandos <code>virt-xml</code> acima, religue.</li><li><strong>Ter uma interface agora, sem 3D</strong>: instale um desktop que funcione por software (o GNOME é o mais direto, já que os apps e o GTK estão no sistema) e use a sessão dele até corrigir o 3D.</li></ol>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo dnf group install "GNOME"
 sudo systemctl disable greetd
-sudo systemctl mask --runtime greetd
-sudo systemctl unmask plasmalogin
-sudo systemctl enable plasmalogin
 sudo reboot</code></pre></div>
 <h2 id="o-login-não-aparece-ou-volta-para-o-greeter">O login não aparece ou volta para o greeter</h2>
 <ol><li><p>Veja o estado e o log:</p>
@@ -125,14 +122,6 @@ niri --version</code></pre></div>
 <p>O comando deve terminar com <code>--session niri</code> (ou o greeter padrão, sem Noctalia Greeter).</p></li><li>Se o Noctalia Greeter não estiver instalado, o greetd usa o greeter de texto. Para instalar o Noctalia Greeter, rode <code>sudo bash scripts/20-stack.sh</code> sem <code>--no-greeter</code> (o repo Terra é necessário).</li><li><p>Se a sessão volta para o login com erro de SELinux, procure AVCs:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>journalctl -b | grep -i avc</code></pre></div>
 <p>O contexto do home do greeter é ajustado por <code>30-services.sh</code>; uma reexecução da etapa reaplica <code>semanage</code>/<code>restorecon</code>.</p></li></ol>
-<h2 id="o-shell-do-plasma-continua-instalado">O shell do Plasma continua instalado</h2>
-<p>A remoção é <strong>agendada para o próximo boot</strong>, não feita na sessão viva. Verifique:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>systemctl status msbos-remove-plasma
-journalctl -u msbos-remove-plasma -n 80
-rpm -q plasma-desktop plasma-workspace plasma-login-manager</code></pre></div>
-<p>Se o serviço falhou (por exemplo, sem rede no boot), ele continua habilitado e tenta de novo no próximo boot. Você também pode executá-lo manualmente <strong>de dentro da sessão niri</strong>:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo systemctl start msbos-remove-plasma</code></pre></div>
-<p>Se você usou <code>--skip-remove</code>, a remoção não foi agendada de propósito; o shell do Plasma permanece instalado, mas o login já usa o greetd/niri.</p>
 <a id="wallpaper-nao-aparece-na-tela-de-login"></a>
 <h2 id="wallpaper-não-aparece-na-tela-de-login">Wallpaper não aparece na tela de login</h2>
 <p>O wallpaper do login é sincronizado pelo <strong>Noctalia Greeter</strong> (Auto-Sync). Numa instalação limpa, o autostart <code>msbos-greeter-sync</code> faz o primeiro sync no login. Se o wallpaper não aparecer, rode manualmente dentro da sessão:</p>
@@ -151,25 +140,20 @@ grep -F "$(getent passwd "$USER" | cut -d: -f7)" /etc/shells</code></pre></div>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>grep -n 'nome_da_chave' ~/.config/noctalia/config.toml \
   ~/.local/state/noctalia/settings.toml</code></pre></div></li><li>Ajuste a aparência pela <strong>GUI do Noctalia</strong> (que reescreve o <code>settings.toml</code>) ou edite o <code>config.toml</code> e remova/alinhe a chave duplicada no <code>settings.toml</code>. Não edite o <code>settings.toml</code> à mão sem necessidade.</li><li>Saia e entre novamente para recarregar o shell.</li></ol>
 <p>Lembrete: <code>~/.config/noctalia/config.toml</code> é instalado <strong>uma vez</strong>; edições suas são preservadas. Já os arquivos <code>90-greeter-sync.toml</code> e <code>91-widget-control-center.toml</code> são atualizados pelo instalador (com backup). O msbos não embarca paleta — a do tema é a builtin do Noctalia ou a que você escolher na GUI, que fica no <code>settings.toml</code> e não é tocada.</p>
-<h2 id="apps-claros-ou-sem-o-breeze-dark">Apps claros ou sem o Breeze Dark</h2>
-<ol><li><p>Confira o <code>kdeglobals</code>:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>kreadconfig6 --file kdeglobals --group General --key ColorScheme
-kreadconfig6 --file kdeglobals --group Icons --key Theme</code></pre></div>
-<p>O esperado é <code>BreezeDark</code> e <code>breeze-dark</code>.</p></li><li><p>Confira o platform theme Qt (vale após novo login):</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>echo "$QT_QPA_PLATFORMTHEME"   # esperado: kde</code></pre></div></li><li><p>Confira o GTK/dconf:</p>
+<h2 id="apps-claros-ou-sem-o-dark-do-gnome">Apps claros (ou sem o dark do GNOME)</h2>
+<ol><li><p>Confira o GTK/dconf:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>gsettings get org.gnome.desktop.interface color-scheme
 gsettings get org.gnome.desktop.interface gtk-theme</code></pre></div>
-<p>O esperado é <code>'prefer-dark'</code> e <code>'Breeze'</code>.</p></li><li>Feche e abra o app (apps Qt/GTK leem o tema no start). Se você trocou o tema pelo <strong>System Settings</strong>, essa escolha vence — o msbos só preenche chaves vazias e não regride.</li></ol>
-<p>Se o <code>kwriteconfig6</code> não existir, instale <code>kde-cli-tools</code> e rode <code>sudo bash scripts/50-configs.sh</code>.</p>
+<p>O esperado é <code>'prefer-dark'</code> e <code>'Adwaita'</code>.</p></li><li>Confira o padrão de sistema: <code>/etc/dconf/db/local.d/00-msbos-dark</code> deve existir (rode <code>dconf update</code> depois de instalá-lo).</li><li>Feche e abra o app (apps GTK leem o tema no start). Se você escolheu outro tema na GUI, essa escolha vence — o msbos só completa o que falta.</li></ol>
+<p>Apps <strong>libadwaita</strong> ignoram tema de usuário por design: para eles só existe claro/escuro, e o <code>color-scheme</code> é o que decide. Se seguir claro, rode a etapa <code>50-configs.sh</code> de novo.</p>
 <h2 id="app-electrontauri-não-lê-o-keychain-secret-service">App Electron/Tauri não lê o keychain (Secret Service)</h2>
-<p>Sintoma: <strong>“Couldn't read your saved credentials from the keychain”</strong> ao abrir o Delta, VS Code ou outro app Electron/Tauri. A causa é a ausência de um provedor de <code>org.freedesktop.secrets</code> na sessão: no niri não há Plasma para publicar o serviço, e o <code>ksecretd</code> iniciado pelo <code>pam_kwallet</code> no greetd fica vivo sem dono do nome no D-Bus.</p>
+<p>Sintoma: <strong>“Couldn't read your saved credentials from the keychain”</strong> ao abrir o Delta, VS Code ou outro app Electron/Tauri. A causa é a ausência de um provedor de <code>org.freedesktop.secrets</code> na sessão. O cofre do msbos é o <strong>gnome-keyring</strong>, que publica o nome sob demanda — se ele não estiver instalado ou o <code>oo7-daemon</code> tiver tomado o nome, o app falha.</p>
 <p>Confira:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>busctl --user list | grep org.freedesktop.secrets</code></pre></div>
-<p>O nome deve aparecer com dono (<code>ksecretd</code>) ou como <code>(activatable)</code>. Se não aparecer:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>ls ~/.local/share/dbus-1/services/org.freedesktop.secrets.service
-sudo bash scripts/50-configs.sh   # instala o service de D-Bus</code></pre></div>
-<p>O <code>50-configs.sh</code> instala <code>~/.local/share/dbus-1/services/org.freedesktop.secrets.service</code> e recarrega o barramento. O próximo app que pedir credenciais ativa o <code>ksecretd</code> sob demanda; não é preciso criar uma unit systemd (o <code>ksecretd</code> iniciado pelo PAM continua residente, mas sem dono do nome). Se o arquivo já existe mas o nome não aparece, recarregue o bus manualmente:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>dbus-send --session --type=method_call --dest=org.freedesktop.DBus / org.freedesktop.DBus.ReloadConfig</code></pre></div>
+<p>O nome deve aparecer com dono (<code>gnome-keyring-daemon</code>) ou como <code>(activatable)</code>. Se aparecer o <code>oo7-daemon</code> como dono, mascare a unit dele e entre de novo:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>systemctl --user mask oo7-daemon.service
+systemctl --user stop oo7-daemon.service</code></pre></div>
+<p>O <code>.service</code> de D-Bus do gnome-keyring vem do próprio pacote (<code>gnome-keyring</code>), que o <code>20-stack.sh</code> instala no CORE — não há nada para instalar à mão.</p>
 <p>Reabra o app e, se tiver o <code>secret-tool</code>, teste com <code>secret-tool store</code>/<code>secret-tool lookup</code>. O <code>msbos-doctor</code> também aponta quando o serviço está ausente.</p>
 <h2 id="janelas-de-abrirsalvar-não-abrem-filechooser-do-portal">Janelas de abrir/salvar não abrem (FileChooser do portal)</h2>
 <p>Sintoma: o diálogo de <strong>abrir/salvar</strong> não aparece — baixar um arquivo no navegador, salvar como, abrir uma pasta no Zed. No journal:</p>
@@ -179,12 +163,12 @@ sudo bash scripts/50-configs.sh   # instala o service de D-Bus</code></pre></div
 <p>Correção: o msbos instala <code>~/.config/xdg-desktop-portal/niri-portals.conf</code> fixando <code>org.freedesktop.impl.portal.FileChooser=gtk;</code>. Se o arquivo estiver ausente, rode <code>sudo bash scripts/50-configs.sh</code> e reinicie o portal (apps abertos precisam ser reabertos):</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>systemctl --user restart xdg-desktop-portal.service</code></pre></div>
 <h2 id="terminal-sem-transparência-ou-blur">Terminal sem transparência ou blur</h2>
-<p>O blur do alacritty usa <code>background-effect</code>, recurso do <strong>niri 26.04+</strong>. Em uma versão mais antiga, o config inteiro falha ao carregar (nó inesperado). Confira:</p>
+<p>O blur do terminal usa <code>background-effect</code>, recurso do <strong>niri 26.04+</strong>. Em uma versão mais antiga, o config inteiro falha ao carregar (nó inesperado). Confira:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>niri --version
 niri validate</code></pre></div>
 <p>Se o <code>niri</code> for mais antigo que 26.04, remova os blocos <code>background-effect { blur true }</code> do <code>~/.config/niri/config.kdl</code> e recarregue:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>niri msg action load-config-file</code></pre></div>
-<p>A transparência do alacritty (<code>opacity = 0.85</code>) é multiplicada pela regra global do niri (<code>opacity 0.90</code>), resultando em ~0.77 na tela. Isso é esperado.</p>
+<p>A transparência do ghostty (<code>background-opacity = 0.85</code>) é multiplicada pela regra global do niri (<code>opacity 0.90</code>), resultando em ~0.77 na tela. Isso é esperado.</p>
 <h2 id="flatpak-not-allowed-to-query-parental-controls-data">Flatpak: “Not allowed to query parental controls data”</h2>
 <p>Se o <code>accounts-daemon</code> da sua versão do Fedora expõe a interface <code>com.endlessm.ParentalControls</code> e o pacote <code>malcontent</code> está ausente, todo <code>flatpak run</code> falha (flatpak/flatpak#6142). O msbos protege/instala o <code>malcontent</code> quando detecta esse build.</p>
 <p>Confira:</p>
@@ -200,7 +184,8 @@ sudo systemctl try-restart accounts-daemon</code></pre></div>
 ps aux --sort=-rss | head -15
 zramctl
 balooctl6 status</code></pre></div>
-<ul><li>O Baloo (indexador do Dolphin) é desligado pelo <code>20-stack.sh</code>; se estiver ativo, rode <code>balooctl6 disable</code>.</li><li>O zram é swap comprimido, não uma redução direta do uso de RAM; ele evita travar quando a memória aperta.</li><li>Flatpaks e Electron apps costumam ser os maiores consumidores. Feche-os para medir o idle.</li></ul>
+<ul><li>Um indexador de arquivos pesa no boot: se você usa o Nautilus, o <code>localsearch</code> pode ser</li></ul>
+<p>desligado com <code>systemctl --user mask localsearch-3</code>; <code>balooctl6 disable</code>. - O zram é swap comprimido, não uma redução direta do uso de RAM; ele evita travar quando a memória aperta. - Flatpaks e Electron apps costumam ser os maiores consumidores. Feche-os para medir o idle.</p>
 <h2 id="zram-não-está-ativo">zram não está ativo</h2>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>zramctl
 swapon --show
@@ -222,9 +207,7 @@ grep -o 'nvidia-drm.modeset=1' /proc/cmdline</code></pre></div>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>__GLX_VENDOR_LIBRARY_NAME=mesa nome-do-app</code></pre></div></li><li>Se o driver não instalou, rode <code>sudo bash scripts/10-gpu.sh</code> e reinicie.</li></ul>
 <h2 id="recuperar-arquivos-e-voltar-atrás">Recuperar arquivos e voltar atrás</h2>
 <ul><li><p>Todo arquivo sobrescrito tem um backup ao lado, com sufixo <code>.msbos-bak</code>. Para restaurar:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>cp -a /caminho/arquivo.msbos-bak /caminho/arquivo</code></pre></div></li><li>Configs pessoais (<code>niri/config.kdl</code>, <code>noctalia/config.toml</code>, <code>.zshrc</code>, <code>alacritty.toml</code>, <code>zed/*</code>) não são sobrescritas. Para voltar ao padrão, apague o arquivo e rode <code>sudo bash scripts/50-configs.sh</code>.</li><li><strong>Não há desinstalador automático.</strong> O sistema continua sendo Fedora; pacotes instalados podem ser removidos manualmente e configs restauradas pelos backups. Se você quiser voltar a usar o shell do Plasma, reinstale os pacotes do Plasma e reative o <code>plasmalogin</code> (ou reinstale a base). O <code>--skip-remove</code> evita a remoção em uma próxima execução.</li><li><p>Para interromper a remoção agendada do Plasma antes do reboot:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo systemctl disable msbos-remove-plasma.service</code></pre></div>
-<p>Isso mantém os pacotes; o login ainda usa o greetd/niri até você reativar o <code>plasmalogin</code>.</p></li></ul>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>cp -a /caminho/arquivo.msbos-bak /caminho/arquivo</code></pre></div></li><li>Configs pessoais (<code>niri/config.kdl</code>, <code>noctalia/config.toml</code>, <code>.zshrc</code>, <code>ghostty/config</code>, <code>zed/*</code>) não são sobrescritas. Para voltar ao padrão, apague o arquivo e rode <code>sudo bash scripts/50-configs.sh</code>.</li><li><strong>Não há desinstalador automático.</strong> O sistema continua sendo Fedora; pacotes instalados podem ser removidos manualmente e as configs restauradas pelos backups. Para voltar a um desktop completo, instale um grupo de desktop do Fedora (por exemplo <code>dnf group install "GNOME"</code>) e reative o display manager dele; o greetd/niri continua sendo o login até você escolher o contrário.</li></ul>
 <h2 id="coletar-informações-para-pedir-ajuda">Coletar informações para pedir ajuda</h2>
 <p>Inclua no relato:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>cat /etc/fedora-release
@@ -238,7 +221,7 @@ free -h</code></pre></div>
       </div>
       <nav class="doc-pager" aria-label="Paginação"><a href="arquitetura.html" class="prev"><span>Anterior</span>Arquitetura</a><a href="migracao-msbos.html" class="next"><span>Próximo</span>Migração</a></nav>
     </article>
-    <aside class="toc" aria-label="Nesta página"><h2>Nesta página</h2><ul><li class="depth-2"><a href="#diagnóstico-rápido">Diagnóstico rápido</a></li><li class="depth-2"><a href="#a-instalação-falhou">A instalação falhou</a></li><li class="depth-3"><a href="#dnf-checksum-doesnt-match-ou-404-de-repodata">dnf: “checksum doesn't match” ou 404 de repodata</a></li><li class="depth-3"><a href="#sem-espaço-em-disco">Sem espaço em disco</a></li><li class="depth-3"><a href="#o-prompt-não-aparece--instalação-não-interativa">O prompt não aparece / instalação não interativa</a></li><li class="depth-3"><a href="#anacondakickstart-o-script-não-funciona-no-post">Anaconda/Kickstart: o script não funciona no %post</a></li><li class="depth-2"><a href="#vm-com-tela-preta-ou-cursor-invertido">VM com tela preta ou cursor invertido</a></li><li class="depth-3"><a href="#o-login-não-completa-e-a-tela-trava">O login não completa e a tela trava</a></li><li class="depth-2"><a href="#o-login-não-aparece-ou-volta-para-o-greeter">O login não aparece ou volta para o greeter</a></li><li class="depth-2"><a href="#o-shell-do-plasma-continua-instalado">O shell do Plasma continua instalado</a></li><li class="depth-2"><a href="#wallpaper-não-aparece-na-tela-de-login">Wallpaper não aparece na tela de login</a></li><li class="depth-2"><a href="#uma-configuração-do-noctalia-não-pega">Uma configuração do Noctalia “não pega”</a></li><li class="depth-2"><a href="#apps-claros-ou-sem-o-breeze-dark">Apps claros ou sem o Breeze Dark</a></li><li class="depth-2"><a href="#app-electrontauri-não-lê-o-keychain-secret-service">App Electron/Tauri não lê o keychain (Secret Service)</a></li><li class="depth-2"><a href="#janelas-de-abrirsalvar-não-abrem-filechooser-do-portal">Janelas de abrir/salvar não abrem (FileChooser do portal)</a></li><li class="depth-2"><a href="#terminal-sem-transparência-ou-blur">Terminal sem transparência ou blur</a></li><li class="depth-2"><a href="#flatpak-not-allowed-to-query-parental-controls-data">Flatpak: “Not allowed to query parental controls data”</a></li><li class="depth-2"><a href="#ram-acima-do-esperado">RAM acima do esperado</a></li><li class="depth-2"><a href="#zram-não-está-ativo">zram não está ativo</a></li><li class="depth-2"><a href="#monitores-escala-e-rotação">Monitores, escala e rotação</a></li><li class="depth-2"><a href="#nvidia-e-híbridos">NVIDIA e híbridos</a></li><li class="depth-2"><a href="#recuperar-arquivos-e-voltar-atrás">Recuperar arquivos e voltar atrás</a></li><li class="depth-2"><a href="#coletar-informações-para-pedir-ajuda">Coletar informações para pedir ajuda</a></li></ul></aside>
+    <aside class="toc" aria-label="Nesta página"><h2>Nesta página</h2><ul><li class="depth-2"><a href="#diagnóstico-rápido">Diagnóstico rápido</a></li><li class="depth-2"><a href="#a-instalação-falhou">A instalação falhou</a></li><li class="depth-3"><a href="#dnf-checksum-doesnt-match-ou-404-de-repodata">dnf: “checksum doesn't match” ou 404 de repodata</a></li><li class="depth-3"><a href="#sem-espaço-em-disco">Sem espaço em disco</a></li><li class="depth-3"><a href="#o-prompt-não-aparece--instalação-não-interativa">O prompt não aparece / instalação não interativa</a></li><li class="depth-3"><a href="#anacondakickstart-o-script-não-funciona-no-post">Anaconda/Kickstart: o script não funciona no %post</a></li><li class="depth-2"><a href="#vm-com-tela-preta-ou-cursor-invertido">VM com tela preta ou cursor invertido</a></li><li class="depth-3"><a href="#o-login-não-completa-e-a-tela-trava">O login não completa e a tela trava</a></li><li class="depth-2"><a href="#o-login-não-aparece-ou-volta-para-o-greeter">O login não aparece ou volta para o greeter</a></li><li class="depth-2"><a href="#wallpaper-não-aparece-na-tela-de-login">Wallpaper não aparece na tela de login</a></li><li class="depth-2"><a href="#uma-configuração-do-noctalia-não-pega">Uma configuração do Noctalia “não pega”</a></li><li class="depth-2"><a href="#apps-claros-ou-sem-o-dark-do-gnome">Apps claros (ou sem o dark do GNOME)</a></li><li class="depth-2"><a href="#app-electrontauri-não-lê-o-keychain-secret-service">App Electron/Tauri não lê o keychain (Secret Service)</a></li><li class="depth-2"><a href="#janelas-de-abrirsalvar-não-abrem-filechooser-do-portal">Janelas de abrir/salvar não abrem (FileChooser do portal)</a></li><li class="depth-2"><a href="#terminal-sem-transparência-ou-blur">Terminal sem transparência ou blur</a></li><li class="depth-2"><a href="#flatpak-not-allowed-to-query-parental-controls-data">Flatpak: “Not allowed to query parental controls data”</a></li><li class="depth-2"><a href="#ram-acima-do-esperado">RAM acima do esperado</a></li><li class="depth-2"><a href="#zram-não-está-ativo">zram não está ativo</a></li><li class="depth-2"><a href="#monitores-escala-e-rotação">Monitores, escala e rotação</a></li><li class="depth-2"><a href="#nvidia-e-híbridos">NVIDIA e híbridos</a></li><li class="depth-2"><a href="#recuperar-arquivos-e-voltar-atrás">Recuperar arquivos e voltar atrás</a></li><li class="depth-2"><a href="#coletar-informações-para-pedir-ajuda">Coletar informações para pedir ajuda</a></li></ul></aside>
   </div>
 </div>
 </main>

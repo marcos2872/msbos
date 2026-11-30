@@ -5,7 +5,7 @@
 msbos is installed **on top of an existing Fedora** (route C): there is no custom ISO.
 `install.sh` runs seven base idempotent steps (+ the opt-in zoom step and two migration steps,
 no-ops on a fresh install), installs packages, configures services and applies the tuning.
-Replacing the Plasma shell with niri/Noctalia only takes effect after a reboot.
+Replacing the current session with niri/Noctalia only takes effect after a reboot.
 
 ## Before you start
 
@@ -17,22 +17,19 @@ Replacing the Plasma shell with niri/Noctalia only takes effect after a reboot.
 - Back up anything important. The installer creates `.msbos-bak` backups of files it
   overwrites, but that is not a replacement for your own backup.
 
-The recommended base is **Fedora KDE**: the script removes only the Plasma *shell* (desktop,
-workspace and Plasma Login Manager) and **keeps the KDE apps**. A **minimal** Fedora install
-also works and produces an even leaner system; in that case the script adds the missing
-stack and KDE apps.
+The recommended base is **Fedora Everything** (netinstall) with **“Minimal Install”**: the
+script installs the whole desktop on top (niri, Noctalia, GNOME apps, ghostty) and removes
+nothing. An existing install also works — msbos only adds.
 
 ## Choose the base
 
 | Image | Purpose | Download |
 |---|---|---|
-| **Fedora KDE** (Live ISO) | Recommended base; already includes the KDE apps | <https://fedoraproject.org/kde/download> |
-| **Fedora Everything** (netinstall) | Minimal install — choose **“Minimal Install”** in Anaconda | <https://fedoraproject.org/misc> |
+| **Fedora Everything** (netinstall) | Recommended base — choose **“Minimal Install”** in Anaconda | <https://fedoraproject.org/misc> |
 
 Direct mirrors (replace `44` with the desired version; the full list is at
 <https://mirrors.fedoraproject.org>):
 
-- KDE: <https://download.fedoraproject.org/pub/fedora/linux/releases/44/KDE/x86_64/iso/>
 - Everything: <https://download.fedoraproject.org/pub/fedora/linux/releases/44/Everything/x86_64/iso/>
 
 Check the checksum against the `-CHECKSUM` files and, if possible, the Fedora OpenPGP
@@ -40,14 +37,14 @@ signature before installing.
 
 ## Testing in a VM
 
-**niri rejects software rendering** (llvmpipe) by design. **Enable 3D before installing** — once
-the Plasma shell is gone, a VM without 3D is left with a text console only. A VM needs **virtio-gpu with 3D
+**niri rejects software rendering** (llvmpipe) by design. **Enable 3D before installing** —
+a VM without 3D is left with a text console only (there is no Plasma to fall back to). A VM needs **virtio-gpu with 3D
 acceleration** and **GL on Spice**; otherwise the session stays black. The `qxl` adapter,
 common in VMs, does not work with niri.
 
 ```bash
 virt-install --name msbos --memory 4096 --vcpus 3 --disk size=25 \
-  --cdrom /path/to/Fedora-KDE-Desktop-Live-44.x86_64.iso \
+  --cdrom /path/to/Fedora-Everything-netinst-x86_64-45.iso \
   --os-variant fedora-unknown \
   --graphics spice,gl=on --video virtio,accel3d=yes
 ```
@@ -113,11 +110,10 @@ preserving the installation variables.
 | Option | Effect |
 |---|---|
 | `--dry-run` | Simulates everything: installs nothing, removes nothing, writes nothing and does not access the network |
-| `--yes`, `-y` | Authorizes destructive operations (Plasma shell removal and old-artifact cleanup) without asking |
+| `--yes`, `-y` | Authorizes destructive operations (old-artifact cleanup) without asking |
 | `--no-greeter` | Does not add the Terra repository; uses greetd's default greeter |
 | `--user NAME` | Target user for the configuration (default: whoever invoked sudo) |
 | `--gpu-profile P` | Forces `auto`, `intel`, `amd`, `nvidia`, `hybrid` or `none` |
-| `--skip-remove` | Never removes packages; only installs and adjusts services |
 | `--with LIST` | Optional apps to install: catalog ids separated by commas (`--with zed,brave,node`), `all` or `none`. Without `--with` and with a terminal, the installer opens the **selection screen** |
 | `--agents ask\|pi\|opencode\|none` | User's AI agent: installs the CLI and `agents-config` (branch `pi` or `main`) + `sync.sh`. `ask` (default) prompts when a terminal is available |
 | `--with-niri-zoom` | Installs niri with per-output zoom (opt-in fork of PR niri#3246; builds in podman and uses `/usr/local/bin/niri`). With a terminal the selection screen already asks — use the flag to install non-interactively |
@@ -133,19 +129,18 @@ The same options work with the bootstrap, for example
 | Step | Summary |
 |---|---|
 | `10-gpu.sh` | Detects Intel/AMD/NVIDIA (including hybrid setups) and installs the right driver |
-| `20-stack.sh` | Installs niri, Noctalia, greetd, audio, utilities, apps and schedules Plasma shell removal |
+| `20-stack.sh` | Installs niri, Noctalia, greetd, audio, utilities, GNOME apps and the ghostty terminal |
 | `25-devtools.sh` | gcc/make, Rust, Node via nvm, pnpm/yarn and virtualization (KVM/libvirt) |
 | `30-services.sh` | Puts greetd on boot, masks other display managers and disables unnecessary daemons |
 | `40-tuning.sh` | zram, memory sysctls, btrfs compression, CPU governor and oomd |
-| `50-configs.sh` | Configures niri, Noctalia, Breeze Dark, greetd/PAM, wallpapers, Zed, zsh and default apps |
+| `50-configs.sh` | Configures niri, Noctalia, the GNOME dark theme, greetd/PAM, wallpapers, Zed, zsh and default apps |
 | `60-agent-skill.sh` | Installs the privileged helper (polkit), the root lists and the `msbos` skill for AI agents |
 
 Details for each step: [Architecture and steps](arquitetura.en.md).
 
-**Nothing is stopped in the current session.** Plasma keeps working until reboot; the Plasma
-shell removal is scheduled for the next boot, before login, through
-`msbos-remove-plasma.service`. This avoids killing the session in the middle of a dnf
-transaction.
+**Nothing is stopped in the current session.** An existing desktop keeps working until
+reboot; greetd takes over the boot on the next start, and nothing is removed in the live
+session.
 
 Each completed step leaves a marker in `/var/lib/msbos/steps/`. If a step fails, the
 installer prints the error code, the history and how to resume.
@@ -219,7 +214,7 @@ That command installs three files and does **not** install the desktop right awa
 
 On the first boot the unit downloads and runs `install.sh` (capped at 2 h). On success it writes
 the `/var/lib/msbos/firstboot.done` marker and disables itself — the next login is already the
-msbos desktop, with the Plasma shell removal scheduled as usual. On failure it retries on the
+msbos desktop, ready for greetd/niri. On failure it retries on the
 following boots and gives up after 3 attempts (counter in
 `/var/lib/msbos/firstboot.attempts`). It **never reboots** the machine.
 

@@ -14,6 +14,16 @@ Item {
 
     property bool open: false
 
+    IpcHandler {
+        target: "notifications"
+        function toggle() {
+            root.open = !root.open;
+        }
+        function close() {
+            root.open = false;
+        }
+    }
+
     NotificationServer {
         id: servidor
 

@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Networking
 import Quickshell.Bluetooth
@@ -18,6 +19,17 @@ Item {
 
     PwObjectTracker {
         objects: [Pipewire.defaultAudioSink]
+    }
+
+    // abre/fecha por IPC (útil para atalho e para teste): quickshell ipc call controlcenter toggle
+    IpcHandler {
+        target: "controlcenter"
+        function toggle() {
+            root.open = !root.open;
+        }
+        function close() {
+            root.open = false;
+        }
     }
 
     readonly property var audio: Pipewire.defaultAudioSink?.audio ?? null

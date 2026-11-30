@@ -60,8 +60,10 @@ O quickshell **faz hot-reload**: salvar qualquer `.qml` reinicia o shell sozinho
 também atende ao IPC, que é o que os atalhos chamam:
 
 ```bash
-quickshell ipc call launcher toggle   # abre/fecha (Super+Space)
+quickshell ipc call launcher toggle        # abre/fecha o Spotlight (Super+Space)
 quickshell ipc call launcher close
+quickshell ipc call controlcenter toggle   # central de controle
+quickshell ipc call notifications toggle   # central de notificações
 ```
 
 A bandeja da barra mostra os ícones dos apps (clique esquerdo aciona, direito abre o menu no

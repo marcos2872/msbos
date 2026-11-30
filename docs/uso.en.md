@@ -60,8 +60,10 @@ quickshell **hot-reloads**: saving any `.qml` restarts the shell by itself. The 
 answers IPC, which is what the shortcuts call:
 
 ```bash
-quickshell ipc call launcher toggle   # open/close (Super+Space)
+quickshell ipc call launcher toggle        # open/close Spotlight (Super+Space)
 quickshell ipc call launcher close
+quickshell ipc call controlcenter toggle   # control center
+quickshell ipc call notifications toggle   # notification center
 ```
 
 The bar tray shows app icons (left click activates, right click opens the menu at the click

@@ -38,10 +38,6 @@ else
 fi
 log "config: configurando para o usuário: ${TU} (${TU_HOME})"
 
-# Se instalado, Plasma Welcome continua disponível para abertura manual. A
-# chave imutável desativa somente a página de novidades pós-update do Plasma.
-install_file "etc/xdg/plasma-welcomerc" "/etc/xdg/plasma-welcomerc"
-
 # ─── 1. niri ────────────────────────────────────────────────────────────────
 # Config do USUÁRIO: só instala se não existir (install_file_once) — o niri
 # substitui TODOS os binds default quando o config define qualquer bind, então
@@ -625,14 +621,7 @@ if [[ -f /usr/share/applications/org.kde.elisa.desktop ]] || [[ ${DRY_RUN} == 1 
   ok "Elisa definido como player de áudio padrão"
 fi
 
-# ─── 6c. Atalho para o módulo Usuários do System Settings ───────────────────
-# kcm_users vem de plasma-workspace-libs (instalado no 20-stack); o shell do
-# Plasma é removido, mas o módulo continua disponível. O atalho evita abrir o
-# System Settings inteiro.
-install_file "applications/msbos-usuarios.desktop" \
-  "${TU_HOME}/.local/share/applications/msbos-usuarios.desktop"
-
-# ─── 7. Terminal: tema do alacritty + zsh com autocomplete + fastfetch ─────
+# ─── 7. Terminal: ghostty + zsh com autocomplete + fastfetch ───────────────
 # Também install_file_once: .zshrc, alacritty.toml e o config do fastfetch são
 # configs pessoais. O config do fastfetch só mostra as informações que
 # descrevem o msbos (niri, zram, monitores) — ver assets/fastfetch/config.jsonc.
@@ -689,13 +678,6 @@ if [[ -f /etc/xdg/autostart/sealertauto.desktop || ${DRY_RUN} == 1 ]]; then
   run_cmd chmod 755 /usr/local/bin/msbos-seapplet
   install_file_once "autostart/sealertauto.desktop" "${TU_HOME}/.config/autostart/sealertauto.desktop"
   ok "autostart: seapplet com patch (notificação órfã não derruba mais o applet)"
-fi
-if [[ -f /etc/xdg/autostart/org.kde.xwaylandvideobridge.desktop || ${DRY_RUN} == 1 ]]; then
-  # XwaylandVideoBridge: o .desktop do KDE não tem OnlyShowIn — sobe em
-  # qualquer sessão e, sob o niri (sem tray do Plasma), vira uma janela que
-  # não fecha. Desligado com Hidden=true (apague para reativar).
-  install_file_once "autostart/org.kde.xwaylandvideobridge.desktop" "${TU_HOME}/.config/autostart/org.kde.xwaylandvideobridge.desktop"
-  ok "autostart: XwaylandVideoBridge desligado (janela fantasma no niri)"
 fi
 if [[ ${GREETER_SYNC_READY} == 1 ]]; then
   # Instalação limpa: o Noctalia só sobe no primeiro login, então o Sync Now

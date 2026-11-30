@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 30-services.sh — ajusta serviços do systemd para um desktop enxuto:
-#   greetd no lugar do Plasma Login Manager, menos daemons residentes,
-#   zram/oomd/tuned ligados e o socket rootless do Podman (lazydocker sem sudo).
+#   greetd assume o boot, menos daemons residentes, zram/oomd/tuned ligados e
+#   o socket rootless do Podman (lazydocker sem sudo).
 #
 # Importante: nada é PARADO agora (isso derrubaria a sessão gráfica atual).
 # As mudanças valem a partir do próximo boot.
@@ -33,15 +33,10 @@ on() {  # habilita no boot
   log "serviço: '${s}' habilitado no boot"
 }
 
-# ─── 1. Display manager: greetd assume; o DM do desktop atual sai de cena ───
-# Fedora KDE usa o Plasma Login Manager (plasmalogin): ele é mascarado aqui e
-# removido no próximo boot pelo msbos-remove-plasma.service. gdm/sddm também
-# são mascarados (bases alternativas). Nada é PARADO agora: mascarar só vale
-# a partir do próximo boot.
-if rpm -q plasma-login-manager >/dev/null 2>&1; then
-  off plasmalogin
-  mask plasmalogin
-fi
+# ─── 1. Display manager: greetd assume o boot ───────────────────
+# Uma base mínima não traz DM nenhum; gdm/sddm são mascarados para o caso de
+# uma base com desktop (ou uma instalação anterior) já os ter. Nada é PARADO
+# agora: mascarar só vale a partir do próximo boot.
 if rpm -q gdm >/dev/null 2>&1; then
   off gdm
   mask gdm
@@ -145,8 +140,7 @@ log "serviço: pcscd sobe sob demanda (socket) — mantido assim"
 # auditd, ModemManager e switcheroo-control FICAM: auditoria/SELinux, modem WWAN
 # e seleção de GPU dependem de hardware e mexem em estabilidade.
 
-# wizard de primeiro login do Plasma: sem efeito sob o niri (o pacote sai na
-# remoção do shell; mascarado aqui para o caso de --skip-remove)
+# wizard de primeiro login de uma base com Plasma: sem efeito sob o niri
 if rpm -q plasma-setup >/dev/null 2>&1; then
   off plasma-setup
   mask plasma-setup

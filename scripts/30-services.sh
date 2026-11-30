@@ -46,6 +46,13 @@ if rpm -q sddm >/dev/null 2>&1; then
   mask sddm
 fi
 on greetd
+# O greetd só tem Alias=display-manager.service, que quem puxa é o
+# graphical.target. O "Minimal Install" sobe em multi-user.target: sem isto o
+# boot para no console de texto e o greeter nunca aparece.
+if [[ "$(systemctl get-default 2>/dev/null)" != graphical.target ]]; then
+  run_cmd systemctl set-default graphical.target
+  log "boot: alvo padrão → graphical.target (era $(systemctl get-default 2>/dev/null || echo '?'))"
+fi
 
 # ─── 2. Usuário do greeter (noctalia-greeter) ───────────────────────────────
 if command -v noctalia-greeter-session >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then

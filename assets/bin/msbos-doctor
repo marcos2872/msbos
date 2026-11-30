@@ -155,6 +155,12 @@ case ${estado_greetd} in
   masked)  er 'greetd está mascarado — o login gráfico não sobe' ;;
   *)       av "greetd não habilitado no boot (estado: ${estado_greetd:-?})" ;;
 esac
+alvo_boot="$(systemctl get-default 2>/dev/null || true)"
+if [[ ${alvo_boot} == graphical.target ]]; then
+  ok 'boot em graphical.target'
+else
+  er "boot em '${alvo_boot:-?}': o greetd não sobe — sudo systemctl set-default graphical.target"
+fi
 
 if unit_active greetd; then
   ok 'greetd ativo agora'

@@ -360,7 +360,7 @@ Files owned by msbos — `/etc/xdg/niri/config.kdl`, theme assets, wallpapers, h
 ## Login screen (greetd + Noctalia Greeter)
 
 `greetd` is the session's display manager. **Noctalia Greeter** comes from the community **Terra**
-repository; with `--no-greeter`, greetd uses its default text greeter and Noctalia remains the
+repository; with `--no-greeter`, greetd uses `agreety` (text login that starts niri) and Noctalia remains the
 session shell.
 
 `90-greeter-sync.toml` enables **Auto-Sync**: changes to wallpaper, palette, theme and font are

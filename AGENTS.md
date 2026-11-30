@@ -41,7 +41,7 @@ checks pós-instalação.
 |---|---|
 | `--dry-run` | Simula tudo (não instala, não remove, não escreve) |
 | `--yes`, `-y` | Autoriza operações destrutivas (limpeza de artefatos antigos) sem perguntar |
-| `--no-greeter` | Não adiciona o repo Terra (usa o greeter padrão do greetd) |
+| `--no-greeter` | Não adiciona o repo Terra (login em texto pelo `agreety` do greetd) |
 | `--user NOME` | Usuário-alvo da configuração (padrão: quem chamou o sudo) |
 | `--gpu-profile P` | Força `auto\|intel\|amd\|nvidia\|hybrid\|none` |
 | `--with LISTA` | Apps opcionais a instalar: csv de ids do catálogo, `all` ou `none`. Sem `--with` e com terminal, abre a tela de seleção |
@@ -80,11 +80,11 @@ use `./install.sh --dry-run` (ou `--user NOME`). Depende de `shellcheck`
 Fedora.
 
 Variáveis de ambiente — contrato entre `install.sh` e as etapas: `DRY_RUN`, `YES`, `NO_GREETER`,
-`TARGET_USER`, `GPU_PROFILE`, `WITH_NIRI_ZOOM`, `EXTRAS` (`ask|all|none`) e
+`TARGET_USER`, `GPU_PROFILE`, `WITH_NIRI_ZOOM`, `MSBOS_WITH` (csv da seleção) e
 `AGENTS` (`ask|pi|opencode|none`), todas exportadas pelo orquestrador. As perguntas são feitas
 pelos helpers `pergunta_sn` (padrão NÃO) e `pergunta_escolha` (menu) de `lib/common.sh`, que não
-perguntam quando não há terminal ou com `--yes` — nesse caso vale o perfil enxuto (`EXTRAS=none`
-e o último item do menu, `nenhum`, para `AGENTS`).
+perguntam quando não há terminal ou com `--yes` — nesse caso valem os **padrões do catálogo** (o
+perfil de dev; para o enxuto, passe `--with none`) e o último item do menu, `nenhum`, para `AGENTS`.
 
 Checks pós-instalação (no sistema instalado): `msbos-doctor` (inclui o **snapshot de
 desempenho**: boot, serviços rodando/habilitados, zram e top 5 por RSS), `systemctl status greetd`,

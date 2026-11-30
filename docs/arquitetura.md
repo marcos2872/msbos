@@ -124,20 +124,22 @@ O driver efetivo só vale depois do reboot.
 ### `20-stack.sh` — stack, apps e terminal
 
 - **Núcleo**: `greetd`, `niri`, `noctalia`, `jemalloc`, PipeWire/WirePlumber, portais
-  (`xdg-desktop-portal` + `-gtk` + `-gnome`), polkit, udisks2/gvfs, NetworkManager, tuned,
-  fontes Noto, cursor Breeze, `gnome-keyring`, `flatpak`, `zram-generator`, plymouth e o tema
+  (`xdg-desktop-portal` + `-gtk` + `-gnome`), polkit, udisks2/gvfs (+ `gvfs-smb`), NetworkManager
+  (+ `-wifi`), tuned, fontes Noto, cursor Breeze, `gnome-keyring` (+ `-pam`, que destranca o cofre
+  no login), `flatpak`, `zram-generator`, plymouth e o tema
   Plymouth spinner.
-- **Energia**: usa `tuned-ppd` se presente; senão instala `power-profiles-daemon`.
+- **Energia**: `tuned-ppd`; um `power-profiles-daemon` já presente é trocado (conflita com o tuned).
 - **Utilitários**: fastfetch, brightnessctl, playerctl, ntfs-3g, exfatprogs, dosfstools, fonte
-  de emoji, `xdg-user-dirs`, `swaybg`, `wlsunset`, `ddcutil`, `pipewire-alsa`. Com placa sem
-  fio, `NetworkManager-wifi` (o `@core` não traz) e, com driver Intel (`iwlwifi`/`btintel`), o
-  firmware de Wi-Fi e Bluetooth da Intel, que fica fora do "Minimal Install".
+  de emoji, `xdg-user-dirs`, `swaybg`, `wlsunset`, `ddcutil`, `pipewire-alsa`, `alsa-sof-firmware` e
+  `alsa-ucm` (áudio de notebooks recentes). Com driver Intel (`iwlwifi`/`btintel`), o firmware de
+  Wi-Fi e Bluetooth da Intel, que fica fora do "Minimal Install".
 - **Apps GNOME**: `nautilus`, `gnome-text-editor`, `papers`, `loupe`, `file-roller`,
   `gnome-calculator`, `baobab`, `gnome-disk-utility`, `gnome-system-monitor`,
   `seahorse`, `decibels`, `showtime` e `mate-polkit` (agente polkit da sessão), mais os codecs
   GStreamer e os thumbnailers do Nautilus (só recomendados pelos apps). Vão numa transação única
   com `--skip-unavailable`: pacote fora do repo gera aviso, não aborta. O
-  `tests/pacotes-resolvem.sh` (job `pacotes` do CI) confere que todos existem e se resolvem.
+  `tests/pacotes-resolvem.sh` (job `pacotes` do CI) confere que todos existem e se resolvem. Sem o
+  ghostty (COPR fora do ar), instala o `foot` como terminal de reserva.
 - **Terminal**: o `ghostty` (repo COPR `scottames`, instalado como asset em
   `assets/yum.repos.d/copr-ghostty.repo`) mais zsh, autosuggestions, syntax highlighting, fzf,
   bash-completion e a fonte JetBrains Mono.

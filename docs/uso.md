@@ -366,7 +366,7 @@ ausentes.
 ## Tela de login (greetd + Noctalia Greeter)
 
 O `greetd` é o display manager da sessão. O **Noctalia Greeter** vem do repositório
-comunitário **Terra**; com `--no-greeter`, o greetd usa o greeter padrão em texto e o
+comunitário **Terra**; com `--no-greeter`, o greetd usa o `agreety` (login em texto, que abre o niri) e o
 Noctalia continua sendo o shell da sessão.
 
 O `90-greeter-sync.toml` liga o **Auto-Sync**: mudanças de wallpaper, paleta, tema e fonte são

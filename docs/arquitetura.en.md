@@ -126,20 +126,22 @@ The effective driver only applies after reboot.
 ### `20-stack.sh` — stack, apps and terminal
 
 - **Core**: `greetd`, `niri`, `noctalia`, `jemalloc`, PipeWire/WirePlumber, portals
-  (`xdg-desktop-portal` + `-gtk` + `-gnome`), polkit, udisks2/gvfs, NetworkManager, tuned,
-  Noto fonts, the Breeze cursor, `gnome-keyring`, `flatpak`, `zram-generator`, plymouth and the
+  (`xdg-desktop-portal` + `-gtk` + `-gnome`), polkit, udisks2/gvfs (+ `gvfs-smb`), NetworkManager
+  (+ `-wifi`), tuned, Noto fonts, the Breeze cursor, `gnome-keyring` (+ `-pam`, which unlocks the
+  keyring at login), `flatpak`, `zram-generator`, plymouth and the
   Plymouth spinner theme.
-- **Power**: uses `tuned-ppd` when present; otherwise installs `power-profiles-daemon`.
+- **Power**: `tuned-ppd`; an existing `power-profiles-daemon` is swapped out (it conflicts with tuned).
 - **Utilities**: fastfetch, brightnessctl, playerctl, ntfs-3g, exfatprogs, dosfstools, an emoji
-  font, `xdg-user-dirs`, `swaybg`, `wlsunset`, `ddcutil`, `pipewire-alsa`. With a wireless card,
-  `NetworkManager-wifi` (`@core` does not ship it) and, with an Intel driver (`iwlwifi`/`btintel`),
-  Intel's Wi-Fi and Bluetooth firmware, which the "Minimal Install" leaves out.
+  font, `xdg-user-dirs`, `swaybg`, `wlsunset`, `ddcutil`, `pipewire-alsa`, `alsa-sof-firmware` and
+  `alsa-ucm` (audio on recent laptops). With an Intel driver (`iwlwifi`/`btintel`), Intel's Wi-Fi
+  and Bluetooth firmware, which the "Minimal Install" leaves out.
 - **GNOME apps**: `nautilus`, `gnome-text-editor`, `papers`, `loupe`, `file-roller`,
   `gnome-calculator`, `baobab`, `gnome-disk-utility`, `gnome-system-monitor`,
   `seahorse`, `decibels`, `showtime` and `mate-polkit` (the session's polkit agent), plus the
   GStreamer codecs and Nautilus thumbnailers (only recommended by the apps). They go in a single
   transaction with `--skip-unavailable`: a package missing from the repos warns instead of
-  aborting. `tests/pacotes-resolvem.sh` (CI job `pacotes`) checks they all exist and resolve.
+  aborting. `tests/pacotes-resolvem.sh` (CI job `pacotes`) checks they all exist and resolve. Without
+  ghostty (COPR down), `foot` is installed as a fallback terminal.
 - **Terminal**: `ghostty` (COPR `scottames`, installed as the asset
   `assets/yum.repos.d/copr-ghostty.repo`) plus zsh, autosuggestions, syntax highlighting, fzf,
   bash-completion and the JetBrains Mono font.

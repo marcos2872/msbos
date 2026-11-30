@@ -103,7 +103,14 @@ else
   fi
 fi
 
-# ─── 5. conferências ───────────────────────────────────────────────────────
+# ─── 5. Dock do msbos (menor que o padrão do MacShell) ─────────────────────
+# O MacShell lê ~/.config/macdock/settings.json; sem o arquivo vale o padrão
+# dele (ícone de 52 px). O msbos entrega um Dock discreto (26 px) — install_file_once:
+# quem já ajustou pela GUI (Desktop & Dock) nunca perde a escolha.
+install_file_once "macdock/settings.json" "${TU_HOME}/.config/macdock/settings.json"
+run_cmd chown "${TU}:${TU}" "${TU_HOME}/.config/macdock/settings.json" 2>/dev/null || true
+
+# ─── 6. conferências ───────────────────────────────────────────────────────
 if [[ ${DRY_RUN} != 1 ]]; then
   [[ -f ${DEST}/shell.qml ]] || { err "macshell: ${DEST}/shell.qml ausente"; exit 1; }
   if [[ -x ${TU_HOME}/.local/bin/macshell-start ]]; then

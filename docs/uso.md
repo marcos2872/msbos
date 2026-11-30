@@ -59,6 +59,10 @@ Ele é instalado pela etapa `57-macshell.sh`, **sempre num commit fixo conferido
 | `~/.config/macwidgets/settings.json` | widgets do desktop |
 | `~/.local/bin/macshell-start` | o script que o `hyprland.lua` chama no login (reinicia o shell se ele cair) |
 
+O msbos entrega o Dock **discreto** (ícones de 26 px, metade do padrão do MacShell) via
+`~/.config/macdock/settings.json`, instalado só uma vez — se você ajustar em *Settings* →
+*Desktop & Dock*, a sua escolha vence.
+
 O grosso da configuração é pela **interface**: clique no logo da barra →
 *Settings* (ou `qs -c MacShell ipc call settings open`). Lá ficam Dock (tamanho, auto-hide,
 ampliação), menu bar, widgets, tema e wallpaper.

@@ -181,11 +181,27 @@ instala_tolerante utilitários "${UTILS[@]}"
 
 # Wi-Fi: o @core traz só o NetworkManager; sem o plugin (que puxa o
 # wpa_supplicant) o notebook não vê rede nenhuma depois do reboot.
-if compgen -G '/sys/class/net/*/wireless' >/dev/null; then
+# Sem firmware a interface wlan nem existe (visto num Intel 8260 com a base
+# mínima), então também vale a placa PCI de rede sem fio (classe 0x0280).
+tem_wifi() {
+  compgen -G '/sys/class/net/*/wireless' >/dev/null && return 0
+  grep -qs '^0x0280' /sys/bus/pci/devices/*/class
+}
+if tem_wifi; then
   run_cmd dnf -y "${DNFOPT}" install NetworkManager-wifi \
     || warn "NetworkManager-wifi: falha na instalação — sem Wi-Fi no próximo boot"
 else
   log "stack: sem placa Wi-Fi — NetworkManager-wifi não será instalado"
+fi
+# Firmware Intel: o linux-firmware recomenda o das outras marcas (Realtek,
+# Atheros, MediaTek, Broadcom), mas o da Intel fica no grupo hardware-support,
+# fora do "Minimal Install". O driver carrega sem ele e a placa fica muda
+# ("Direct firmware load for iwlwifi-... failed"). Vale no próximo boot.
+FW_INTEL=()
+[[ -d /sys/module/iwlwifi ]] && FW_INTEL+=(iwlwifi-mvm-firmware iwlwifi-mld-firmware iwlwifi-dvm-firmware)
+[[ -d /sys/module/btintel ]] && FW_INTEL+=(iwlbluetooth-firmware)
+if ((${#FW_INTEL[@]} > 0)); then
+  instala_tolerante firmware-intel "${FW_INTEL[@]}"
 fi
 
 # ─── 2b. Apps GNOME + terminal ghostty ──────────────────────────────────────

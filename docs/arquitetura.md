@@ -130,7 +130,8 @@ O driver efetivo só vale depois do reboot.
 - **Energia**: usa `tuned-ppd` se presente; senão instala `power-profiles-daemon`.
 - **Utilitários**: fastfetch, brightnessctl, playerctl, ntfs-3g, exfatprogs, dosfstools, fonte
   de emoji, `xdg-user-dirs`, `swaybg`, `wlsunset`, `ddcutil`, `pipewire-alsa`. Com placa sem
-  fio, `NetworkManager-wifi` (o `@core` não traz).
+  fio, `NetworkManager-wifi` (o `@core` não traz) e, com driver Intel (`iwlwifi`/`btintel`), o
+  firmware de Wi-Fi e Bluetooth da Intel, que fica fora do "Minimal Install".
 - **Apps GNOME**: `nautilus`, `gnome-text-editor`, `papers`, `loupe`, `file-roller`,
   `gnome-calculator`, `baobab`, `gnome-disk-utility`, `gnome-system-monitor`,
   `seahorse`, `decibels`, `showtime` e `mate-polkit` (agente polkit da sessão), mais os codecs

@@ -185,14 +185,18 @@ check_dm() {
 check_dm gdm
 check_dm sddm
 
-if [[ -r /etc/pam.d/greetd ]]; then
-  if grep -q 'pam_selinux' /etc/pam.d/greetd; then
-    ok '/etc/pam.d/greetd tem pam_selinux (evita loop de login com SELinux)'
-  else
-    er '/etc/pam.d/greetd sem pam_selinux — a sessão pode voltar para o login'
-  fi
+# Fedora 45+: o pacote entrega o PAM em /usr/lib/pam.d (vendordir); /etc vence
+# quando existe, então vale o primeiro encontrado.
+pam_greetd=''
+for f in /etc/pam.d/greetd /usr/lib/pam.d/greetd; do
+  [[ -r ${f} ]] && { pam_greetd=${f}; break; }
+done
+if [[ -z ${pam_greetd} ]]; then
+  er 'PAM do greetd ausente (/etc/pam.d e /usr/lib/pam.d)'
+elif grep -q 'pam_selinux' "${pam_greetd}"; then
+  ok "${pam_greetd} tem pam_selinux (evita loop de login com SELinux)"
 else
-  er '/etc/pam.d/greetd ausente'
+  er "${pam_greetd} sem pam_selinux — a sessão pode voltar para o login"
 fi
 
 if [[ -r /etc/greetd/config.toml ]]; then
@@ -428,16 +432,24 @@ else
 fi
 
 # O valor que manda nos apps libadwaita é o color-scheme do usuário.
-if have gsettings && have runuser; then
-  esquema="$(runuser -u "${TU}" -- env "HOME=${TU_HOME}" \
-    dbus-run-session -- gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || true)"
+# Como root, lê o dconf do usuário-alvo via runuser; como o próprio usuário,
+# direto (runuser recusa quem não é root). dbus-run-session não vem na base
+# mínima e não é preciso: o gsettings lê o dconf sem bus.
+como_tu=()
+if [[ ${EUID} -eq 0 ]] && have runuser; then
+  como_tu=(runuser -u "${TU}" -- env "HOME=${TU_HOME}")
+fi
+if ! have gsettings; then
+  skip 'gsettings ausente — color-scheme não avaliado'
+elif { [[ ${EUID} -ne 0 ]] && [[ $(id -un) != "${TU}" ]]; } || { [[ ${EUID} -eq 0 ]] && ! have runuser; }; then
+  skip "color-scheme de ${TU} só avaliável como ${TU} ou root"
+else
+  esquema="$("${como_tu[@]}" gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || true)"
   case ${esquema} in
     "'prefer-dark'") ok 'color-scheme do usuário: prefer-dark' ;;
     '') av 'não consegui ler o color-scheme do usuário — reexecute 50-configs.sh' ;;
     *) av "color-scheme do usuário: ${esquema} (esperado 'prefer-dark')" ;;
   esac
-else
-  skip 'gsettings/runuser ausentes — color-scheme não avaliado'
 fi
 
 # ─── 5. memória e desempenho ───────────────────────────────────────────────
@@ -596,7 +608,8 @@ if have busctl; then
         # O busctl lista NAME PID PROCESS USER ... — $3 é o processo dono.
         proc_secret="$(printf '%s\n' "${linha_secret}" | awk '{print $3}')"
         case ${proc_secret} in
-          gnome-keyring-daemon) ok 'Secret Service respondido pelo gnome-keyring' ;;
+          # o busctl mostra o comm do processo, cortado em 15 caracteres
+          gnome-keyring-d*) ok 'Secret Service respondido pelo gnome-keyring' ;;
           oo7-daemon)
             av 'Secret Service respondido pelo oo7-daemon, não pelo gnome-keyring — mascare oo7-daemon.service (systemctl --user) e reative a sessão'
             ;;

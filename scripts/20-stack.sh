@@ -134,15 +134,20 @@ if ! run_cmd dnf -y "${DNFOPT}" install "${CORE[@]}"; then
 fi
 ok "núcleo instalado"
 
-# perfis de energia: Fedora 44+ traz tuned-ppd (mesma API do power-profiles-daemon);
-# instalar os dois causa conflito de provides (ppd-service)
+# perfis de energia: tuned-ppd (a API do power-profiles-daemon servida pelo
+# tuned, padrão do Fedora 41+). O power-profiles-daemon conflita com o tuned na
+# unit (Conflicts=tuned.service) e no pacote (ppd-service): com os dois, o PPD
+# sobe, o tuned do CORE fica parado e o tuning do 40-tuning não vale. O Minimal
+# Install não traz nenhum dos dois; uma base que já tenha o PPD é trocada.
 if rpm -q tuned-ppd >/dev/null 2>&1; then
   log "stack: perfis de energia: tuned-ppd (API PPD do tuned)"
 elif rpm -q power-profiles-daemon >/dev/null 2>&1; then
-  log "stack: perfis de energia: power-profiles-daemon"
+  log "stack: perfis de energia: trocando power-profiles-daemon por tuned-ppd (conflita com o tuned)"
+  run_cmd dnf -y "${DNFOPT}" swap power-profiles-daemon tuned-ppd \
+    || warn "perfis de energia: falha na troca — o tuned segue parado pelo PPD"
 else
-  run_cmd dnf -y "${DNFOPT}" install power-profiles-daemon \
-    || warn "sem gerenciador de perfis de energia (tuned-ppd/PPD indisponíveis)"
+  run_cmd dnf -y "${DNFOPT}" install tuned-ppd \
+    || warn "sem gerenciador de perfis de energia (tuned-ppd indisponível)"
 fi
 
 # ─── 2. Utilitários leves ───────────────────────────────────────────────────

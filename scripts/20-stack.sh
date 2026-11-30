@@ -242,11 +242,13 @@ SUPORTE=(
 # sistema — sem eles o duplo-clique abre "Abrir com" vazio e o KIO não resolve
 # handler. Todo o resto (Spectacle, KCalc, Filelight, Elisa, Dragon…) está no
 # catálogo de apps opcionais e só entra se for marcado na instalação.
-# plasma-workspace-libs: traz o kcm_users (System Settings → Usuários); o shell
-# do Plasma é removido, mas as libs ficam para o módulo (a remoção usa
-# --no-autoremove para não levar as dependências).
+# plasma-workspace-libs: traz o kcm_users; os módulos (KCMs) são abertos pelo
+# kcmshell6 do kf6-kcmutils, NÃO pelo app System Settings — o shell (MacShell)
+# tem as configurações dele, e o System Settings do KDE era só um casco de KCMs
+# sem o compositor do Plasma. O app, se estiver instalado, fica; o msbos não o
+# exige mais (o kinfocenter, se marcado na seleção, o traz como dependência).
 KDE_APPS=(dolphin dolphin-plugins konsole kwrite okular gwenview ark
-  plasma-systemsettings plasma-workspace-libs)
+  kf6-kcmutils plasma-workspace-libs)
 # Opcionais do grupo "Apps do dia a dia" (id do catálogo -> pacote)
 KDE_OPCIONAIS=(
   'spectacle:spectacle'
@@ -509,7 +511,7 @@ if [[ ${SKIP_REMOVE:-0} == 1 ]]; then
     PackageKit plasma-welcome
     dolphin konsole kwrite okular gwenview ark kcalc spectacle
     dragon elisa-player plasma-systemmonitor kinfocenter filelight
-    plasma-integration plasma-breeze plasma-systemsettings plasma-workspace-libs polkit-kde
+    plasma-integration plasma-breeze plasma-workspace-libs kf6-kcmutils polkit-kde
     xdg-desktop-portal-kde pam-kwallet kde-gtk-config kde-cli-tools dconf
     breeze-icon-theme breeze-cursor-theme redhat-menus
     kio-extras kio-admin kdegraphics-thumbnailers ffmpegthumbs kglobalacceld

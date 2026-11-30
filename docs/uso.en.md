@@ -300,7 +300,7 @@ install missing Discover packages. Discover notifications and updates remain ava
 can also be done manually through DNF. The other selected KDE
 apps (Dolphin, Konsole, Kate/KWrite, Okular, Gwenview, Spectacle, Dragon, Elisa…) and the packages
 that keep KDE styling and portals working (`plasma-integration`, `plasma-breeze`,
-`plasma-systemsettings`, `polkit-kde`, `xdg-desktop-portal-kde`, `pam-kwallet`, `kde-gtk-config`,
+`kf6-kcmutils` (opens the modules: `kcmshell6 kcm_users`), `polkit-kde`, `xdg-desktop-portal-kde`, `pam-kwallet`, `kde-gtk-config`,
 `konsole`) are kept. Removal uses `--no-autoremove` to keep the shell's dependencies; in
 particular `plasma-workspace-libs`, which provides the **Users** module of System Settings
 (`kcm_users`). msbos installs a **Users** launcher shortcut

@@ -13,7 +13,7 @@
 #     (plasma-desktop é protegido em /etc/dnf/protected.d/) e re-protege
 #     NetworkManager/tuned/tuned-ppd + Discover, seus backends, PackageKit,
 #     plasma-welcome e os pacotes que o msbos mantém para os apps KDE
-#     (plasma-integration, plasma-breeze, plasma-systemsettings, polkit-kde,
+#     (plasma-integration, plasma-breeze, kf6-kcmutils, polkit-kde,
 #     xdg-desktop-portal-kde) via --setopt
 #     append (o dnf5 soma, não substitui)
 #   - marca os mantidos como escolha do usuário (dnf mark user): sem eles os
@@ -77,10 +77,10 @@ done
 # plasma-welcome (se instalado) e Konsole ficam disponíveis. O restante mantém os apps KDE:
 # estilo Breeze, portal, agente polkit, KIO, miniaturas e o menu XDG (redhat-menus: sem
 # applications.menu o KSycoca fica sem apps e o Dolphin abre "Abrir com" vazio).
-# plasma-workspace-libs mantém o kcm_users (System Settings → Usuários); a remoção usa
-# --no-autoremove para não levar as dependências do shell.
+# plasma-workspace-libs mantém o kcm_users (aberto pelo kcmshell6, do kf6-kcmutils); a
+# remoção usa --no-autoremove para não levar as dependências do shell.
 KEEP_PKGS=(NetworkManager tuned tuned-ppd konsole PackageKit plasma-welcome
-  plasma-integration plasma-breeze plasma-systemsettings plasma-workspace-libs polkit-kde
+  plasma-integration plasma-breeze plasma-workspace-libs kf6-kcmutils polkit-kde
   xdg-desktop-portal-kde pam-kwallet kde-gtk-config kde-cli-tools dconf
   breeze-icon-theme breeze-cursor-theme redhat-menus
   kio-extras kio-admin kdegraphics-thumbnailers ffmpegthumbs

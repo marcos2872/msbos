@@ -307,11 +307,12 @@ como user-installed, e notificações/atualizações via Discover continuam disp
 seleção, o msbos **remove** Discover e PackageKit e as atualizações ficam com o DNF. Os demais apps KDE
 selecionados (Dolphin, Konsole, Kate/KWrite, Okular, Gwenview, Spectacle, Dragon, Elisa…) e os pacotes que
 mantêm o visual e os portais do KDE funcionando (`plasma-integration`, `plasma-breeze`,
-`plasma-systemsettings`, `polkit-kde`, `xdg-desktop-portal-kde`, `pam-kwallet`, `kde-gtk-config`,
+`kf6-kcmutils` (abre os módulos: `kcmshell6 kcm_users`), `polkit-kde`, `xdg-desktop-portal-kde`, `pam-kwallet`, `kde-gtk-config`,
 `konsole`) são mantidos. A remoção usa `--no-autoremove` para manter as dependências do shell;
 em especial `plasma-workspace-libs`, que traz o módulo **Usuários** do System Settings
 (`kcm_users`). O msbos instala o atalho **Usuários** no launcher
-(`~/.local/share/applications/msbos-usuarios.desktop`) para abrir o módulo direto.
+(`~/.local/share/applications/msbos-usuarios.desktop`), que abre o módulo direto com
+`kcmshell6 kcm_users` — sem depender do app System Settings do KDE.
 
 Para acompanhar:
 

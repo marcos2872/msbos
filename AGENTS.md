@@ -209,7 +209,7 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   nunca na sessão viva (o `%preun` do plasmalogin mexe nos serviços systemd e derruba a sessão no
   meio da transação dnf). O script move `/etc/dnf/protected.d/plasma-desktop.conf` durante a
   remoção e protege da cascata o que mantém os apps KDE funcionais (`plasma-integration`,
-  `plasma-breeze`, `plasma-systemsettings`, `polkit-kde`, `xdg-desktop-portal-kde`) e o
+  `plasma-breeze`, `kf6-kcmutils`, `polkit-kde`, `xdg-desktop-portal-kde`) e o
   `konsole` (terminal do dia a dia: nunca pode ser removido).
 - Malcontent (condicional): o `flatpak` consulta parental controls via AccountsService; **se** o
   `accountsservice` da versão expõe a interface `com.endlessm.ParentalControls` (build com

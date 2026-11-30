@@ -188,7 +188,7 @@ A etapa mais extensa (~600 linhas) e a única que altera a composição de pacot
 - **Utilitários/opcionais** instalados um a um; falha vira aviso.
 - **Apps KDE** (`dolphin konsole kwrite okular gwenview ark kcalc kamoso spectacle skanpage krdc
   krfb kolourpaint kde-connect kfind keditbookmarks kwalletmanager5 kjournald dragon elisa-player
-  filelight kde-partitionmanager plasma-systemmonitor plasma-systemsettings kinfocenter`) e o
+  filelight kde-partitionmanager plasma-systemmonitor kinfocenter kf6-kcmutils`) e o
   **suporte** que os mantém funcionais (`plasma-integration plasma-breeze breeze-gtk-common
   pam-kwallet kde-cli-tools dconf kio-*`…), somando falhas em `FALHAS_KDE`.
 - **Apps de terceiros**: Zed (script oficial), agente de IA opcional (Pi ou OpenCode v2, instalador oficial, pulando se a
@@ -274,7 +274,7 @@ roda `daemon-reload`/`reset-failed`, remove módulos SELinux antigos, `dconf upd
 |---|---|
 | Apps KDE do dia a dia (`dolphin`, `konsole`, `kwrite`, `okular`, `gwenview`, `ark`, `kcalc`, `spectacle`, `kde-connect`, `dragon`, `elisa-player`…) | desktop funcional com Breeze Dark |
 | `plasma-integration`, `plasma-breeze`, `plasma-workspace-libs` | tema, diálogos e `kcm_users` do System Settings |
-| `plasma-systemsettings`, `kinfocenter`, `plasma-systemmonitor`, `polkit-kde`, `xdg-desktop-portal-kde` | utilitários e portais |
+| `kf6-kcmutils` (host dos módulos), `kinfocenter`, `plasma-systemmonitor`, `polkit-kde`, `xdg-desktop-portal-kde` | utilitários e portais |
 | Discover/notifier e todos os `plasma-discover*` já instalados | notificações e atualizações; nunca são instalados se ausentes |
 | `PackageKit` | backend do Discover (não é desativado em `30`) |
 | `malcontent` (quando o `accounts-daemon` tem `com.endlessm.ParentalControls`) | sem ele, todo `flatpak run` falha (flatpak/flatpak#6142) |

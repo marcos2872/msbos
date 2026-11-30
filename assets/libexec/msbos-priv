@@ -119,7 +119,7 @@ PROTEGIDOS_BASE=(
   'plasma-systemmonitor' 'kinfocenter'
   # suporte que mantém os apps KDE funcionando (estilo, portal, KIO, miniaturas,
   # menu XDG, agente polkit)
-  'plasma-integration' 'plasma-breeze(-.*)?' 'plasma-systemsettings' 'polkit-kde'
+  'plasma-integration' 'plasma-breeze(-.*)?' 'kf6-kcmutils' 'polkit-kde'
   # plasma-workspace-libs: contém o kcm_users (System Settings → Usuários).
   'plasma-workspace-libs'
   'breeze-(icon-theme|cursor-theme|gtk(-.*)?)'

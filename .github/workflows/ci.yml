@@ -37,6 +37,10 @@ jobs:
       - name: guarda do settings.toml do Noctalia
         run: ./tests/noctalia-settings-guard.sh
 
+      # A imagem fedora:N não traz python3; sem ele o autoteste nem compila o app.
+      - name: instala o python3 do autoteste
+        run: dnf -q -y install python3
+
       - name: autoteste do app de Configurações (backends)
         run: ./tests/msbos-configuracoes-check.sh
 

@@ -53,7 +53,7 @@ start = [ "workspaces", "summary" ]
 enabled = false
 
 [plugins]
-enabled = [ "tmelik/system-monitor", "raycursive/niri-displays", "msbos/configuracoes" ]
+enabled = [ "tmelik/system-monitor", "raycursive/niri-displays" ]
 
 [shell]
 app_icon_color = "secondary"

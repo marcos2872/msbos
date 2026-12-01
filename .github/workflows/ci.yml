@@ -12,7 +12,7 @@ jobs:
   sintaxe:
     name: sintaxe (bash -n)
     runs-on: ubuntu-latest
-    container: fedora:44
+    container: fedora:45
     steps:
       - uses: actions/checkout@v4
       # ATENÇÃO: "bash -n f1 f2 f3" só valida o PRIMEIRO arquivo (os demais
@@ -37,17 +37,10 @@ jobs:
       - name: guarda do settings.toml do Noctalia
         run: ./tests/noctalia-settings-guard.sh
 
-      # A imagem fedora:N não traz python3; sem ele o autoteste nem compila o app.
-      - name: instala o python3 do autoteste
-        run: dnf -q -y install python3
-
-      - name: autoteste do app de Configurações (backends)
-        run: ./tests/msbos-configuracoes-check.sh
-
   lint:
     name: shellcheck
     runs-on: ubuntu-latest
-    container: fedora:44
+    container: fedora:45
     steps:
       - uses: actions/checkout@v4
       - name: instala o shellcheck
@@ -68,7 +61,7 @@ jobs:
   dry-run:
     name: dry-run (instalação simulada)
     runs-on: ubuntu-latest
-    container: fedora:44
+    container: fedora:45
     steps:
       - uses: actions/checkout@v4
       # As etapas precisam de um usuário-alvo (UID >= 1000) para configurar;
@@ -78,13 +71,35 @@ jobs:
       - name: cria usuário de teste
         run: |
           command -v useradd >/dev/null || dnf -y -q install shadow-utils
+          command -v runuser >/dev/null || dnf -y -q install util-linux
           useradd -m -u 1000 ci
+      - name: regressões da base mínima
+        run: |
+          dnf -y -q install util-linux-script
+          TARGET_USER=ci bash tests/base-minima-regressoes.sh
       - name: ./install.sh --dry-run --user ci
         run: ./install.sh --dry-run --user ci
       # A flag opt-in também precisa passar pelo dry-run: a etapa 55 valida
       # assets/hashes sem acessar rede, podman ou compilar.
       - name: ./install.sh --dry-run --with-niri-zoom --user ci
         run: ./install.sh --dry-run --with-niri-zoom --user ci
+
+  pacotes:
+    name: pacotes Fedora ${{ matrix.fedora }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        fedora: [44, 45]
+    container: fedora:${{ matrix.fedora }}
+    steps:
+      - uses: actions/checkout@v4
+      # O dry-run não consulta o dnf: aqui as listas do 20-stack.sh (com o COPR
+      # do ghostty) passam por uma transação --assumeno, que acusa nome
+      # inexistente ou conflito sem instalar nada.
+      - name: tests/pacotes-resolvem.sh
+        run: |
+          command -v awk >/dev/null || dnf -y -q install gawk
+          ./tests/pacotes-resolvem.sh
 
   rebranding:
     name: rebranding (nome antigo)
@@ -97,23 +112,22 @@ jobs:
   agent-skill:
     name: agent-skill (dry-run)
     runs-on: ubuntu-latest
-    container: fedora:44
+    container: fedora:45
     steps:
       - uses: actions/checkout@v4
       # A fase 1 não precisa de root/polkit: ela valida os assets e a matriz
-      # de argumentos do helper. As falhas já documentadas no README do teste
-      # contam como KNOWN (--known-issues); o alvo real roda sem a flag.
+      # de argumentos do helper. Regressões devem falhar, sem --known-issues.
       - name: cria usuário de teste
         run: |
           command -v useradd >/dev/null || dnf -y -q install shadow-utils
-          # runuser (util-linux) não vem na imagem base do fedora:44
+          # runuser (util-linux) não vem na imagem base do fedora:45
           command -v runuser >/dev/null || dnf -y -q install util-linux
           useradd -m -u 1000 ci
       - name: fase 1 (estática + dry-run)
         shell: bash
         run: |
           runuser -u ci -- bash tests/agent-skill/run.sh \
-            --phase 1 --known-issues \
+            --phase 1 \
             --helper "$PWD/assets/libexec/msbos-priv" \
             --skill-dir "$PWD/assets/agents/skills/msbos" \
             --policy "$PWD/assets/polkit/org.msbos.priv.policy" \

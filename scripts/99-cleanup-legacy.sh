@@ -28,6 +28,10 @@ CHECK_PATHS=(
   /usr/share/myos-walls
   /var/lib/myos
   /var/log/myos
+  /etc/profile.d/omyfedora-theme.sh
+  /etc/profile.d/myos-theme.sh
+  /etc/profile.d/msbos-theme.sh
+  /etc/xdg/plasma-welcomerc
   /usr/share/polkit-1/actions/org.omyfedora.priv.policy
   /usr/share/plymouth/themes/omyfedora
   /usr/share/icons/hicolor/512x512/apps/omyfedora.png
@@ -176,6 +180,13 @@ rm_old /var/log/myos
 
 if ((new_dconf)); then
   rm_old /etc/dconf/db/local.d/00-omyfedora-dark
+  # Herança da era KDE/Plasma: o theme.sh exportava QT_QPA_PLATFORMTHEME=kde e o
+  # plasma-welcomerc travava a página de novidades. Sem Plasma instalado os dois
+  # ficam órfãos — o tema agora é o dark do GNOME (dconf).
+  rm_old /etc/profile.d/omyfedora-theme.sh
+  rm_old /etc/profile.d/myos-theme.sh
+  rm_old /etc/profile.d/msbos-theme.sh
+  rm_old /etc/xdg/plasma-welcomerc
   if have_cmd dconf; then
     run_cmd dconf update || warn "limpeza: dconf update falhou"
   fi

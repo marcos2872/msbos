@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 30-services.sh — ajusta serviços do systemd para um desktop enxuto:
-#   greetd no lugar do Plasma Login Manager, menos daemons residentes,
-#   zram/oomd/tuned ligados e o socket rootless do Podman (lazydocker sem sudo).
+#   greetd assume o boot, menos daemons residentes, zram/oomd/tuned ligados e
+#   o socket rootless do Podman (lazydocker sem sudo).
 #
 # Importante: nada é PARADO agora (isso derrubaria a sessão gráfica atual).
 # As mudanças valem a partir do próximo boot.
@@ -17,31 +17,36 @@ log "serviços: usuário-alvo: ${TU} (${TU_HOME})"
 
 off() {  # desativa no boot, se a unit existir
   local s=$1
-  run_cmd systemctl disable "${s}" >/dev/null 2>&1 || true
-  log "serviço: '${s}' desativado no boot"
+  if run_cmd systemctl disable "${s}" >/dev/null 2>&1; then
+    log "serviço: '${s}' desativado no boot"
+  else
+    log "serviço: '${s}' não desativado (ausente ou falha no systemctl)"
+  fi
 }
 
 mask() {  # impede totalmente a inicialização
   local s=$1
-  run_cmd systemctl mask "${s}" >/dev/null 2>&1 || true
-  log "serviço: '${s}' mascarado"
+  if run_cmd systemctl mask "${s}" >/dev/null 2>&1; then
+    log "serviço: '${s}' mascarado"
+  else
+    warn "serviço: falha ao mascarar '${s}'"
+  fi
 }
 
 on() {  # habilita no boot
   local s=$1
-  run_cmd systemctl enable "${s}" >/dev/null 2>&1 || true
-  log "serviço: '${s}' habilitado no boot"
+  if run_cmd systemctl enable "${s}" >/dev/null 2>&1; then
+    log "serviço: '${s}' habilitado no boot"
+  else
+    warn "serviço: falha ao habilitar '${s}'"
+    return 1
+  fi
 }
 
-# ─── 1. Display manager: greetd assume; o DM do desktop atual sai de cena ───
-# Fedora KDE usa o Plasma Login Manager (plasmalogin): ele é mascarado aqui e
-# removido no próximo boot pelo msbos-remove-plasma.service. gdm/sddm também
-# são mascarados (bases alternativas). Nada é PARADO agora: mascarar só vale
-# a partir do próximo boot.
-if rpm -q plasma-login-manager >/dev/null 2>&1; then
-  off plasmalogin
-  mask plasmalogin
-fi
+# ─── 1. Display manager: greetd assume o boot ───────────────────
+# Uma base mínima não traz DM nenhum; gdm/sddm são mascarados para o caso de
+# uma base com desktop (ou uma instalação anterior) já os ter. Nada é PARADO
+# agora: mascarar só vale a partir do próximo boot.
 if rpm -q gdm >/dev/null 2>&1; then
   off gdm
   mask gdm
@@ -50,19 +55,38 @@ if rpm -q sddm >/dev/null 2>&1; then
   off sddm
   mask sddm
 fi
-on greetd
+on greetd || { err 'greetd não habilitado — abortando'; exit 1; }
+# O greetd só tem Alias=display-manager.service, que quem puxa é o
+# graphical.target. O "Minimal Install" sobe em multi-user.target: sem isto o
+# boot para no console de texto e o greeter nunca aparece.
+if [[ "$(systemctl get-default 2>/dev/null)" != graphical.target ]]; then
+  alvo_anterior="$(systemctl get-default 2>/dev/null || true)"
+  run_cmd systemctl set-default graphical.target
+  log "boot: alvo padrão → graphical.target (era ${alvo_anterior:-?})"
+fi
 
-# ─── 2. Usuário do greeter (noctalia-greeter) ───────────────────────────────
+# ─── 2. Usuário do greeter ──────────────────────────────────────────────────
+# O config.toml do greetd roda o greeter como "greeter" — com o Noctalia e
+# também no fallback agreety (--no-greeter / Terra fora do ar). Sem o usuário,
+# o greetd entra em loop de restart e não há login gráfico.
+if ! id greeter >/dev/null 2>&1; then
+  run_cmd useradd -r -d /var/lib/noctalia-greeter -s /usr/sbin/nologin \
+    -c 'Noctalia Greeter' greeter
+fi
 if command -v noctalia-greeter-session >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
-  if ! id greeter >/dev/null 2>&1; then
-    run_cmd useradd -r -d /var/lib/noctalia-greeter -s /usr/sbin/nologin \
-      -c 'Noctalia Greeter' greeter
-  fi
   # O diretório de estado tem de existir e pertencer ao greeter mesmo quando o
   # usuário já existia (reinstalação, pacote anterior): o apply-appearance grava
   # o sync.toml ali e falha silenciosamente se o diretório não existir.
+  #
+  # O tmpfiles.d do pacote declara esse diretório como greetd:greetd 0750, e o
+  # systemd-tmpfiles reaplica isso a cada boot — o que tira a leitura do greeter
+  # (roda como "greeter") e deixa a tela de login sem o wallpaper sincronizado.
+  # O override instalado abaixo vence o do pacote (/etc antes de /usr/lib) e
+  # mantém o dono correto nos próximos boots.
+  install_file "tmpfiles.d/noctalia-greeter.conf" /etc/tmpfiles.d/noctalia-greeter.conf
   run_cmd mkdir -p /var/lib/noctalia-greeter
-  run_cmd chown greeter:greeter /var/lib/noctalia-greeter
+  run_cmd chown -R greeter:greeter /var/lib/noctalia-greeter
+  run_cmd chmod 0750 /var/lib/noctalia-greeter
 
   # SELinux: sem uma regra de contexto, os arquivos criados no home do greeter
   # herdam var_lib_t — e o domínio xdm_t (sessão do greeter) não pode gravar
@@ -100,13 +124,19 @@ if [[ -d /sys/fs/selinux ]] && command -v semodule >/dev/null 2>&1; then
 fi
 
 # ─── 3. Daemons dispensáveis num desktop Wayland enxuto ─────────────────────
-# Nota: cups.service sai de cena, mas o cups.socket continua — a impressão
-# segue funcionando sob demanda (socket activation). Esta etapa não desativa o
-# PackageKit (ele só existe com --extras; o 20-stack cuida disso). Discover e
-# notificações continuam quando instalados; atualizações também podem ser feitas
-# pelo Discover ou DNF.
-off avahi-daemon
+# CUPS sobe sob demanda; Avahi mantém a descoberta das impressoras de rede.
+# O teste do pacote também preserva impressão configurada em execução anterior.
+if selecao_contem print || rpm -q cups >/dev/null 2>&1; then
+  on avahi-daemon || true
+else
+  off avahi-daemon
+fi
 off cups
+# disable do cups.service também remove o cups.socket (Also=); com o item
+# "print" o CUPS existe e o socket volta, senão nada imprime
+if rpm -q cups >/dev/null 2>&1; then
+  on cups.socket || true
+fi
 off sssd
 off fprintd
 off dnf-automatic
@@ -145,28 +175,33 @@ log "serviço: pcscd sobe sob demanda (socket) — mantido assim"
 # auditd, ModemManager e switcheroo-control FICAM: auditoria/SELinux, modem WWAN
 # e seleção de GPU dependem de hardware e mexem em estabilidade.
 
-# wizard de primeiro login do Plasma: sem efeito sob o niri (o pacote sai na
-# remoção do shell; mascarado aqui para o caso de --skip-remove)
+# wizard de primeiro login de uma base com Plasma: sem efeito sob o niri
 if rpm -q plasma-setup >/dev/null 2>&1; then
   off plasma-setup
   mask plasma-setup
 fi
 
-if [[ -z "$(ls /sys/class/bluetooth 2>/dev/null)" ]]; then
-  off bluetooth
+# bluetooth: habilitado mesmo sem adaptador — só sobe quando o udev vê um
+# (bluetooth.target), e versões antigas do msbos o desligavam sem hardware,
+# o que deixava um dongle USB plugado depois sem funcionar.
+if rpm -q bluez >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
+  on bluetooth || true
 fi
 
 # ─── 4. Serviços que queremos no boot ───────────────────────────────────────
 if rpm -q tuned-ppd >/dev/null 2>&1; then
-  on tuned-ppd        # perfis de energia (API PPD do tuned, padrão no F44+)
+  on tuned-ppd || true  # API PPD do tuned
 else
-  on power-profiles-daemon
+  on power-profiles-daemon || true
 fi
-on tuned
-on podman.socket   # API do Podman (usada pelo lazydocker)
+on tuned || true
+if rpm -q podman >/dev/null 2>&1; then
+  on podman.socket || true
+fi
 
 # compat: ferramentas que esperam /var/run/docker.sock (lazydocker/docker CLI)
-if [[ ! -e /var/run/docker.sock ]] && { rpm -q podman >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; }; then
+# (o tmpfiles.d do podman-docker recria o link a cada boot; aqui vale já)
+if [[ ! -e /var/run/docker.sock ]] && { rpm -q podman-docker >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; }; then
   run_cmd ln -sf /run/podman/podman.sock /var/run/docker.sock
   log "serviço: /var/run/docker.sock → socket do Podman (compatibilidade)"
 fi
@@ -183,7 +218,10 @@ if rpm -q podman >/dev/null 2>&1; then
   UNIT_USER='/usr/lib/systemd/user/podman.socket'
   WANTS="${TU_HOME}/.config/systemd/user/sockets.target.wants"
   if [[ -f ${UNIT_USER} ]]; then
-    run_cmd install -d -o "${TU}" -g "${TU}" -m 755 "${WANTS}"
+    prepara_home "${TU}"
+    run_cmd mkdir -p "${WANTS}"
+    run_cmd chown "${TU}:$(id -gn "${TU}")" \
+      "${TU_HOME}/.config/systemd" "${TU_HOME}/.config/systemd/user" "${WANTS}"
     run_cmd ln -sf "${UNIT_USER}" "${WANTS}/podman.socket"
     if [[ -d /run/user/${UID_TU} ]] && command -v runuser >/dev/null 2>&1; then
       run_cmd runuser -u "${TU}" -- env "XDG_RUNTIME_DIR=/run/user/${UID_TU}" \
@@ -197,7 +235,7 @@ if rpm -q podman >/dev/null 2>&1; then
 fi
 
 if [[ -f /usr/lib/systemd/system/systemd-oomd.service ]]; then
-  on systemd-oomd
+  on systemd-oomd || true
 else
   log "serviço: systemd-oomd não disponível nesta versão do systemd"
 fi

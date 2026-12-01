@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # 20-stack.sh — stack base (niri + Noctalia + greetd + áudio + utilitários)
-# sobre a base Fedora KDE: apps KDE essenciais, o que foi marcado na seleção de
-# apps opcionais, tema dark do KDE (Breeze Dark) e curadoria do LibreOffice.
+# sobre uma instalação mínima do Fedora: apps GNOME essenciais, o que foi
+# marcado na seleção de apps opcionais e o terminal ghostty.
 #
 # Métodos de instalação:
 #   niri/Noctalia/greetd/áudio   → dnf (repos oficiais do Fedora)
+#   ghostty                      → COPR scottames (não há pacote oficial no Fedora)
 #   noctalia-greeter             → repo comunitário Terra (--no-greeter p/ pular)
 #   Brave                        → repo oficial RPM da Brave Software
 #   ONLYOFFICE                   → repo oficial RPM da ONLYOFFICE
@@ -13,9 +14,8 @@
 #   Editores (Zed/VS Code) e agente de IA → 25-devtools.sh (itens da seleção)
 #   Itens opcionais              → catálogo em lib/common.sh (tela do install.sh)
 #
-# A base é o Fedora KDE: os apps KDE essenciais e os plasma-discover* instalados
-# ficam quando o item "discover" é marcado. O shell do Plasma sai de cena com
-# remoção AGENDADA para o próximo boot (seção 8).
+# A base é o Fedora Everything com "Minimal Install": não há shell, apps KDE nem
+# loja para remover — esta etapa só instala.
 
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
@@ -32,25 +32,8 @@ DNFOPT='--setopt=install_weak_deps=0'
 # ─── 0. Apps opcionais ───────────────────────────────────────────────────────
 # O que instalar dos apps opcionais vem da tela de seleção do install.sh
 # (MSBOS_WITH) — sem tela, valem os padrões do catálogo em lib/common.sh.
-# Aqui só instalamos o que foi marcado; nada é removido por causa da escolha,
-# exceto o Discover/PackageKit, que sai quando o item "discover" não foi marcado.
+# Aqui só instalamos o que foi marcado.
 log "stack: apps opcionais escolhidos: ${MSBOS_WITH:-padrões do catálogo}"
-
-# Captura a loja e todos os pacotes plasma-discover* instalados para marcá-los e protegê-los da
-# remoção do shell. A query não instala pacotes e falha fechada: sem a lista
-# completa, não é seguro continuar e agendar a remoção.
-DISCOVER_INSTALLED=''
-if ! DISCOVER_INSTALLED="$(rpm -qa --qf '%{NAME}\n' 'plasma-discover*' 2>/dev/null)"; then
-  err "stack: não consegui listar os pacotes plasma-discover — abortando por segurança"
-  exit 1
-fi
-DISCOVER_PKGS=()
-while IFS= read -r p; do
-  case "${p}" in
-    '') continue ;;
-    plasma-discover*) DISCOVER_PKGS+=("${p}") ;;
-  esac
-done <<< "${DISCOVER_INSTALLED}"
 
 # install_lazydocker_verified — baixa o binário do lazydocker da última release
 # oficial e só instala se o sha256 do tarball bater com o checksums.txt da MESMA
@@ -113,23 +96,34 @@ install_lazydocker_verified() {
 }
 
 # ─── 1. Núcleo (obrigatório) ────────────────────────────────────────────────
-# breeze-icon-theme/breeze-cursor-theme: ícones (breeze-dark) e cursor
-# (breeze_cursors) do KDE — entram no CORE para sobreviverem a qualquer
-# limpeza/remoção (a cascata do dnf não leva pacotes instalados como user).
+# breeze-cursor-theme: cursor breeze_cursors, compartilhado por todos os apps
+# (inclusive os GTK; continua sendo o cursor do projeto).
 CORE=(
   greetd niri noctalia jemalloc
-  pipewire pipewire-pulse wireplumber
+  pipewire pipewire-pulseaudio wireplumber
   # -gnome é o backend do ScreenCast (compartilhar janela/tela) que o niri
   # recomenda; com install_weak_deps=0 a recomendação não vem sozinha.
   xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-gnome
-  polkit polkit-kde udisks2 gvfs gvfs-mtp
-  NetworkManager
+  polkit udisks2 gvfs gvfs-mtp gvfs-smb gvfs-fuse
+  # -wifi (puxa o wpa_supplicant, ativado sob demanda): sem ele não há Wi-Fi,
+  # nem de um dongle USB plugado depois
+  NetworkManager NetworkManager-wifi
+  # upower: bateria e aviso de bateria fraca no Noctalia (só recomendado por ele)
+  upower
   tuned
   curl git xdg-utils
   google-noto-sans-fonts google-noto-sans-mono-fonts
-  breeze-icon-theme breeze-cursor-theme
-  # assets do spinner usados pelo tema de boot msbos (ver 50-configs.sh)
-  plymouth-theme-spinner
+  breeze-cursor-theme
+  # cofre (Secret Service): gnome-keyring ativa org.freedesktop.secrets no bus;
+  # o -pam (pam_gnome_keyring.so, chamado pelo PAM do greetd) destranca o
+  # cofre no login — sem ele, todo app libsecret pede a senha do keyring
+  gnome-keyring gnome-keyring-pam
+  # flatpak: LocalSend e a checagem de malcontent dependem dele
+  flatpak
+  # zram-generator: o 40-tuning.sh só escreve a config; sem o pacote ela não vale
+  zram-generator
+  # plymouth: o tema de boot msbos (50-configs) reaproveita o spinner
+  plymouth plymouth-theme-spinner
 )
 log "stack: instalando núcleo: ${CORE[*]}"
 if ! run_cmd dnf -y "${DNFOPT}" install "${CORE[@]}"; then
@@ -144,181 +138,110 @@ if ! run_cmd dnf -y "${DNFOPT}" install "${CORE[@]}"; then
 fi
 ok "núcleo instalado"
 
-# perfis de energia: Fedora 44+ traz tuned-ppd (mesma API do power-profiles-daemon);
-# instalar os dois causa conflito de provides (ppd-service)
+# perfis de energia: tuned-ppd (a API do power-profiles-daemon servida pelo
+# tuned, padrão do Fedora 41+). O power-profiles-daemon conflita com o tuned na
+# unit (Conflicts=tuned.service) e no pacote (ppd-service): com os dois, o PPD
+# sobe, o tuned do CORE fica parado e o tuning do 40-tuning não vale. O Minimal
+# Install não traz nenhum dos dois; uma base que já tenha o PPD é trocada.
 if rpm -q tuned-ppd >/dev/null 2>&1; then
   log "stack: perfis de energia: tuned-ppd (API PPD do tuned)"
 elif rpm -q power-profiles-daemon >/dev/null 2>&1; then
-  log "stack: perfis de energia: power-profiles-daemon"
+  log "stack: perfis de energia: trocando power-profiles-daemon por tuned-ppd (conflita com o tuned)"
+  run_cmd dnf -y "${DNFOPT}" swap power-profiles-daemon tuned-ppd \
+    || warn "perfis de energia: falha na troca — o tuned segue parado pelo PPD"
 else
-  run_cmd dnf -y "${DNFOPT}" install power-profiles-daemon \
-    || warn "sem gerenciador de perfis de energia (tuned-ppd/PPD indisponíveis)"
+  run_cmd dnf -y "${DNFOPT}" install tuned-ppd \
+    || warn "sem gerenciador de perfis de energia (tuned-ppd indisponível)"
 fi
 
 # ─── 2. Utilitários leves ───────────────────────────────────────────────────
-# dolphin + gvfs/ntfs-exfat: sem eles o erro é "Not authorized to perform
-# operation" (udisks2 sem gvfs) ou volume ilegível (NTFS/exFAT de SSDs externos).
-# spectacle: capturas/anotações (grim/slurp saíram — os atalhos Print usam o
-# screenshot nativo do niri).
-# Cofre: a base KDE usa o KWallet (kwalletd + pam-kwallet — destrava no login
-# pelo PAM do greetd); não há seahorse/gnome-keyring no stack.
-UTILS=(alacritty fastfetch brightnessctl playerctl ntfs-3g exfatprogs dosfstools)
-for p in "${UTILS[@]}"; do
-  run_cmd dnf -y "${DNFOPT}" install "${p}" || warn "utilitário '${p}' indisponível — ignorado"
-done
-for p in swaybg wlsunset ddcutil pipewire-alsa; do
-  run_cmd dnf -y "${DNFOPT}" install "${p}" || warn "opcional '${p}' indisponível — ignorado"
-done
-
-# ─── 2b. Tema dark do KDE (Breeze) + apps garantidos ────────────────────────
-# O msbos não entrega tema próprio: os apps usam o "Breeze Dark", o dark padrão
-# do KDE (o mesmo que o Plasma usa). Nada de Kvantum/qt6ct/qt5ct — o visual vem
-# de:
-#   • ~/.config/kdeglobals (ColorScheme=BreezeDark, widgetStyle=Breeze,
-#     ícones breeze-dark, cursor breeze_cursors) — preenchido na etapa
-#     50-configs via kwriteconfig6 (o System Settings mexe no MESMO arquivo e
-#     o msbos só preenche chaves ainda vazias);
-#   • plasma-integration: platform theme Qt6 "kde" (QT_QPA_PLATFORMTHEME em
-#     /etc/profile.d/msbos-theme.sh) — sem ele os apps Qt ficam sem o Breeze;
-#   • breeze-gtk-common: tema GTK Breeze/Breeze-Dark (lido pelo settings.ini);
-#   • pam-kwallet: destrava o cofre KWallet no login (o PAM do greetd no
-#     Fedora já chama o pam_kwallet5.so);
-#   • redhat-menus: fornece /etc/xdg/menus/applications.menu. Sem ele o
-#     kbuildsycoca6 gera um cache KSycoca sem NENHUM .desktop, o KIO não
-#     resolve handler padrão e o Dolphin abre "Abrir com" vazio (o kde-open
-#     trava). A base mínima do Fedora KDE nem sempre o traz;
-#   • kio-extras/kio-admin/thumbnailers: protocolos (SFTP, MTP), "abrir como
-#     administrador" e miniaturas do Dolphin. Sem eles o dnf os leva na
-#     limpeza de órfãos da remoção do shell.
-# Todos são exigidos (ou levados) pelo Plasma: por isso são marcados como
-# user-installed ANTES da curadoria (2c), para a cascata do dnf não levá-los.
-SUPORTE=(
-  plasma-integration plasma-breeze breeze-gtk-common pam-kwallet
-  kde-cli-tools dconf polkit-kde breeze-icon-theme breeze-cursor-theme
-  redhat-menus kio-extras kio-admin kdegraphics-thumbnailers ffmpegthumbs
-  kglobalacceld kf6-kwallet
-)
-# Apps KDE SEMPRE instalados: os que resolvem os MIME padrão de um desktop
-# (arquivos, terminal, texto, PDF, imagem, compactado) e as Configurações do
-# sistema — sem eles o duplo-clique abre "Abrir com" vazio e o KIO não resolve
-# handler. Todo o resto (Spectacle, KCalc, Filelight, Elisa, Dragon…) está no
-# catálogo de apps opcionais e só entra se for marcado na instalação.
-# plasma-workspace-libs: traz o kcm_users (System Settings → Usuários); o shell
-# do Plasma é removido, mas as libs ficam para o módulo (a remoção usa
-# --no-autoremove para não levar as dependências).
-KDE_APPS=(dolphin dolphin-plugins konsole kwrite okular gwenview ark
-  plasma-systemsettings plasma-workspace-libs)
-# Opcionais do grupo "Apps do dia a dia" (id do catálogo -> pacote)
-KDE_OPCIONAIS=(
-  'spectacle:spectacle'
-  'kcalc:kcalc'
-  'filelight:filelight'
-  'kinfocenter:kinfocenter'
-  'sysmonitor:plasma-systemmonitor'
-  'partitionmanager:kde-partitionmanager'
-  'elisa:elisa-player'
-  'dragon:dragon'
-  'kwalletgui:kwalletmanager5'
-)
-KDE_SEL=()
-for _item in "${KDE_OPCIONAIS[@]}"; do
-  selecao_contem "${_item%%:*}" && KDE_SEL+=("${_item##*:}")
-done
-if ((${#KDE_SEL[@]} > 0)); then
-  log "stack: apps KDE opcionais marcados: ${KDE_SEL[*]}"
-  KDE_APPS+=("${KDE_SEL[@]}")
-fi
-# Instala tudo numa lista só e guarda o que não existir no repo para um resumo
-# no fim (o warn individual sumiria no meio de dezenas de pacotes).
-FALHAS_KDE=()
-for p in "${SUPORTE[@]}" "${KDE_APPS[@]}"; do
-  run_cmd dnf -y "${DNFOPT}" install "${p}" \
-    || { warn "kde: '${p}' indisponível — ignorado"; FALHAS_KDE+=("${p}"); }
-done
-if ((${#FALHAS_KDE[@]} > 0)); then
-  warn "kde: ${#FALHAS_KDE[@]} pacote(s) não instalado(s): ${FALHAS_KDE[*]}"
-fi
-# Marca como user-installed (uma única chamada do dnf) os apps garantidos, o
-# suporte de tema/KIO e o CORE. Sem isso, um pacote que veio como dependência
-# do Plasma (ex.: o Konsole ou o plasma-integration) poderia ser levado na
-# cascata da remoção do shell no próximo boot (clean_requirements_on_remove).
-# Marcar como user-installed protege da cascata, mas o pacote continua removível
-# se o usuário quiser.
-KDE_INSTALADOS=()
-for p in "${CORE[@]}" "${SUPORTE[@]}" "${KDE_APPS[@]}"; do
-  rpm -q "${p}" >/dev/null 2>&1 && KDE_INSTALADOS+=("${p}")
-done
-if ((${#KDE_INSTALADOS[@]} > 0)); then
-  run_cmd dnf -y mark user "${KDE_INSTALADOS[@]}" \
-    || warn "kde: falha ao marcar os apps garantidos como user-installed"
-fi
-# A loja (item "discover" da seleção): marcada, o Discover/notifier e os
-# backends plasma-discover* já instalados ficam e são protegidos da cascata —
-# o msbos não instala pacotes Discover ausentes. Desmarcada, eles saem e a
-# atualização fica só com o dnf (o Welcome sai junto; só a página de novidades
-# pós-update era desativada em 50-configs.sh). Respeita --skip-remove.
-if selecao_contem discover; then
-  KDE_MARK_PKGS=(PackageKit plasma-welcome)
-  if ((${#DISCOVER_PKGS[@]} > 0)); then
-    KDE_MARK_PKGS+=("${DISCOVER_PKGS[@]}")
+# instala_tolerante <rótulo> <pacotes...> — UMA transação dnf (cada dnf relê os
+# metadados; um por pacote custava minutos). --skip-unavailable pula nome
+# inexistente; se a transação falhar por outro motivo (conflito), cai para um
+# pacote por vez. Pacote ausente vira aviso, nunca aborta.
+instala_tolerante() {
+  local rotulo="$1" p faltando=(); shift
+  if ! run_cmd dnf -y "${DNFOPT}" install --skip-unavailable "$@"; then
+    warn "${rotulo}: transação única falhou — tentando pacote por pacote"
+    for p in "$@"; do
+      run_cmd dnf -y "${DNFOPT}" install "${p}" || true
+    done
   fi
-  for p in "${KDE_MARK_PKGS[@]}"; do
-    if rpm -q "${p}" >/dev/null 2>&1; then
-      run_cmd dnf -y mark user "${p}" \
-        || warn "stack: falha ao marcar '${p}' como user-installed"
-    fi
+  [[ ${DRY_RUN} == 1 ]] && return 0
+  for p in "$@"; do
+    rpm -q --whatprovides "${p}" >/dev/null 2>&1 || faltando+=("${p}")
   done
-elif [[ ${SKIP_REMOVE:-0} == 1 ]]; then
-  log "stack: Discover/PackageKit: remoção desativada (--skip-remove)"
-elif ((${#DISCOVER_PKGS[@]} > 0)) || rpm -q PackageKit >/dev/null 2>&1; then
-  log "curadoria: removendo Discover/PackageKit (atualizações ficam com o dnf)"
-  run_cmd dnf -y "${DNFOPT}" remove "${DISCOVER_PKGS[@]}" PackageKit plasma-welcome \
-    || warn "discover: falha na remoção"
-fi
-# Baloo (indexador do Dolphin): come RAM/CPU — desligado de propósito.
-if command -v balooctl6 >/dev/null 2>&1; then
-  run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" balooctl6 disable \
-    || warn "baloo: falha ao desligar o indexador"
+  if ((${#faltando[@]} > 0)); then
+    warn "${rotulo}: ${#faltando[@]} pacote(s) não instalado(s): ${faltando[*]}"
+  fi
+}
+
+# gvfs/ntfs-exfat: sem eles o erro é "Not authorized to perform operation"
+# (udisks2 sem gvfs) ou volume ilegível (NTFS/exFAT de SSDs externos).
+# Cofre: o gnome-keyring (CORE) é o Secret Service da sessão.
+# A base mínima (@core) não traz fonte de emoji nem xdg-user-dirs (pastas
+# Documentos/Downloads/... criadas no login pelo autostart dele).
+UTILS=(
+  fastfetch brightnessctl playerctl ntfs-3g exfatprogs dosfstools
+  google-noto-color-emoji-fonts xdg-user-dirs
+  swaybg wlsunset ddcutil pipewire-alsa
+  # áudio: firmware SOF (Intel 10ª ger.+ e alguns AMD; fica no grupo
+  # hardware-support, fora do Minimal Install) e os perfis UCM (fone/HDMI)
+  alsa-sof-firmware alsa-ucm
+)
+instala_tolerante utilitários "${UTILS[@]}"
+
+# Firmware Intel: o linux-firmware recomenda o das outras marcas (Realtek,
+# Atheros, MediaTek, Broadcom), mas o da Intel fica no grupo hardware-support,
+# fora do "Minimal Install". O driver carrega sem ele e a placa fica muda
+# ("Direct firmware load for iwlwifi-... failed"). Vale no próximo boot.
+FW_INTEL=()
+[[ -d /sys/module/iwlwifi ]] && FW_INTEL+=(iwlwifi-mvm-firmware iwlwifi-mld-firmware iwlwifi-dvm-firmware)
+[[ -d /sys/module/btintel ]] && FW_INTEL+=(iwlbluetooth-firmware)
+if ((${#FW_INTEL[@]} > 0)); then
+  instala_tolerante firmware-intel "${FW_INTEL[@]}"
 fi
 
-# ─── 2c. Curadoria: apps KDE e LibreOffice que o msbos não usa ───────────────
-# A base KDE já traz os apps padrão; o msbos remove só o que não se usa num
-# desktop de dev: jogos, a suíte PIM/e-mail (substituível por webmail), o
-# pacote de ajuda/acessibilidade e o LibreOffice (a suíte de escritório do
-# msbos é o ONLYOFFICE, instalado na seção 7). Discover, notifier e backends
-# permanecem disponíveis; notificações/atualizações via Discover continuam, e
-# atualizações também podem ser feitas manualmente via DNF. Remoção ao vivo é
-# segura — são apps, sem scriptlet que derruba a sessão (o SHELL do Plasma sai no
-# próximo boot, agendado na seção 8: esse sim derrubaria a sessão). A marcação
-# user-installed da 2b roda antes para a cascata não levar tema/KIO/apps.
-if [[ ${SKIP_REMOVE:-0} == 1 ]]; then
-  log "stack: curadoria: remoções desativadas (--skip-remove)"
-else
-  KDE_REMOVE=(
-    kmahjongg kmines kpat                            # jogos
-    kmail kontact korganizer kaddressbook akregator  # PIM/e-mail (cascata kdepim-*)
-    neochat                                          # cliente Matrix
-    kmouth kcharselect khelpcenter                   # fala/char picker/ajuda
-  )
-  for p in "${KDE_REMOVE[@]}"; do
-    if rpm -q "${p}" >/dev/null 2>&1; then
-      run_cmd dnf -y "${DNFOPT}" remove "${p}" || warn "manter '${p}': falha na remoção"
-    fi
-  done
-  # LibreOffice inteiro (writer/calc/impress... + langpacks): o glob leva junto
-  # as dependências exclusivas dele (ex.: java headless) pela cascata padrão do
-  # dnf. Idempotente: só age se a suíte estiver instalada.
-  if rpm -q libreoffice-core >/dev/null 2>&1; then
-    log "curadoria: removendo o LibreOffice (escritório do msbos = ONLYOFFICE)"
-    run_cmd dnf -y "${DNFOPT}" remove 'libreoffice*' || warn "libreoffice: falha na remoção"
-  fi
+# ─── 2b. Apps GNOME + terminal ghostty ──────────────────────────────────────
+# A base mínima não traz app nenhum: esta lista é o desktop do msbos. O tema é
+# o dark padrão do GNOME (libadwaita) — não há tema próprio, e o Breeze/KDE saiu
+# junto com os apps Qt.
+#   • nautilus: arquivos (MIME inode/directory) · gnome-text-editor: texto
+#   • papers: PDF · loupe: imagens · file-roller: archives
+#   • gnome-calculator · baobab (uso de disco) · gnome-disk-utility (discos)
+#   • gnome-system-monitor · seahorse (GUI do cofre)
+#   • decibels (áudio: abre o arquivo, sem indexador — o GNOME Música depende
+#     do localsearch residente) · showtime (vídeo)
+#   • captura de tela: a do próprio niri (Print); o gnome-screenshot depende da
+#     API do GNOME Shell e não funciona no niri
+#   • codecs GStreamer (mp4/mkv/mp3/flac) e thumbnailers do Nautilus: só são
+#     recomendados pelos apps e não vêm com install_weak_deps=0
+#   • mate-polkit: agente de autenticação polkit para o niri (o polkit-kde saiu);
+#     o binário é spawnado pelo config do niri
+#   • ghostty: terminal padrão, do COPR scottames (o Fedora não empacota). O repo
+#     entra como asset, no mesmo padrão do Terra do greeter: se o COPR sumir, o
+#     dnf falha, sai aviso e o resto da instalação segue.
+install_file "yum.repos.d/copr-ghostty.repo" "/etc/yum.repos.d/msbos-copr-ghostty.repo"
+
+APPS_GNOME=(
+  nautilus gnome-text-editor papers loupe file-roller
+  gnome-calculator baobab gnome-disk-utility
+  gnome-system-monitor seahorse
+  decibels showtime mate-polkit ghostty
+  gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly-free gstreamer1-plugin-openh264
+  glycin-thumbnailer gst-thumbnailers
+)
+instala_tolerante apps "${APPS_GNOME[@]}"
+# Sem o ghostty (COPR fora do ar) a base mínima fica sem terminal nenhum — nem
+# para rodar o msbos-doctor. O foot (~1 MiB) aparece no launcher (Super+D).
+if [[ ${DRY_RUN} == 0 ]] && ! rpm -q ghostty >/dev/null 2>&1; then
+  warn "ghostty ausente — instalando o foot como terminal de reserva (abra pelo launcher)"
+  run_cmd dnf -y "${DNFOPT}" install foot || warn "foot: falha na instalação — sistema sem terminal gráfico"
 fi
 
 # ─── 3. Terminal: zsh com autocomplete + fonte ──────────────────────────────
 TERM_PKGS=(zsh zsh-autosuggestions zsh-syntax-highlighting fzf bash-completion jetbrains-mono-fonts)
-for p in "${TERM_PKGS[@]}"; do
-  run_cmd dnf -y "${DNFOPT}" install "${p}" || warn "terminal: '${p}' indisponível — ignorado"
-done
+instala_tolerante terminal "${TERM_PKGS[@]}"
 
 # ─── 4. Contêineres: lazydocker (TUI) + compat docker/podman ────────────────
 # Item "containers" da seleção. Idempotente: se o binário já existe, não faz nada.
@@ -341,12 +264,13 @@ if selecao_contem containers; then
     || warn "contêineres: 'podman-docker' indisponível — ignorado"
 fi
 
-# ─── 5. Bluetooth (só se houver adaptador) ──────────────────────────────────
-if [[ -n "$(ls /sys/class/bluetooth 2>/dev/null)" ]]; then
-  run_cmd dnf -y "${DNFOPT}" install bluez || warn "bluez: falha na instalação"
-else
-  log "stack: sem adaptador Bluetooth — bluez não será instalado"
-fi
+# ─── 5. Bluetooth ───────────────────────────────────────────────────────────
+# Sempre instalado: o bluetooth.service só sobe quando o udev vê um adaptador
+# (bluetooth.target + ConditionPathIsDirectory=/sys/class/bluetooth), então sem
+# hardware não custa RAM — e um dongle USB plugado depois funciona sem
+# reinstalar. Áudio BT (SBC/AAC/LDAC/LC3) já vem no pipewire-libs; o agente de
+# pareamento é o do Noctalia.
+run_cmd dnf -y "${DNFOPT}" install bluez || warn "bluez: falha na instalação"
 
 # ─── 6. Greeter do Noctalia (repo comunitário Terra) ────────────────────────
 if [[ ${NO_GREETER} == 1 ]]; then
@@ -447,105 +371,16 @@ else
 fi
 fi  # LOCALSEND_OK
 
-# ─── 8. Shell do Plasma (remoção AGENDADA para o próximo boot) ──────────────
-# NUNCA removemos o desktop em uso: o %preun do plasmalogin/plasma-* mexe nos
-# serviços systemd (remove-system-units para/desabilita o plasmalogin), o que
-# derruba a sessão gráfica atual — matando o instalador no meio da transação
-# dnf (o mesmo valia para o gdm). A remoção é agendada via systemd para rodar
-# no próximo boot, ANTES do login (msbos-remove-plasma.service).
-# Sai só o SHELL do Plasma (desktop/workspace/login manager + wizard de
-# primeiro login). Os apps KDE ficam (Discover/PackageKit só com o item
-# "discover" marcado).
-# 50-configs desativa só a página de novidades pós-update do Welcome.
-if [[ ${SKIP_REMOVE:-0} == 1 ]]; then
-  log "stack: remoções desativadas (--skip-remove)"
-  REMOVE_PKGS=()
-  for heavy in plasma-desktop plasma-workspace plasma-login-manager plasma-setup; do
-    if rpm -q "${heavy}" >/dev/null 2>&1; then
-      REMOVE_PKGS+=("${heavy}")
-    fi
-  done
-  # Pacotes que a remoção NUNCA pode levar na cascata
-  # (clean_requirements_on_remove). Manter em sincronia com KEEP_PKGS + APP_PKGS
-  # de assets/libexec/msbos-remove-plasma. A remoção real usa --no-autoremove
-  # para manter as dependências, como plasma-workspace-libs (kcm_users).
-  KDE_KEEP=(
-    NetworkManager tuned tuned-ppd
-    PackageKit plasma-welcome
-    dolphin konsole kwrite okular gwenview ark kcalc spectacle
-    dragon elisa-player plasma-systemmonitor kinfocenter filelight
-    plasma-integration plasma-breeze plasma-systemsettings plasma-workspace-libs polkit-kde
-    xdg-desktop-portal-kde pam-kwallet kde-gtk-config kde-cli-tools dconf
-    breeze-icon-theme breeze-cursor-theme redhat-menus
-    kio-extras kio-admin kdegraphics-thumbnailers ffmpegthumbs kglobalacceld
-    kf6-kwallet
-  )
-  if ((${#DISCOVER_PKGS[@]} > 0)); then
-    KDE_KEEP+=("${DISCOVER_PKGS[@]}")
-  fi
-  # preflight_remocao — simula a transação e aborta se um pacote mantido
-  # aparecer no plano de remoção. O formato da tabela do dnf não é uma API:
-  # o grep exige o nome seguido de espaço (a coluna do nome), o que evita
-  # casar 'dolphin' com 'dolphin-plugins'. Erra para o lado seguro (abortar).
-  # O plasma-desktop é protegido por /etc/dnf/protected.d/*.conf na base KDE:
-  # sem afastar o arquivo, o dnf aborta a simulação com "protected packages" e
-  # nunca imprime o plano (falso negativo). O subshell restaura sempre, mesmo
-  # em erro ou Ctrl+C.
-  preflight_remocao() {
-    local sim='' p conflitos=() pf_rc=0
-    sim="$(
-      moved=()
-      cleanup_prot() {
-        local f
-        for f in "${moved[@]}"; do
-          [[ -e ${f}.msbos-off ]] && mv -f "${f}.msbos-off" "${f}"
-        done
-      }
-      trap 'exit 130' INT TERM
-      trap cleanup_prot EXIT
-      # limpa sobra de uma execução interrompida (SIGKILL) antes de mover de novo
-      for f in /etc/dnf/protected.d/plasma-desktop.conf /etc/dnf/protected.d/fedora-workstation.conf; do
-        [[ -e ${f}.msbos-off ]] && mv -f "${f}.msbos-off" "${f}"
-      done
-      for f in /etc/dnf/protected.d/plasma-desktop.conf /etc/dnf/protected.d/fedora-workstation.conf; do
-        [[ -e ${f} ]] || continue
-        mv -f "${f}" "${f}.msbos-off" && moved+=("${f}") \
-          || warn "preflight: não consegui afastar ${f} — a simulação pode falhar"
-      done
-      LC_ALL=C dnf remove --no-autoremove --assumeno "${REMOVE_PKGS[@]}" 2>&1
-    )" || pf_rc=$?
-    if ((pf_rc == 130)); then
-      err "preflight interrompido (Ctrl+C) — instalação abortada"
-      exit 130
-    fi
-    if ! grep -q '^Removing' <<<"${sim}"; then
-      warn "preflight: não consegui simular a remoção — remoção NÃO agendada"
-      return 1
-    fi
-    for p in "${KDE_KEEP[@]}"; do
-      rpm -q "${p}" >/dev/null 2>&1 || continue
-      grep -Eq "(^|[[:space:]])${p}[[:space:]]" <<<"${sim}" && conflitos+=("${p}")
-    done
-    if ((${#conflitos[@]} > 0)); then
-      warn "a remoção do Plasma levaria junto: ${conflitos[*]}"
-      return 1
-    fi
-    return 0
-  }
-  if ((${#REMOVE_PKGS[@]} > 0)); then
-    if [[ ${DRY_RUN} == 1 ]]; then
-      log "dry-run: simularia a remoção (${REMOVE_PKGS[*]}) e verificaria se algum pacote mantido sairia junto"
-    elif ! preflight_remocao; then
-      warn "remoção do shell do Plasma NÃO agendada — corrija os conflitos e rode a etapa de novo"
-    elif exige_ok "agendar a remoção do shell do Plasma (${REMOVE_PKGS[*]}) para o próximo boot?"; then
-      install_file "libexec/msbos-remove-plasma" "/usr/local/libexec/msbos-remove-plasma"
-      run_cmd chmod 755 /usr/local/libexec/msbos-remove-plasma
-      install_file "msbos-remove-plasma.service" "/etc/systemd/system/msbos-remove-plasma.service"
-      run_cmd systemctl enable msbos-remove-plasma.service >/dev/null 2>&1 || true
-      ok "shell do Plasma será removido no PRÓXIMO BOOT (antes do login, sem sessão em uso)"
-    else
-      warn "shell do Plasma mantido — será apenas mascarado em 30-services.sh"
-    fi
+# Impressão (item "print"): o @core não traz CUPS, então ONLYOFFICE/Brave não
+# imprimem. O socket sobe o cupsd sob demanda (nada residente sem uso) e vale
+# no próximo boot; as impressoras são adicionadas em http://localhost:631.
+# Reexecução também repara a descoberta de uma instalação anterior do CUPS.
+if selecao_contem print || rpm -q cups >/dev/null 2>&1; then
+  if run_cmd dnf -y "${DNFOPT}" install cups cups-filters avahi; then
+    run_cmd systemctl enable cups.socket || warn "impressão: falha ao habilitar cups.socket"
+    ok "impressão: CUPS instalado (sob demanda via cups.socket)"
+  else
+    warn "impressão: falha ao instalar o CUPS"
   fi
 fi
 
@@ -574,16 +409,6 @@ if command -v flatpak >/dev/null 2>&1; then
   fi
 else
   log "stack: flatpak ausente — malcontent não é necessário"
-fi
-
-# Reconstrói o cache KSycoca do usuário (já com os .desktop de todos os apps
-# desta etapa). Numa instalação existente o cache gerado antes, sem
-# applications.menu, continuaria vazio: o Dolphin seguiria com o "Abrir com"
-# vazio e o kde-open travado até algo reindexar. Sem sessão gráfica o
-# kbuildsycoca6 roda normalmente (só precisa do HOME do usuário).
-if command -v kbuildsycoca6 >/dev/null 2>&1; then
-  run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" kbuildsycoca6 --noincremental \
-    || warn "kde: falha ao reconstruir o cache KSycoca (o Dolphin pode não abrir arquivos)"
 fi
 
 run_cmd dnf clean all || true

@@ -3,7 +3,8 @@
 [Português](uso.md) · [English](uso.en.md)
 
 After rebooting, **greetd** presents the **niri** session. Noctalia v5 draws the bar, launcher,
-notifications, OSD and lock screen; KDE apps remain available and use **Breeze Dark**.
+notifications, OSD and lock screen; apps (GNOME/GTK) use GNOME's dark theme and the terminal
+is **ghostty**.
 
 ## Shortcuts
 
@@ -20,7 +21,7 @@ file, your choices are preserved when the installer runs again.
 | `Super+P` | Display manager (Niri Displays plugin) |
 | `Alt+Tab` | Window switcher (hold to navigate) |
 | `Super+Alt+L` | Lock the session |
-| `Super+T` / `Super+Shift+T` | Terminal (alacritty) |
+| `Super+T` / `Super+Shift+T` | Terminal (ghostty) |
 | `Super+B` | Brave |
 | `Super+E` | Zed |
 | `Print` | Screenshot (niri UI) |
@@ -140,7 +141,7 @@ With the mode on:
 | `Super+V` | Send the focused window back to tiling (just that one) |
 | `Super+Shift+V` | Switch focus between floating and tiling |
 
-What you lose: there is no half-screen snap shortcut (as in KDE) — two apps side by side become
+What you lose: there is no half-screen snap shortcut (as in traditional desktops) — two apps side by side become
 manual mouse work. Workspaces, `Alt+Tab`, the `Super+P` display manager, the bar and the lock
 screen stay the same.
 
@@ -199,29 +200,27 @@ Accepted formats: PNG, JPG/JPEG and WebP. With no images, it uses the solid colo
 The helper's `spawn-at-startup` is commented out in `config.kdl` precisely because Noctalia
 already handles the wallpaper.
 
-## App theme: Breeze Dark
+## App theme: GNOME dark
 
-msbos does not install a theme of its own. Apps use **Breeze Dark**, KDE's default dark
-theme, while Noctalia keeps its own look (it is not Qt/GTK).
+msbos does not install a theme of its own. Apps are GTK/libadwaita and use **GNOME's default
+dark theme**; Noctalia keeps its own look (it is not Qt/GTK).
 
-- **Qt/KDE**: `~/.config/kdeglobals` gets `ColorScheme=BreezeDark`, `widgetStyle=Breeze`,
-  `breeze-dark` icons and `breeze_cursors`; `plasma-integration` provides the Qt platform theme
-  through `QT_QPA_PLATFORMTHEME=kde`.
-- **GTK**: `~/.config/gtk-3.0/settings.ini` and `gtk-4.0/settings.ini`, the system default in
-  `/etc/dconf/db/local.d/00-msbos-dark` and the user's `gsettings` set `gtk-theme=Breeze`,
-  `color-scheme=prefer-dark`, `icon-theme=breeze-dark` and the `breeze_cursors` cursor.
-- **Compatibility**: `pam-kwallet` unlocks the KWallet vault at login and
-  `org.freedesktop.secrets` is activated on demand over D-Bus (Electron/Tauri apps also read
-  credentials); `xdg-desktop-portal-kde` and `polkit-kde` remain installed for KDE apps.
+- **libadwaita/GTK4**: user themes are ignored by design; what counts is
+  `color-scheme=prefer-dark` (read by libadwaita itself and by the portal).
+- **GTK3**: `~/.config/gtk-3.0/settings.ini` and `gtk-4.0/settings.ini`, the system default in
+  `/etc/dconf/db/local.d/00-msbos-dark` and the user's `gsettings` set `gtk-theme=Adwaita`,
+  `color-scheme=prefer-dark` and the `breeze_cursors` cursor (the project's cursor).
+- **Vault**: `gnome-keyring` is the session's Secret Service; the D-Bus `.service` ships with
+  the package and any app activates it on demand. `mate-polkit` is the authentication agent.
 
-The installer only **fills keys that are still empty**. If you change the theme through
-**System Settings**, that choice is yours forever: msbos does not override it. Theme files
-owned by the project (GTK, dconf, `profile.d`) are updated with a backup.
+The installer only **completes what is missing** (dconf keys and theme files): a choice you
+made in a GUI is preserved. Theme files owned by the project (GTK and dconf) are updated with
+a backup.
 
 ## System name (`msbos` everywhere)
 
 The system presents itself as **msbos** wherever the distro identity is read — `hostnamectl`,
-the KDE "About this system", `fastfetch` and bug reports. To do that, the `50-configs.sh` step
+the GNOME "About this system", `fastfetch` and bug reports. To do that, the `50-configs.sh` step
 generates an `/etc/os-release` from the Fedora base, changing only `NAME` and `PRETTY_NAME`:
 
 ```
@@ -250,41 +249,43 @@ The original content is kept at `/etc/os-release.msbos-bak`.
 
 ## Default apps
 
-The installer sets these for the target user:
+The installer sets, for the target user:
 
 | Type | App |
 |---|---|
 | Browser (http/https) | Brave |
-| File manager | Dolphin |
-| Text editor | KWrite |
-| Images | Gwenview |
-| PDF | Okular |
-| Video | Dragon Player |
-| Audio | Elisa |
+| File manager | Files (Nautilus) |
+| Text editor | Text Editor (GNOME) |
+| Images | Loupe |
+| PDF | Papers |
+| Video | Showtime |
+| Audio | Decibels |
+| Archives | File Roller |
 
-To change them, use KDE settings or `xdg-settings`/`xdg-mime`. The installer sets these
-defaults and reapplies them when you run the `50-configs.sh` step (or `install.sh`) again.
+To change them, use `xdg-settings`/`xdg-mime`. The installer sets these defaults and reapplies
+them when you run the `50-configs.sh` step (or `install.sh`) again.
 
 ## Optional apps: the selection screen
 
 By default the msbos installs **only the system**: session (niri + Noctalia), audio, network,
-portals, Breeze Dark theme, terminal, shell and the KDE apps that handle everyday files —
-**Dolphin**, **Konsole**, **KWrite**, **Okular**, **Gwenview**, **Ark** and the system
-**Settings**. Without them a double-click would open an empty "Open with".
+portals, dark theme, terminal (ghostty), shell and the GNOME apps that handle everyday files —
+**Files**, **Text Editor**, **Papers**, **Loupe**, **File Roller**, **Showtime**, **Decibels**,
+**Calculator**, **System Monitor** and **Disks**, plus the keyring (**Passwords and Keys**) and
+the polkit agent. Without them a double-click would open an empty "Open with".
 
 Everything else is chosen at install time. With a terminal, `install.sh` opens a screen:
 
 ```
 ── Apps opcionais ──
-  Apps do dia a dia (KDE)
- > [ ] Captura de tela com anotação (Spectacle)
-   [ ] Calculadora (KCalc)
+  Escritório, navegador e extras
+ > [ ] Brave (vira o navegador padrão)
+   [ ] ONLYOFFICE (escritório)
    ...
   Desenvolvimento
    [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
    [x] Compiladores C/C++ (gcc, g++, make)
 
-  11 de 28 marcados · ↑↓ navegam · Espaço marca ·
+  11 de 19 marcados · ↑↓ navegam · Espaço marca ·
   a = todos · n = nenhum · Enter confirma
 ```
 
@@ -295,7 +296,7 @@ Everything else is chosen at install time. With a terminal, `install.sh` opens a
 
 The screen is drawn in plain bash (no `dialog`/`newt`): it works over SSH, serial and a VT.
 
-After the 28 apps the same screen makes two single choices, also with `↑↓` and Space:
+After the 19 apps the same screen makes two single choices, also with `↑↓` and Space:
 
 - **AI agent**: `pi` (Pi + `agents-config` from the `pi` branch), `opencode` (OpenCode CLI +
   `agents-config` from `main`) or **none** (the default). The chosen one is installed by the
@@ -320,8 +321,7 @@ sudo ./install.sh --with all                          # everything
 sudo ./install.sh --with none                         # system only
 ```
 
-The ids are: `spectacle`, `kcalc`, `filelight`, `kinfocenter`, `sysmonitor`, `partitionmanager`,
-`elisa`, `dragon`, `kwalletgui`, `brave`, `office`, `localsend`, `sshorch`, `discover`,
+The ids are: `brave`, `office`, `localsend`, `sshorch`, `print`,
 `kitcli`, `gcc`, `rust`, `node`, `python`, `gh`, `postgres`, `azcli`, `awscli`, `containers`,
 `virt`, `zed`, `vscode`, `datagrip`. A wrong id is rejected before anything is installed.
 
@@ -331,9 +331,7 @@ To add an app later, run the dev step with what you want (it is idempotent):
 sudo env MSBOS_WITH=zed,datagrip bash scripts/25-devtools.sh
 ```
 
-The selection only **installs** — it never removes what you already have. The single exception is
-Discover/PackageKit: outside the selection it is removed and updates stay with DNF (use
-`--skip-remove` to keep it).
+The selection only **installs** — it never removes anything.
 
 ## Personal configurations
 
@@ -341,12 +339,12 @@ These files are installed **only when they do not exist yet** (`install_file_onc
 
 - `~/.config/niri/config.kdl`
 - `~/.config/noctalia/config.toml`
-- `~/.config/alacritty/alacritty.toml`
+- `~/.config/ghostty/config`
 - `~/.config/fastfetch/config.jsonc`
 - `~/.zshrc`
 - `~/.config/zed/settings.json` and the other files from `assets/zed/`
 - `~/.face` (default avatar)
-- `~/.config/autostart/sealertauto.desktop` and `org.kde.xwaylandvideobridge.desktop`
+- `~/.config/autostart/sealertauto.desktop`
 
 Re-running the installer does not overwrite these files. To return to the msbos default,
 delete the file and run the responsible step:
@@ -356,14 +354,15 @@ rm ~/.config/niri/config.kdl
 sudo bash scripts/50-configs.sh
 ```
 
-Files owned by msbos — `/etc/xdg/niri/config.kdl`, theme assets, wallpapers, helpers,
+Files owned by msbos — `/etc/niri/config.kdl`, theme assets, wallpapers, helpers,
 `90-greeter-sync.toml`, `91-widget-control-center.toml` and the palette — are updated with an
 `.msbos-bak` backup. `settings.toml` and plugins are only installed when absent.
 
 ## Login screen (greetd + Noctalia Greeter)
 
-`greetd` replaces Plasma Login Manager. **Noctalia Greeter** comes from the community **Terra**
-repository; with `--no-greeter`, greetd uses its default text greeter and Noctalia remains the
+`greetd` is the session's display manager. **Noctalia Greeter** comes from the community **Terra**
+repository; with `--no-greeter`, even when Noctalia Greeter is already installed,
+greetd uses `agreety` (text login that starts niri) and Noctalia remains the
 session shell.
 
 `90-greeter-sync.toml` enables **Auto-Sync**: changes to wallpaper, palette, theme and font are
@@ -383,60 +382,25 @@ If the wallpaper does not appear at login, check `/var/lib/noctalia-greeter/sync
 session shell in `/etc/shells` (`pkexec` requires the shell to be listed). More details in
 [Troubleshooting](solucao-de-problemas.en.md#wallpaper-does-not-appear-on-the-login-screen).
 
-## Plasma shell removal
+## User accounts
 
-On a Fedora KDE base, the installer **schedules** the Plasma shell removal for the next boot,
-before login, through `msbos-remove-plasma.service`. It does not happen in the live session
-because the plasmalogin/plasma-* scriptlets touch systemd services and would kill the session
-in the middle of the dnf transaction.
-
-The shell removal includes `plasma-desktop`, `plasma-workspace`, `plasma-login-manager` and
-`plasma-setup`; an installed `plasma-welcome` stays available and can be opened manually. The
-`/etc/xdg/plasma-welcomerc` config disables only the post-update news page, not the app.
-
-All already-installed `plasma-discover*` packages—including the Discover store, notifier and
-backends—are kept and marked as user-installed, as is PackageKit when present; msbos does not
-install missing Discover packages. Discover notifications and updates remain available. Updates
-can also be done manually through DNF. The other selected KDE
-apps (Dolphin, Konsole, Kate/KWrite, Okular, Gwenview, Spectacle, Dragon, Elisa…) and the packages
-that keep KDE styling and portals working (`plasma-integration`, `plasma-breeze`,
-`plasma-systemsettings`, `polkit-kde`, `xdg-desktop-portal-kde`, `pam-kwallet`, `kde-gtk-config`,
-`konsole`) are kept. Removal uses `--no-autoremove` to keep the shell's dependencies; in
-particular `plasma-workspace-libs`, which provides the **Users** module of System Settings
-(`kcm_users`). Opening the whole System Settings is pointless — half of its modules need KWin —
-so msbos ships its own **System settings** app (`msbos-configuracoes`, a GTK4/libadwaita window
-with a section sidebar, a **Configurações** button in the control center and a launcher entry):
-network (`nmcli`), bluetooth (`bluetoothctl`), sound (`wpctl`), power, appearance (Noctalia IPC +
-`gsettings`), default apps (`xdg-mime`), users and the niri key bindings. No KDE System Settings
-module is opened — the ones that needed KWin would have no effect outside Plasma.
-The niri key bindings are managed there by `msbos-atalhos`, which writes
-`~/.config/niri/atalhos.kdl`, validates it with `niri validate` and includes that fragment from
-`config.kdl` — the main file is never hand-edited.
-
-To follow it:
-
-```bash
-systemctl status msbos-remove-plasma
-journalctl -u msbos-remove-plasma -n 50
-```
-
-If removal fails (for example, no network at boot), the service stays enabled and tries again
-on the next boot. With `--skip-remove`, the Plasma shell remains installed, but login already
-goes to greetd/niri.
+There is no account GUI: msbos does not install the system settings. Use the terminal
+(`passwd`, `chage -l`, `usermod`, `useradd`) or `sudo -e /etc/sudoers.d/…` for privileges.
+Changing the avatar is just replacing `~/.face`. The niri key bindings live in a fragment managed
+by `msbos-atalhos`, which writes `~/.config/niri/atalhos.kdl`, validates it with `niri validate`
+and includes that fragment from `config.kdl` — the main file is never hand-edited.
 
 ## Updates
 
-msbos does not install automatic updates; `dnf-automatic` is disabled on purpose. The Discover
-store, notifier and notifications remain available. Update manually through Discover or DNF when
-you want:
+msbos does not install automatic updates; `dnf-automatic` is disabled on purpose. Update
+manually with DNF:
 
 ```bash
 sudo dnf upgrade --refresh
 sudo reboot   # required for kernel, driver and initramfs
 ```
 
-Firmware updates are manual too: if the Discover store and device support are available, use its
-firmware page; alternatively, use `fwupdmgr` from the command line:
+Firmware updates are manual too, with `fwupdmgr`:
 
 ```bash
 sudo fwupdmgr refresh

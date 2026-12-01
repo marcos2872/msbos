@@ -56,7 +56,7 @@ NO_COLOR=0
 PHASES=()
 
 # IDs que o branch atual (baseline) ainda não passa. Ver tests/agent-skill/README.md.
-KNOWN_IDS=" STATIC-PATH STATIC-UNITS STATIC-PROTECTED STATIC-DNF STATIC-INTEGRATION DRY-REMOVE-DOLPHIN DRY-REMOVE-BASH DRY-REMOVE-NIRI DRY-REMOVE-SYSTEMD DRY-SVC-OOMD DRY-SVC-PPD PRE-SELINUX-BIN "
+KNOWN_IDS=" STATIC-PATH STATIC-UNITS STATIC-PROTECTED STATIC-DNF STATIC-INTEGRATION DRY-REMOVE-NAUTILUS DRY-REMOVE-BASH DRY-REMOVE-NIRI DRY-REMOVE-SYSTEMD DRY-SVC-OOMD DRY-SVC-PPD PRE-SELINUX-BIN "
 
 PASS=0
 FAIL=0
@@ -297,29 +297,29 @@ phase0() {
   fi
 
   if command -v pgrep >/dev/null 2>&1 \
-     && pgrep -u "$(id -u)" -f 'polkit-kde-authentication-agent' >/dev/null 2>&1; then
-    pass "PRE-POLKIT-AGENT" "agente polkit-kde rodando na sessão"
+     && pgrep -u "$(id -u)" -f 'polkit-mate-authentication-agent' >/dev/null 2>&1; then
+    pass "PRE-POLKIT-AGENT" "agente polkit (mate-polkit) rodando na sessão"
   else
     fail "PRE-POLKIT-AGENT" \
-      "agente polkit-kde não está rodando; instale polkit-kde e adicione"$'\n' \
-      '  spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"'$'\n' \
+      "agente polkit não está rodando; instale mate-polkit e adicione"$'\n' \
+      '  spawn-at-startup "/usr/libexec/polkit-mate-authentication-agent-1"'$'\n' \
       'ao ~/.config/niri/config.kdl (fora do bloco binds)'
   fi
 
   if [[ -f "$HOME/.config/niri/config.kdl" ]]; then
     assert_grep "PRE-NIRI-POLKIT" \
       "config do niri inicia o agente polkit" \
-      'polkit-kde-authentication-agent-1' "$HOME/.config/niri/config.kdl"
+      'polkit-mate-authentication-agent-1' "$HOME/.config/niri/config.kdl"
   else
     fail "PRE-NIRI-POLKIT" "config do niri ausente: $HOME/.config/niri/config.kdl"
   fi
 
   local missing=() p
-  for p in niri noctalia greetd polkit polkit-kde tuned dolphin konsole; do
+  for p in niri noctalia greetd polkit mate-polkit tuned nautilus ghostty; do
     rpm -q "$p" >/dev/null 2>&1 || missing+=("$p")
   done
   if ((${#missing[@]} == 0)); then
-    pass "PRE-STACK" "stack essencial instalado (niri, Noctalia, greetd, polkit-kde, KDE apps)"
+    pass "PRE-STACK" "stack essencial instalado (niri, Noctalia, greetd, polkit, apps GNOME)"
   else
     fail "PRE-STACK" "pacotes essenciais ausentes: ${missing[*]}"
   fi
@@ -416,14 +416,14 @@ phase1() {
   fi
 
   local missing_prot=() p
-  for p in kde-connect kfind dragon elisa-player plasma-systemmonitor kinfocenter \
-           plasma-systemsettings pam-kwallet kde-gtk-config kglobalacceld kate \
-           zsh python3 plasma-desktop plasmalogin; do
-    grep -q -- "'$p'" "$HELPER" 2>/dev/null || missing_prot+=("$p")
+  for p in nautilus gnome-text-editor papers loupe file-roller gnome-system-monitor \
+           seahorse showtime ghostty mate-polkit dconf zsh python3 \
+           gnome-keyring flatpak zram-generator; do
+    run "$HELPER" --dry-run dnf-remove "$p"
+    [[ $LAST_RC != 0 && $LAST_OUT == *"pacote protegido:"* ]] || missing_prot+=("$p")
   done
-  grep -q -- "dolphin(-" "$HELPER" 2>/dev/null && missing_prot+=("dolphin(-.*) protege dolphin-emu")
   if ((${#missing_prot[@]} == 0)); then
-    pass "STATIC-PROTECTED" "protegidos alinhados com o conjunto KDE/shell do projeto"
+    pass "STATIC-PROTECTED" "protegidos alinhados com o conjunto GNOME/terminal do projeto"
   else
     fail_or_known "STATIC-PROTECTED" \
       "protegidos ausentes/incorretos: ${missing_prot[*]}"
@@ -440,7 +440,7 @@ phase1() {
 
   if [[ -f $STAGE ]]; then
     local bad_stage=()
-    grep -q -- 'polkit-kde-authentication-agent' "$STAGE" 2>/dev/null || bad_stage+=("check do agente polkit")
+    grep -q -- 'polkit-mate-authentication-agent' "$STAGE" 2>/dev/null || bad_stage+=("check do agente polkit")
     grep -qE -- 'semanage|chcon' "$STAGE" 2>/dev/null || bad_stage+=("contexto SELinux bin_t")
     grep -q -- 'skills/noctalia-plugin' "$STAGE" 2>/dev/null || bad_stage+=("skill noctalia-plugin")
     if ((${#bad_stage[@]} == 0)); then
@@ -514,8 +514,8 @@ phase1() {
 
   run "$HELPER" --dry-run dnf-remove htop
   assert_cmd "DRY-REMOVE-NORMAL" "aceita remoção de nome válido (htop)" 0 "removeria"
-  run "$HELPER" --dry-run dnf-remove dolphin
-  assert_cmd "DRY-REMOVE-DOLPHIN" "recusa remover dolphin (protegido)" 1 "protegido"
+  run "$HELPER" --dry-run dnf-remove nautilus
+  assert_cmd "DRY-REMOVE-NAUTILUS" "recusa remover nautilus (protegido)" 1 "protegido"
   run "$HELPER" --dry-run dnf-remove bash
   assert_cmd "DRY-REMOVE-BASH" "recusa remover bash (protegido)" 1 "protegido"
   run "$HELPER" --dry-run dnf-remove niri
@@ -578,9 +578,9 @@ phase2() {
     skip "PK-SIM-REMOVE" "nenhum pacote de teste instalado (htop/filelight/kamoso/skanpage)"
   fi
 
-  printf '  → testando recusa de remoção de pacote protegido (dolphin)\n'
-  run pkexec "$HELPER" dnf-simulate-remove dolphin
-  assert_cmd "PK-REFUSE-DOLPHIN" "recusa remover dolphin (protegido)" 1 "protegido"
+  printf '  → testando recusa de remoção de pacote protegido (nautilus)\n'
+  run pkexec "$HELPER" dnf-simulate-remove nautilus
+  assert_cmd "PK-REFUSE-NAUTILUS" "recusa remover nautilus (protegido)" 1 "protegido"
 
   printf '  → testando recusa de remoção de pacote base (bash)\n'
   run pkexec "$HELPER" dnf-simulate-remove bash

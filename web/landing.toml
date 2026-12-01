@@ -1,0 +1,183 @@
+# landing.toml — textos da página inicial do site (PT e EN).
+#
+# O build.py só monta o HTML; o conteúdo fica aqui. Os textos aceitam HTML
+# inline (<code>, <strong>, <a>). {total} e {marcados} vêm do MSBOS_CATALOGO
+# de lib/common.sh — não escreva esses números à mão.
+
+[pt]
+title = "msbos — Fedora mínimo com niri + Noctalia"
+description = "Distro pessoal sobre o Fedora Everything 45 (Minimal Install): niri + Noctalia v5, apps GNOME, ghostty, zram e serviços enxutos."
+eyebrow = "Fedora 45 Minimal · niri · Noctalia v5"
+tagline = "Um desktop Wayland leve sobre o Fedora mínimo, feito para programar."
+body = "Scripts bash idempotentes transformam um Fedora Everything com <strong>Minimal Install</strong> num desktop completo: niri, Noctalia, apps GNOME e ghostty — sem remover nada, só instalando o que falta."
+shot_alt = "Desktop do msbos: ghostty com fastfetch ao lado do Monitor do Sistema, barra do Noctalia no topo"
+shot_caption = "Notebook de teste (ThinkPad T460): ghostty e Monitor do Sistema lado a lado — 1,7 GB em uso com a sessão aberta."
+links = [
+  { label = "Instalar", href = "docs/instalacao.html" },
+  { label = "Uso diário", href = "docs/uso.html" },
+  { label = "Arquitetura", href = "docs/arquitetura.html" },
+  { label = "GitHub", href = "github" },
+]
+
+[pt.install]
+eyebrow = "01 / Instalação"
+title = "Em três passos"
+intro = "O instalador detecta a GPU, o Wi-Fi e o Bluetooth e pergunta só o que é opcional. Rodar de novo é seguro: toda etapa confere antes de agir."
+steps = [
+  { title = "Instale o Fedora mínimo", text = "Baixe o <a href=\"https://fedoraproject.org/misc\" rel=\"noopener\">Fedora Everything 45</a>, escolha <strong>Minimal Install</strong> no instalador e crie seu usuário como administrador." },
+  { title = "Rode o bootstrap", text = "Com rede (cabo ou ancoragem USB), baixe e simule; depois instale de verdade.", code = """curl -fsSL https://raw.githubusercontent.com/marcos2872/msbos/main/bootstrap.sh -o /tmp/msbos.sh
+sudo bash /tmp/msbos.sh --dry-run   # simula tudo
+sudo bash /tmp/msbos.sh             # instala""" },
+  { title = "Reinicie", text = "O boot sobe direto no greeter do Noctalia. Entre na sessão e rode <code>msbos-doctor</code> para conferir tudo." },
+]
+
+[pt.stack]
+eyebrow = "02 / Stack"
+title = "O que sempre entra"
+intro = "A base mínima traz só o sistema. O msbos completa com o necessário para um desktop de uso diário — e para no necessário."
+cards = [
+  { name = "Sessão", items = "greetd · niri · Noctalia v5 · Noctalia Greeter", note = "login gráfico, compositor com tiling rolável, barra, launcher e lock screen" },
+  { name = "Apps GNOME", items = "Nautilus · Text Editor · Papers · Loupe · Showtime · Decibels · File Roller · Calculadora · Monitor · Discos", note = "GTK4/libadwaita, tema escuro e miniaturas no Nautilus" },
+  { name = "Terminal", items = "ghostty · zsh · fzf · fastfetch", note = "<code>Super+T</code>; o <code>foot</code> entra de reserva se o ghostty faltar" },
+  { name = "Áudio e mídia", items = "PipeWire · WirePlumber · SOF · codecs GStreamer · H.264", note = "som em notebooks recentes, fone Bluetooth e vídeo com VA-API" },
+  { name = "Rede e hardware", items = "NetworkManager + Wi-Fi · bluez · firmware Intel · upower", note = "Wi-Fi e Bluetooth funcionando no primeiro boot, bateria na barra" },
+  { name = "Arquivos e cofre", items = "udisks2 · gvfs (MTP, SMB) · NTFS/exFAT · gnome-keyring · mate-polkit", note = "pendrive, celular e NAS no Nautilus; senhas destrancadas no login" },
+  { name = "Memória e energia", items = "zram zstd · systemd-oomd · tuned-ppd · sysctl", note = "swap comprimida em RAM e perfil de energia na barra" },
+  { name = "Tema e fontes", items = "GTK/libadwaita escuro · cursor Breeze · Noto + emoji · JetBrains Mono", note = "apps escuros desde o primeiro login; o Noctalia segue a paleta que você escolher" },
+]
+
+[pt.selecao]
+eyebrow = "03 / Seleção"
+title = "O resto você marca"
+intro = "Com terminal, o instalador abre uma tela em bash puro (funciona em SSH, serial e VT) com {total} itens opcionais: navegador, escritório, impressão e o kit de desenvolvimento. Setas navegam, Espaço marca, <code>a</code> marca tudo, <code>n</code> limpa e Enter confirma. Depois a mesma tela escolhe o agente de IA (pi, opencode ou nenhum) e o niri (pacote do Fedora ou fork com zoom)."
+outro = "Vêm marcados {marcados} itens — o perfil de dev: kit CLI, gcc, Rust, Node, Python com uv, GitHub CLI, cliente PostgreSQL, Azure e AWS CLI, contêineres e virtualização. Sem terminal valem esses padrões; para escolher sem interação, use <code>--with zed,brave</code>, <code>--with all</code> ou <code>--with none</code> (só o sistema)."
+
+[pt.etapas]
+eyebrow = "04 / Etapas"
+title = "Como funciona"
+intro = "O <code>install.sh</code> roda <code>scripts/NN-*.sh</code> em ordem e para na primeira falha. O <code>--dry-run</code> mostra cada comando sem alterar nada."
+items = [
+  { script = "10-gpu.sh", title = "GPU", text = "Detecta Intel, AMD e NVIDIA (inclusive híbrida), instala o microcódigo, o VA-API da Intel e, na NVIDIA, o driver do RPM Fusion." },
+  { script = "20-stack.sh", title = "Núcleo e apps", text = "Sessão, áudio, rede, portais, apps GNOME, ghostty, firmware Intel e os apps opcionais que você marcou." },
+  { script = "25-devtools.sh", title = "Desenvolvimento", text = "Kit CLI, gcc, Rust, Node, Python (uv), gh, PostgreSQL, Azure/AWS CLI, contêineres, virtualização, editores e o agente de IA — cada um opcional." },
+  { script = "30-services.sh", title = "Serviços", text = "Boot em <code>graphical.target</code> com o greetd, Bluetooth e tuned ligados, daemons dispensáveis desligados. Nada é parado na sessão atual." },
+  { script = "40-tuning.sh", title = "Memória e energia", text = "zram zstd, sysctl, <code>compress=zstd:1</code> no btrfs, oomd e o perfil de energia." },
+  { script = "50-configs.sh", title = "Configuração", text = "niri, Noctalia, tema escuro (GTK e libadwaita), greetd, apps padrão, zsh, ghostty e a identidade do sistema." },
+  { script = "55-niri-zoom.sh", title = "Zoom por monitor", text = "Opcional (<code>--with-niri-zoom</code>): compila o fork do niri com zoom em <code>/usr/local/bin/niri</code>." },
+  { script = "60-agent-skill.sh", title = "Agentes de IA", text = "Helper polkit com listas de root, trilha de auditoria e as skills do msbos em <code>~/.agents/skills/</code>." },
+]
+
+[pt.atalhos]
+eyebrow = "05 / Atalhos"
+title = "Atalhos essenciais"
+intro = "Os padrões de <code>~/.config/niri/config.kdl</code>; suas edições são preservadas quando o instalador roda de novo."
+keys = [
+  { combo = "Super + T", label = "Terminal (ghostty)" },
+  { combo = "Super + Space", label = "Launcher do Noctalia" },
+  { combo = "Super + S", label = "Central de controle" },
+  { combo = "Super + P", label = "Monitores" },
+  { combo = "Super + O", label = "Overview" },
+  { combo = "Super + Q", label = "Fechar a janela" },
+  { combo = "Super + 1…9", label = "Área de trabalho" },
+  { combo = "Alt + Tab", label = "Alternar janelas" },
+  { combo = "Print", label = "Captura de tela" },
+  { combo = "Super + Shift + /", label = "Todos os atalhos" },
+]
+
+[pt.docs]
+eyebrow = "06 / Documentação"
+
+[pt.creditos]
+eyebrow = "07 / Créditos"
+title = "Créditos"
+text = "O msbos é só a cola entre projetos excelentes: <a href=\"https://fedoraproject.org\" rel=\"noopener\">Fedora</a> (sistema, dnf, SELinux), <a href=\"https://github.com/YaLTeR/niri\" rel=\"noopener\">niri</a> (compositor), <a href=\"https://noctalia.dev\" rel=\"noopener\">Noctalia</a> (shell e greeter), <a href=\"https://apps.gnome.org\" rel=\"noopener\">GNOME</a> (apps), <a href=\"https://ghostty.org\" rel=\"noopener\">Ghostty</a> (terminal) e <a href=\"https://github.com/kennylevinsen/greetd\" rel=\"noopener\">greetd</a> (login). Projeto pessoal, licença MIT, sem afiliação com os upstream."
+link = "Créditos completos"
+
+[en]
+title = "msbos — a minimal Fedora with niri + Noctalia"
+description = "A personal distro on top of Fedora Everything 45 (Minimal Install): niri + Noctalia v5, GNOME apps, ghostty, zram and a trimmed service list."
+eyebrow = "Fedora 45 Minimal · niri · Noctalia v5"
+tagline = "A lightweight Wayland desktop on a minimal Fedora, built for programming."
+body = "Idempotent bash scripts turn a Fedora Everything <strong>Minimal Install</strong> into a complete desktop: niri, Noctalia, GNOME apps and ghostty — removing nothing, only installing what is missing."
+shot_alt = "msbos desktop: ghostty with fastfetch next to System Monitor, the Noctalia bar on top"
+shot_caption = "Test laptop (ThinkPad T460): ghostty and System Monitor side by side — 1.7 GB in use with the session open."
+links = [
+  { label = "Install", href = "docs/instalacao.html" },
+  { label = "Daily use", href = "docs/uso.html" },
+  { label = "Architecture", href = "docs/arquitetura.html" },
+  { label = "GitHub", href = "github" },
+]
+
+[en.install]
+eyebrow = "01 / Install"
+title = "In three steps"
+intro = "The installer detects the GPU, Wi-Fi and Bluetooth and only asks about what is optional. Re-running is safe: every step checks before acting."
+steps = [
+  { title = "Install a minimal Fedora", text = "Download <a href=\"https://fedoraproject.org/misc\" rel=\"noopener\">Fedora Everything 45</a>, pick <strong>Minimal Install</strong> in the installer and create your user as an administrator." },
+  { title = "Run the bootstrap", text = "With a network (cable or USB tethering), download and simulate; then install for real.", code = """curl -fsSL https://raw.githubusercontent.com/marcos2872/msbos/main/bootstrap.sh -o /tmp/msbos.sh
+sudo bash /tmp/msbos.sh --dry-run   # simulate everything
+sudo bash /tmp/msbos.sh             # install""" },
+  { title = "Reboot", text = "Boot goes straight to the Noctalia greeter. Log in and run <code>msbos-doctor</code> to check everything." },
+]
+
+[en.stack]
+eyebrow = "02 / Stack"
+title = "What always comes in"
+intro = "The minimal base ships only the system. msbos adds what an everyday desktop needs — and stops there."
+cards = [
+  { name = "Session", items = "greetd · niri · Noctalia v5 · Noctalia Greeter", note = "graphical login, scrollable-tiling compositor, bar, launcher and lock screen" },
+  { name = "GNOME apps", items = "Nautilus · Text Editor · Papers · Loupe · Showtime · Decibels · File Roller · Calculator · Monitor · Disks", note = "GTK4/libadwaita, dark theme and thumbnails in Nautilus" },
+  { name = "Terminal", items = "ghostty · zsh · fzf · fastfetch", note = "<code>Super+T</code>; <code>foot</code> comes in as a fallback if ghostty is missing" },
+  { name = "Audio and media", items = "PipeWire · WirePlumber · SOF · GStreamer codecs · H.264", note = "sound on recent laptops, Bluetooth headsets and VA-API video" },
+  { name = "Network and hardware", items = "NetworkManager + Wi-Fi · bluez · Intel firmware · upower", note = "Wi-Fi and Bluetooth working on first boot, battery in the bar" },
+  { name = "Files and keyring", items = "udisks2 · gvfs (MTP, SMB) · NTFS/exFAT · gnome-keyring · mate-polkit", note = "USB drives, phones and NAS in Nautilus; secrets unlocked at login" },
+  { name = "Memory and power", items = "zram zstd · systemd-oomd · tuned-ppd · sysctl", note = "compressed swap in RAM and the power profile in the bar" },
+  { name = "Theme and fonts", items = "dark GTK/libadwaita · Breeze cursor · Noto + emoji · JetBrains Mono", note = "dark apps from the first login; Noctalia follows whatever palette you pick" },
+]
+
+[en.selecao]
+eyebrow = "03 / Selection"
+title = "The rest is up to you"
+intro = "With a terminal, the installer opens a plain-bash screen (works over SSH, serial and VT) with {total} optional items: browser, office, printing and the development kit. Arrows navigate, Space toggles, <code>a</code> selects all, <code>n</code> clears and Enter confirms. The same screen then picks the AI agent (pi, opencode or none) and niri (Fedora package or the zoom fork). The screen is in Portuguese."
+outro = "{marcados} items come checked — the dev profile: CLI kit, gcc, Rust, Node, Python with uv, GitHub CLI, PostgreSQL client, Azure and AWS CLI, containers and virtualization. Without a terminal those defaults apply; to choose non-interactively use <code>--with zed,brave</code>, <code>--with all</code> or <code>--with none</code> (system only)."
+
+[en.etapas]
+eyebrow = "04 / Steps"
+title = "How it works"
+intro = "<code>install.sh</code> runs <code>scripts/NN-*.sh</code> in order and stops at the first failure. <code>--dry-run</code> prints every command without changing anything."
+items = [
+  { script = "10-gpu.sh", title = "GPU", text = "Detects Intel, AMD and NVIDIA (including hybrid), installs microcode, Intel's VA-API driver and, on NVIDIA, the RPM Fusion driver." },
+  { script = "20-stack.sh", title = "Core and apps", text = "Session, audio, network, portals, GNOME apps, ghostty, Intel firmware and the optional apps you picked." },
+  { script = "25-devtools.sh", title = "Development", text = "CLI kit, gcc, Rust, Node, Python (uv), gh, PostgreSQL, Azure/AWS CLI, containers, virtualization, editors and the AI agent — each one optional." },
+  { script = "30-services.sh", title = "Services", text = "Boot into <code>graphical.target</code> with greetd, Bluetooth and tuned on, dispensable daemons off. Nothing is stopped in the running session." },
+  { script = "40-tuning.sh", title = "Memory and power", text = "zram zstd, sysctl, <code>compress=zstd:1</code> on btrfs, oomd and the power profile." },
+  { script = "50-configs.sh", title = "Configuration", text = "niri, Noctalia, dark theme (GTK and libadwaita), greetd, default apps, zsh, ghostty and the system identity." },
+  { script = "55-niri-zoom.sh", title = "Per-monitor zoom", text = "Optional (<code>--with-niri-zoom</code>): builds the niri fork with zoom into <code>/usr/local/bin/niri</code>." },
+  { script = "60-agent-skill.sh", title = "AI agents", text = "polkit helper with root lists, an audit trail and the msbos skills in <code>~/.agents/skills/</code>." },
+]
+
+[en.atalhos]
+eyebrow = "05 / Shortcuts"
+title = "Essential shortcuts"
+intro = "The defaults in <code>~/.config/niri/config.kdl</code>; your edits are kept when the installer runs again."
+keys = [
+  { combo = "Super + T", label = "Terminal (ghostty)" },
+  { combo = "Super + Space", label = "Noctalia launcher" },
+  { combo = "Super + S", label = "Control center" },
+  { combo = "Super + P", label = "Displays" },
+  { combo = "Super + O", label = "Overview" },
+  { combo = "Super + Q", label = "Close window" },
+  { combo = "Super + 1…9", label = "Workspace" },
+  { combo = "Alt + Tab", label = "Switch windows" },
+  { combo = "Print", label = "Screenshot" },
+  { combo = "Super + Shift + /", label = "All shortcuts" },
+]
+
+[en.docs]
+eyebrow = "06 / Docs"
+
+[en.creditos]
+eyebrow = "07 / Credits"
+title = "Credits"
+text = "msbos is just the glue between excellent projects: <a href=\"https://fedoraproject.org\" rel=\"noopener\">Fedora</a> (system, dnf, SELinux), <a href=\"https://github.com/YaLTeR/niri\" rel=\"noopener\">niri</a> (compositor), <a href=\"https://noctalia.dev\" rel=\"noopener\">Noctalia</a> (shell and greeter), <a href=\"https://apps.gnome.org\" rel=\"noopener\">GNOME</a> (apps), <a href=\"https://ghostty.org\" rel=\"noopener\">Ghostty</a> (terminal) and <a href=\"https://github.com/kennylevinsen/greetd\" rel=\"noopener\">greetd</a> (login). Personal project, MIT license, not affiliated with the upstreams."
+link = "Full credits"

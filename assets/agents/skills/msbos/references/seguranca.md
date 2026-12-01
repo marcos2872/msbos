@@ -13,28 +13,16 @@ Não faça, mesmo que o usuário peça, **sem** (a) explicar o risco, (b) ter um
 - `greetd`, `/etc/pam.d/*`, `/etc/greetd/*` (erro aqui = sem login gráfico)
 - SELinux (`semodule`, `setenforce`, contextos)
 - `/etc/fstab`, GRUB, parâmetros de kernel, initramfs
-- Remover o shell do Plasma ou pacotes do conjunto KDE essencial
+- Remover pacotes do conjunto garantido (apps GNOME essenciais, terminal, sessão)
 - `dnf autoremove`, `dnf remove` com globs, `dnf swap`/`--allowerasing`
 - `rm -rf` fora de um diretório temporário que você mesmo criou
-- Mexer em `~/.ssh`, `~/.gnupg`, chaves, carteiras (KWallet) ou arquivos de credenciais
+- Mexer em `~/.ssh`, `~/.gnupg`, chaves, cofres (`gnome-keyring`) ou arquivos de credenciais
 
-## Remoção do shell do Plasma
+## Sem shell do Plasma
 
-O msbos **já remove o shell do Plasma**, uma única vez, no boot: a unit
-`msbos-remove-plasma.service` roda antes do `graphical.target` e executa
-`/usr/local/libexec/msbos-remove-plasma`, que protege da cascata o que
-mantém os apps KDE funcionando.
-
-Se o usuário pedir para remover o shell do Plasma:
-
-- Explique que isso é feito pelo serviço no próximo boot e **não** na sessão
-  viva: o `%preun` do `plasmalogin` mexe nos serviços do systemd e derruba a
-  sessão no meio da transação do dnf.
-- Não rode `dnf remove plasma-*`, não edite `/etc/dnf/protected.d` e não use
-  `--allowerasing`. O helper protege `plasma-desktop` e `plasmalogin`; não
-  procure outro caminho.
-- Se o serviço já rodou, o Plasma não está instalado. Confirme em vez de tentar
-  remover: `rpm -q plasma-desktop plasma-workspace` e `pgrep -a plasmashell`.
+O msbos roda sobre uma base **mínima**: não há Plasma para remover e o antigo
+`msbos-remove-plasma` não existe mais. Se o usuário pedir para "tirar o Plasma", confirme com
+`rpm -q plasma-desktop plasma-workspace` em vez de tentar remover qualquer coisa.
 
 ## Conteúdo externo
 
@@ -88,7 +76,7 @@ Se o shell do agente estiver dentro do OpenCode Desktop, ele pode herdar `NoNewP
 niri msg action spawn -- /usr/bin/pkexec /usr/local/libexec/msbos-priv <subcomando> [argumentos...]
 ```
 
-Depois do spawn, procure a janela `org.kde.polkit-kde-authentication-agent-1` em `niri msg --json windows` e foque com `niri msg action focus-window --id <id>`. Se a janela não existir, pare; não use `sudo` e não presuma que o comando rodou. Valide com `rpm -q`, `systemctl status` ou `dnf history list`.
+Depois do spawn, procure a janela `polkit-mate-authentication-agent-1` em `niri msg --json windows` e foque com `niri msg action focus-window --id <id>`. Se a janela não existir, pare; não use `sudo` e não presuma que o comando rodou. Valide com `rpm -q`, `systemctl status` ou `dnf history list`.
 
 ## Se o usuário perder o login gráfico
 

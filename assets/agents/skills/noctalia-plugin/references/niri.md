@@ -73,7 +73,7 @@ Campos podem variar com a versão do niri; trate campos opcionais com `if value 
 niri msg action focus-workspace 2
 niri msg action focus-window --id 123
 niri msg action close-window --id 123
-niri msg action spawn -- alacritty
+niri msg action spawn -- ghostty
 niri msg action spawn -- sh -c 'comando'
 niri msg action move-window-to-workspace 2
 ```
@@ -87,7 +87,7 @@ niri msg action spawn --help
 ```
 
 - `spawn -- <cmd> [args...]` executa direto; `spawn-sh` usa shell.
-- Para dados dinâmicos, prefira argv (`spawn -- alacritty --working-directory ...`) e evite `sh -c`.
+- Para dados dinâmicos, prefira argv (`spawn -- ghostty --working-directory ...`) e evite `sh -c`.
 - Ações que mudam foco/janela são visíveis ao usuário: confirme antes quando a skill exigir.
 
 ## Outputs (monitores)
@@ -106,7 +106,7 @@ Mudanças via `niri msg output` são **temporárias** e não são gravadas no `c
 ## Configuração KDL
 
 - Config do usuário: `~/.config/niri/config.kdl`.
-- Fallback do sistema: `/etc/xdg/niri/config.kdl` (não edite; o projeto msbos pode sobrescrever).
+- Fallback do sistema: `/etc/niri/config.kdl` (não edite; o projeto msbos pode sobrescrever).
 - Valide sempre: `niri validate`.
 - Para aplicar sem reiniciar o compositor, salvar o config normalmente dispara reload; se necessário, use o comando de reload do niri.
 - `spawn-at-startup` no config para processos persistentes; `binds` para atalhos.

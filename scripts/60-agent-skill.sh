@@ -10,8 +10,8 @@
 #   • ~/.agents/skills/msbos/                 skill (references/local.md: uma vez)
 #   • ~/.agents/skills/noctalia-plugin/           skill de plugins do Noctalia (sempre atualizada)
 #
-# Pré-requisito em runtime: um agente polkit rodando na sessão do niri (o polkit-kde
-# do CORE precisa estar no autostart), senão o pkexec não consegue abrir a janela.
+# Pré-requisito em runtime: um agente polkit rodando na sessão do niri (o
+# mate-polkit dos apps do 20-stack, spawnado pelo config do niri), senão o pkexec não consegue abrir a janela.
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
 require_fedora
@@ -24,6 +24,7 @@ SKILL_DST="${TU_HOME}/.agents/skills/msbos"
 SKILL_NP_SRC="agents/skills/noctalia-plugin"
 SKILL_NP_DST="${TU_HOME}/.agents/skills/noctalia-plugin"
 log "agent-skill: usuário-alvo: ${TU} (${TU_HOME})"
+prepara_home "${TU}"
 
 command -v pkexec >/dev/null 2>&1 \
   || warn "agent-skill: pkexec ausente (pacote polkit) — o helper não poderá ser chamado"
@@ -72,10 +73,10 @@ fi
 
 # sem agente polkit na sessão o pkexec não abre a janela de senha
 if command -v pgrep >/dev/null 2>&1 \
-   && ! pgrep -u "${TU}" -f 'polkit-kde-authentication-agent' >/dev/null 2>&1; then
-  warn "agent-skill: agente polkit-kde não está rodando na sessão de ${TU}"
+   && ! pgrep -u "${TU}" -f 'polkit-mate-authentication-agent' >/dev/null 2>&1; then
+  warn "agent-skill: agente polkit (mate-polkit) não está rodando na sessão de ${TU}"
   warn "  adicione ao ${TU_HOME}/.config/niri/config.kdl (fora do bloco binds):"
-  warn "  spawn-at-startup \"/usr/libexec/kf6/polkit-kde-authentication-agent-1\""
+  warn "  spawn-at-startup \"/usr/libexec/polkit-mate-authentication-agent-1\""
 fi
 
 # a política foi carregada? (só em modo real)

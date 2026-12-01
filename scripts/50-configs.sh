@@ -2,7 +2,7 @@
 # 50-configs.sh — configurações finais:
 #   • niri (config.kdl do usuário + fallback do sistema)
 #   • Noctalia (esqueleto de config do usuário)
-#   • tema dark dos apps: Breeze Dark (o dark padrão do KDE) + GTK
+#   • tema dark dos apps: dark padrão do GNOME (libadwaita) via dconf/GTK
 #   • greetd + PAM (greeter Noctalia se disponível)
 #   • papel de parede padrão + helpers msbos-wallpaper e msbos-doctor
 #   • autostart do primeiro login que sincroniza a aparência com o greeter
@@ -37,10 +37,7 @@ else
   warn "config: /run/user/${TU_UID} ausente — dconf/dbus do usuário podem reclamar"
 fi
 log "config: configurando para o usuário: ${TU} (${TU_HOME})"
-
-# Se instalado, Plasma Welcome continua disponível para abertura manual. A
-# chave imutável desativa somente a página de novidades pós-update do Plasma.
-install_file "etc/xdg/plasma-welcomerc" "/etc/xdg/plasma-welcomerc"
+prepara_home "${TU}"
 
 # ─── 1. niri ────────────────────────────────────────────────────────────────
 # Config do USUÁRIO: só instala se não existir (install_file_once) — o niri
@@ -49,11 +46,11 @@ install_file "etc/xdg/plasma-welcomerc" "/etc/xdg/plasma-welcomerc"
 # a personalização de quem mexeu nos atalhos.
 install_file_once "niri/config.kdl" "${TU_HOME}/.config/niri/config.kdl"
 # Fallback de sistema: o msbos é dono dele, pode ser sempre atualizado.
-install_file "niri/config.kdl" "/etc/xdg/niri/config.kdl"
+install_file "niri/config.kdl" "/etc/niri/config.kdl"
 
 # ─── 1a. Portal do niri: seletor de arquivos no GTK ─────────────────────────
-# O niri usa default=gnome;gtk para o ScreenCast; o FileChooser do backend
-# GNOME delega ao Nautilus, que o msbos não instala. O GTK tem seletor próprio.
+# O niri usa default=gnome;gtk: o backend GNOME faz ScreenCast e FileChooser
+# (via Nautilus, do stack); o GTK é o fallback.
 install_file "xdg-desktop-portal/niri-portals.conf" \
   "${TU_HOME}/.config/xdg-desktop-portal/niri-portals.conf"
 
@@ -177,107 +174,24 @@ if [[ -f ${NOCT_SETTINGS} ]] && grep -qE 'msbos/(agent-usage|opencode-go)' "${NO
   fi
 fi
 
-# ─── 2c. Tema dark dos apps: Breeze Dark (o dark padrão do KDE) ─────────────
-# O msbos não entrega tema próprio: os apps usam o "Breeze Dark" do KDE. O
-# shell (Noctalia) segue com o visual próprio dele — ele não é KDE/GTK/Qt.
-# A fonte da verdade é o KDE do próprio usuário: o 1º bloco só PREENCHE chaves
-# que o usuário ainda não definiu no ~/.config/kdeglobals/kcminputrc (o System
-# Settings mexe nos MESMOS arquivos — uma escolha feita na GUI nunca é
-# sobrescrita). O resto garante o mesmo dark nos apps GTK/Electron, que leem
-# dconf/portal + settings.ini:
-#   • /etc/dconf/db/local.d/00-msbos-dark: padrão de sistema (color-scheme +
-#     gtk/icon/cursor-theme) aplicado via `dconf update` — vale para todo usuário.
+# ─── 2c. Tema dark dos apps (GNOME/libadwaita) ──────────────────────────────
+# Os apps são GTK/libadwaita: não há tema próprio do msbos, e libadwaita ignora
+# tema de usuário por design. O que vale é o `color-scheme=prefer-dark`, que o
+# portal org.freedesktop.appearance e os próprios apps leem. Três camadas dizem
+# a mesma coisa:
+#   • /etc/dconf/db/local.d/00-msbos-dark: padrão de SISTEMA (dconf update),
+#     aplicado a qualquer usuário;
 #   • ~/.config/gtk-3.0|4.0/settings.ini: fallback lido direto pelo GTK, sem
-#     precisar de sessão D-Bus (cobre diálogos no primeiro login).
-#   • /etc/profile.d/msbos-theme.sh: XCURSOR_* (cursor breeze_cursors único no
-#     niri e nos apps) + QT_QPA_PLATFORMTHEME=kde (platform theme do KDE,
-#     plasma-integration — sem ele os apps Qt não aplicam o Breeze).
-#   • gsettings como TU: atualiza o banco dconf EXISTENTE do usuário (o default
-#     de sistema sozinho não muda um user db já criado como claro).
-# Idempotente: arquivos de tema são dono do msbos (install_file, com backup
-# .msbos-bak); o gsettings só escreve quando o valor atual ainda não é o escuro;
-# o kwriteconfig6 só escreve no kdeglobals o que o usuário não escolheu.
-if [[ ${DRY_RUN} == 1 ]]; then
-  log "dry-run: preencheria Breeze Dark (ColorScheme/widgetStyle/Icons/cursor) no kdeglobals/kcminputrc de ${TU} — só o que ainda não foi definido"
-elif command -v kwriteconfig6 >/dev/null 2>&1; then
-  kcfg() {  # preenche a chave SÓ se o usuário ainda não escolheu (System Settings manda)
-    local file="$1" group="$2" key="$3" val="$4"
-    if [[ -f ${TU_HOME}/.config/${file} ]] \
-       && grep -qE "^${key}[[:space:]]*=" "${TU_HOME}/.config/${file}"; then
-      log "tema: ${file} ${key} já definido pelo usuário — mantido"
-      return 0
-    fi
-    run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" \
-      kwriteconfig6 --file "${file}" --group "${group}" --key "${key}" "${val}" \
-      || warn "tema: falha ao definir ${key}=${val} em ${file}"
-  }
-  kcfg kdeglobals KDE widgetStyle Breeze
-  kcfg kdeglobals Icons Theme breeze-dark
-  kcfg kcminputrc Mouse cursorTheme breeze_cursors
-
-  # ColorScheme sozinho não basta: o Plasma grava as cores já resolvidas em
-  # [Colors:*], e essas seções vencem o esquema em apps KDE/Qt. Numa instalação
-  # em que o usuário nunca escolheu tema, o kdeglobals pode ter as seções claras
-  # do Breeze Light; escrever só a chave deixaria os apps claros (o doctor via
-  # ColorScheme=BreezeDark e dava OK). Aplicamos o .colors inteiro quando não há
-  # escolha do usuário (chave ausente) ou quando ela já é BreezeDark mas as
-  # cores não acompanham (instalações antigas).
-  ler_kde() {
-    runuser -u "${TU}" -- env "HOME=${TU_HOME}" \
-      kreadconfig6 --file kdeglobals --group "$1" --key "$2" 2>/dev/null || true
-  }
-  aplicar_breeze_dark() {
-    local colors="/usr/share/color-schemes/BreezeDark.colors"
-    local grupo='' linha chave valor
-    if [[ ! -r ${colors} ]]; then
-      warn "tema: ${colors} ausente — Breeze Dark não aplicado"
-      return 1
-    fi
-    while IFS= read -r linha || [[ -n ${linha} ]]; do
-      case "${linha}" in
-        ''|\#*) continue ;;
-        \[*\])
-          grupo="${linha#[}"
-          grupo="${grupo%]}"
-          ;;
-        *=*)
-          [[ -n ${grupo} ]] || continue
-          chave="${linha%%=*}"
-          valor="${linha#*=}"
-          run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" \
-            kwriteconfig6 --file kdeglobals --group "${grupo}" --key "${chave}" "${valor}" \
-            || return 1
-          ;;
-      esac
-    done < "${colors}"
-  }
-
-  esquema="$(ler_kde General ColorScheme)"
-  if [[ -z ${esquema} ]]; then
-    log "tema: nenhum esquema escolhido — aplicando Breeze Dark"
-    aplicar_breeze_dark || warn "tema: falha ao aplicar o Breeze Dark"
-  elif [[ ${esquema} != BreezeDark ]]; then
-    log "tema: esquema '${esquema}' escolhido pelo usuário — mantido"
-  else
-    fundo="$(ler_kde 'Colors:Window' BackgroundNormal)"
-    if [[ ${fundo} =~ ^([0-9]+),([0-9]+),([0-9]+)$ ]] &&
-      ((BASH_REMATCH[1] + BASH_REMATCH[2] + BASH_REMATCH[3] < 300)); then
-      log "tema: Breeze Dark já aplicado (fundo escuro)"
-    else
-      log "tema: ColorScheme=BreezeDark com fundo '${fundo:-?}' — reaplicando o esquema"
-      aplicar_breeze_dark || warn "tema: falha ao aplicar o Breeze Dark"
-    fi
-  fi
-else
-  warn "tema: kwriteconfig6 ausente (kde-cli-tools) — apps KDE/Qt usam o padrão do sistema"
-fi
+#     D-Bus (cobre diálogos no primeiro login);
+#   • gsettings como TU: atualiza o banco dconf EXISTENTE do usuário (o padrão
+#     de sistema sozinho não muda um user db já criado em claro).
+# O cursor continua sendo o breeze_cursors (vale em GTK, Qt e Electron).
 install_file "gtk-3.0/settings.ini" "${TU_HOME}/.config/gtk-3.0/settings.ini"
 install_file "gtk-4.0/settings.ini" "${TU_HOME}/.config/gtk-4.0/settings.ini"
-install_file "profile.d/msbos-theme.sh" "/etc/profile.d/msbos-theme.sh"
 install_file "dconf/db/local.d/00-msbos-dark" "/etc/dconf/db/local.d/00-msbos-dark"
 run_cmd dconf update || warn "dconf update falhou — padrão de sistema pode não aplicar"
 if [[ ${DRY_RUN} == 1 ]]; then
-  log "dry-run: definiria gtk-theme=Breeze, color-scheme=prefer-dark, icon-theme=breeze-dark e cursor=breeze_cursors para ${TU}"
+  log "dry-run: definiria color-scheme=prefer-dark, cursor=breeze_cursors e fonte Noto Sans 10 para ${TU}"
 else
   # dbus-run-session permite rodar o gsettings sem sessão gráfica ativa; o
   # dconf persiste em ~/.config/dconf/user, então vale no próximo login.
@@ -293,9 +207,7 @@ else
       || run_cmd "${GSET_BASE[@]}" gsettings set org.gnome.desktop.interface "${chave}" "${valor}" \
       || warn "tema: falha ao definir ${chave}=${valor} para ${TU}"
   }
-  gset gtk-theme "'Breeze'"
   gset color-scheme "'prefer-dark'"
-  gset icon-theme "'breeze-dark'"
   gset cursor-theme "'breeze_cursors'"
   gset cursor-size "24"
   gset font-name "'Noto Sans 10'"
@@ -404,37 +316,24 @@ if [[ -r ${OSR_BASE} ]]; then
   fi
 fi
 
-# ─── 2e. Secret Service (KWallet) no niri ───────────────────────────────────
-# Apps Electron/Tauri (Delta, VS Code etc.) leem credenciais via libsecret,
-# que procura o nome org.freedesktop.secrets no barramento de sessão. O KWallet
-# não publica esse nome: o ksecretd iniciado pelo pam_kwallet no greetd fica
-# vivo sem registrar nome no bus, e o Plasma (que normalmente sobe o serviço)
-# não existe na sessão niri. Sem um .service de D-Bus o nome não é ativável e
-# o app falha com "Couldn't read your saved credentials from the keychain".
-# A correção é o service de D-Bus do USUÁRIO: qualquer app ativa o ksecretd
-# sob demanda, sem unit systemd e sem corrida com um spawn-at-startup
-# existente (o ksecretd do PAM continua residente, mas não dono do nome).
-# Vale no próximo login; recarregamos o bus abaixo para valer também na
-# sessão atual, quando ela já está aberta.
-if command -v ksecretd >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
-  install_file "dbus-1/services/org.freedesktop.secrets.service" \
-    "${TU_HOME}/.local/share/dbus-1/services/org.freedesktop.secrets.service"
-  if [[ ${DRY_RUN} == 1 ]]; then
-    log "dry-run: recarregaria o barramento de ${TU} para ativar o Secret Service sem novo login"
-  elif [[ -S /run/user/${TU_UID}/bus ]] && command -v dbus-send >/dev/null 2>&1; then
-    if run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "XDG_RUNTIME_DIR=/run/user/${TU_UID}" \
-      "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${TU_UID}/bus" \
-      dbus-send --session --type=method_call --dest=org.freedesktop.DBus \
-      / org.freedesktop.DBus.ReloadConfig >/dev/null 2>&1; then
-      ok "secret service: org.freedesktop.secrets ativável sob demanda (ksecretd)"
-    else
-      warn "secret service: falha ao recarregar o barramento — vale no próximo login"
-    fi
-  else
-    log "secret service: ativação sob demanda configurada (vale no próximo login)"
-  fi
+# ─── 2e. Secret Service no niri ─────────────────────────────────────────────
+# Apps Electron/Tauri (Delta, VS Code etc.) leem credenciais via libsecret, que
+# procura o nome org.freedesktop.secrets no barramento de sessão. O cofre do
+# msbos é o gnome-keyring: o pacote já publica o .service em
+# /usr/share/dbus-1/services, então qualquer app ativa o daemon sob demanda —
+# não há nada para instalar aqui (o antigo .service do ksecretd saiu junto com
+# o KWallet). O niri-portals.conf roteia a interface Secret para ele.
+# Instalação antiga (msbos-KDE): o .service do USUÁRIO aponta para o ksecretd e
+# vence o do pacote — os apps seguem no KWallet. Não apagamos: os segredos
+# estão no KWallet, e removê-lo deixaria os apps sem as credenciais salvas.
+SECRET_USR="${TU_HOME}/.local/share/dbus-1/services/org.freedesktop.secrets.service"
+if grep -qs 'ksecretd' "${SECRET_USR}"; then
+  warn "secret service: ${SECRET_USR} ainda aponta para o KWallet (ksecretd)"
+  warn "  para usar o gnome-keyring: migre os segredos e apague esse arquivo (vale no próximo login)"
+elif command -v gnome-keyring-daemon >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
+  ok "secret service: gnome-keyring ativável sob demanda (org.freedesktop.secrets)"
 else
-  warn "secret service: ksecretd ausente — instale pam-kwallet (kf6-kwallet)"
+  warn "secret service: gnome-keyring ausente — instale o pacote (CORE do 20-stack)"
 fi
 
 # ─── 3. Papel de parede + helpers ───────────────────────────────────────────
@@ -446,15 +345,9 @@ run_cmd chmod 755 /usr/local/bin/msbos-wallpaper
 install_file "bin/msbos-niri-float" "/usr/local/bin/msbos-niri-float"
 run_cmd chmod 755 /usr/local/bin/msbos-niri-float
 # Atalhos do usuário do niri: grava ~/.config/niri/atalhos.kdl e inclui o
-# fragmento no config.kdl na primeira execução (é o que o app de Configurações
-# do msbos chama para adicionar/remover atalhos).
+# fragmento no config.kdl na primeira execução.
 install_file "bin/msbos-atalhos" "/usr/local/bin/msbos-atalhos"
 run_cmd chmod 755 /usr/local/bin/msbos-atalhos
-# App de Configurações do sistema: janela própria (GTK4/libadwaita) que fala
-# direto com nmcli/bluetoothctl/wpctl/gsettings e o IPC do Noctalia — sem abrir
-# os módulos do System Settings do KDE, que precisam do KWin.
-install_file "bin/msbos-configuracoes" "/usr/local/bin/msbos-configuracoes"
-run_cmd chmod 755 /usr/local/bin/msbos-configuracoes
 # Diagnóstico somente-leitura do sistema instalado (não altera nada).
 install_file "bin/msbos-doctor" "/usr/local/bin/msbos-doctor"
 run_cmd chmod 755 /usr/local/bin/msbos-doctor
@@ -464,7 +357,10 @@ for w in "${MSBOS_ROOT}"/assets/wallpapers/*; do
 done
 
 # ─── 4. greetd — escolhe o greeter disponível ───────────────────────────────
-GREETER_BIN="$(command -v noctalia-greeter-session 2>/dev/null || true)"
+GREETER_BIN=""
+if [[ ${NO_GREETER} != 1 ]]; then
+  GREETER_BIN="$(command -v noctalia-greeter-session 2>/dev/null || true)"
+fi
 if [[ -z ${GREETER_BIN} && ${DRY_RUN} == 1 && ${NO_GREETER} != 1 ]]; then
   GREETER_BIN="/usr/bin/noctalia-greeter-session"   # esperado após a instalação
 fi
@@ -503,15 +399,17 @@ if [[ -n ${GREETER_BIN} ]]; then
     ok "greeter: Noctalia (${GREETER_BIN})"
   fi
 else
-  GREETER_CMD="greetd"
-  log "greeter: padrão do greetd (noctalia-greeter não instalado)"
+  GREETER_CMD="agreety --cmd niri-session"
+  log "greeter: agreety do greetd, em texto (noctalia-greeter não instalado)"
 fi
 render_file "greetd/config.toml" "/etc/greetd/config.toml" "__GREETER_CMD__" "${GREETER_CMD}"
 
 # PAM do greetd: o pacote do Fedora já traz o arquivo correto (com pam_selinux —
 # sem ele o SELinux em enforcing bloqueia o systemctl --user da sessão e o niri
 # volta para a tela de login). NÃO sobrescrevemos; apenas restauramos se
-# detectarmos uma versão antiga do msbos sem pam_selinux.
+# detectarmos uma versão antiga do msbos sem pam_selinux ou sem a fiação do
+# gnome-keyring (um override antigo em /etc/pam.d pode ter a primeira e não a
+# segunda — aí o cofre pede a senha a cada sessão).
 #
 # Desde o Fedora 45 o pacote instala esta config em /usr/lib/pam.d (vendordir)
 # e deixou de criar /etc/pam.d/greetd. Um arquivo em /etc/pam.d VENCE o do
@@ -523,7 +421,13 @@ PAM_PKG=''
 for _pam in /etc/pam.d/greetd /usr/lib/pam.d/greetd; do
   [[ -f ${_pam} && -z ${PAM_PKG} ]] && PAM_PKG="${_pam}"
 done
-if [[ -n ${PAM_PKG} ]] && ! grep -q 'pam_selinux' "${PAM_PKG}"; then
+PAM_FALTA=''
+if [[ -n ${PAM_PKG} ]]; then
+  grep -q 'pam_selinux' "${PAM_PKG}" || PAM_FALTA='pam_selinux'
+  grep -q 'pam_gnome_keyring' "${PAM_PKG}" ||
+    PAM_FALTA="${PAM_FALTA:+${PAM_FALTA} e }pam_gnome_keyring"
+fi
+if [[ -n ${PAM_FALTA} ]]; then
   # Aceita o backup com o nome atual e o legado (instalações feitas antes do
   # rebranding omyfedora -> msbos).
   PAM_BAK=''
@@ -531,10 +435,10 @@ if [[ -n ${PAM_PKG} ]] && ! grep -q 'pam_selinux' "${PAM_PKG}"; then
     [[ -f ${_bak} ]] && { PAM_BAK="${_bak}"; break; }
   done
   if [[ -n ${PAM_BAK} ]]; then
-    warn "greetd: ${PAM_PKG} sem pam_selinux — restaurando backup do pacote"
+    warn "greetd: ${PAM_PKG} sem ${PAM_FALTA} — restaurando backup do pacote"
     run_cmd cp -f "${PAM_BAK}" "${PAM_PKG}"
   else
-    warn "greetd: ${PAM_PKG} sem pam_selinux — instalando versão correta do msbos"
+    warn "greetd: ${PAM_PKG} sem ${PAM_FALTA} — instalando versão correta do msbos"
     # O asset do msbos é a config do pacote do F44 (%PAM do greetd). Escrever em
     # /etc/pam.d num sistema onde o pacote usa o vendordir o tornaria um override
     # permanente e defasado: nesse caso o destino é o próprio vendordir.
@@ -557,7 +461,7 @@ fi
 # helper valida PKEXEC_UID e o staging em /run/user/<uid>, e a regra não
 # libera sudo nem outros usos do helper.
 GREETER_SYNC_READY=0
-if command -v noctalia-greeter >/dev/null 2>&1; then
+if [[ ${NO_GREETER} != 1 ]] && command -v noctalia-greeter >/dev/null 2>&1; then
   if run_cmd noctalia-greeter passwordless-sync enable "${TU}"; then
     GREETER_SYNC_READY=1
     ok "greeter: Auto-Sync sem prompt habilitado para ${TU}"
@@ -569,7 +473,7 @@ else
 fi
 
 # ─── 4b. Zed — configurações, temas e extensões ─────────────────────────────
-# O Zed é instalado pelo script oficial em 20-stack.sh; aqui replicamos o
+# O Zed é instalado pelo script oficial em 25-devtools.sh; aqui replicamos o
 # ambiente do editor:
 #   • settings.json — tema, fontes, REPL/Jupyter, feature flags e a lista de
 #     extensões em auto_install_extensions (o Zed baixa/atualiza sozinho no
@@ -604,54 +508,46 @@ if command -v brave-browser >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
   ok "Brave definido como navegador padrão (https/http)"
 fi
 
-# ─── 6b. Apps KDE como padrões (do usuário) ───────────────────────────────────
+# ─── 6b. Apps padrão (do usuário) ───────────────────────────────────────────
 mime_default() {
   local desktop="$1"; shift
   run_cmd runuser -u "${TU}" -- env "${TU_ENV[@]}" \
     xdg-mime default "${desktop}" "$@" >/dev/null 2>&1 || true
 }
-if [[ -f /usr/share/applications/org.kde.dolphin.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
-  mime_default org.kde.dolphin.desktop inode/directory application/x-gnome-saved-search
-  ok "Dolphin definido como gerenciador de arquivos padrão"
+if [[ -f /usr/share/applications/org.gnome.Nautilus.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
+  mime_default org.gnome.Nautilus.desktop inode/directory application/x-gnome-saved-search
+  ok "Arquivos (Nautilus) definido como gerenciador de arquivos padrão"
 fi
-if [[ -f /usr/share/applications/org.kde.kwrite.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
-  mime_default org.kde.kwrite.desktop text/plain
-  ok "KWrite definido como editor de texto padrão"
+if [[ -f /usr/share/applications/org.gnome.TextEditor.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
+  mime_default org.gnome.TextEditor.desktop text/plain
+  ok "Editor de Texto definido como editor padrão"
 fi
-if [[ -f /usr/share/applications/org.kde.gwenview.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
-  mime_default org.kde.gwenview.desktop image/png image/jpeg image/webp
-  ok "Gwenview definido como visualizador de imagens padrão"
+if [[ -f /usr/share/applications/org.gnome.Loupe.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
+  mime_default org.gnome.Loupe.desktop image/png image/jpeg image/webp
+  ok "Loupe definido como visualizador de imagens padrão"
 fi
-if [[ -f /usr/share/applications/org.kde.okular.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
-  mime_default org.kde.okular.desktop application/pdf
-  ok "Okular definido como leitor de PDF padrão"
+if [[ -f /usr/share/applications/org.gnome.Papers.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
+  mime_default org.gnome.Papers.desktop application/pdf
+  ok "Papers definido como leitor de PDF padrão"
 fi
-if [[ -f /usr/share/applications/org.kde.dragonplayer.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
-  mime_default org.kde.dragonplayer.desktop video/mp4 video/x-matroska
-  ok "Dragon definido como player de vídeo padrão"
+if [[ -f /usr/share/applications/org.gnome.Showtime.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
+  mime_default org.gnome.Showtime.desktop video/mp4 video/x-matroska
+  ok "Showtime definido como player de vídeo padrão"
 fi
-if [[ -f /usr/share/applications/org.kde.elisa.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
-  mime_default org.kde.elisa.desktop audio/mpeg audio/flac audio/x-wav
-  ok "Elisa definido como player de áudio padrão"
+if [[ -f /usr/share/applications/org.gnome.FileRoller.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
+  mime_default org.gnome.FileRoller.desktop application/zip application/x-tar
+  ok "File Roller definido como compactador padrão"
+fi
+if [[ -f /usr/share/applications/org.gnome.Decibels.desktop ]] || [[ ${DRY_RUN} == 1 ]]; then
+  mime_default org.gnome.Decibels.desktop audio/mpeg audio/flac audio/x-wav audio/ogg
+  ok "Decibels definido como player de áudio padrão"
 fi
 
-# ─── 6c. Atalho para o módulo Usuários do System Settings ───────────────────
-# kcm_users vem de plasma-workspace-libs (instalado no 20-stack); o shell do
-# Plasma é removido, mas o módulo continua disponível. O atalho evita abrir o
-# System Settings inteiro.
-install_file "applications/msbos-usuarios.desktop" \
-  "${TU_HOME}/.local/share/applications/msbos-usuarios.desktop"
-# Painel próprio de configuração do sistema (app msbos-configuracoes): rede,
-# bluetooth, som, aparência, energia, atalhos do niri e apps padrão. Evita
-# abrir o System Settings, cujos módulos do KWin são inúteis fora do Plasma.
-install_file "applications/msbos-configuracoes.desktop" \
-  "${TU_HOME}/.local/share/applications/msbos-configuracoes.desktop"
-
-# ─── 7. Terminal: tema do alacritty + zsh com autocomplete + fastfetch ─────
-# Também install_file_once: .zshrc, alacritty.toml e o config do fastfetch são
-# configs pessoais. O config do fastfetch só mostra as informações que
-# descrevem o msbos (niri, zram, monitores) — ver assets/fastfetch/config.jsonc.
-install_file_once "alacritty/alacritty.toml" "${TU_HOME}/.config/alacritty/alacritty.toml"
+# ─── 7. Terminal: ghostty + zsh com autocomplete + fastfetch ───────────────
+# Também install_file_once: .zshrc, o config do ghostty e o do fastfetch são
+# configs pessoais. O do fastfetch só mostra as informações que descrevem o
+# msbos (niri, zram, monitores) — ver assets/fastfetch/config.jsonc.
+install_file_once "ghostty/config" "${TU_HOME}/.config/ghostty/config"
 install_file_once "zsh/zshrc" "${TU_HOME}/.zshrc"
 install_file_once "fastfetch/config.jsonc" "${TU_HOME}/.config/fastfetch/config.jsonc"
 
@@ -705,13 +601,6 @@ if [[ -f /etc/xdg/autostart/sealertauto.desktop || ${DRY_RUN} == 1 ]]; then
   install_file_once "autostart/sealertauto.desktop" "${TU_HOME}/.config/autostart/sealertauto.desktop"
   ok "autostart: seapplet com patch (notificação órfã não derruba mais o applet)"
 fi
-if [[ -f /etc/xdg/autostart/org.kde.xwaylandvideobridge.desktop || ${DRY_RUN} == 1 ]]; then
-  # XwaylandVideoBridge: o .desktop do KDE não tem OnlyShowIn — sobe em
-  # qualquer sessão e, sob o niri (sem tray do Plasma), vira uma janela que
-  # não fecha. Desligado com Hidden=true (apague para reativar).
-  install_file_once "autostart/org.kde.xwaylandvideobridge.desktop" "${TU_HOME}/.config/autostart/org.kde.xwaylandvideobridge.desktop"
-  ok "autostart: XwaylandVideoBridge desligado (janela fantasma no niri)"
-fi
 if [[ ${GREETER_SYNC_READY} == 1 ]]; then
   # Instalação limpa: o Noctalia só sobe no primeiro login, então o Sync Now
   # do fim desta etapa não tem sessão para rodar. O helper espera o IPC do
@@ -723,15 +612,16 @@ if [[ ${GREETER_SYNC_READY} == 1 ]]; then
 fi
 
 # ─── 9. Permissões dos arquivos do usuário ──────────────────────────────────
-run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/niri" "${TU_HOME}/.config/noctalia" "${TU_HOME}/.config/alacritty" "${TU_HOME}/.config/autostart" "${TU_HOME}/.config/gtk-3.0" "${TU_HOME}/.config/gtk-4.0" "${TU_HOME}/.local/state/noctalia" "${TU_HOME}/.local/share/noctalia"
-run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/xdg-desktop-portal"
-run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.config/zed" "${TU_HOME}/.local/share/jupyter"
-run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.local/share/msbos"
-run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.local/share/applications"
-if [[ -d ${TU_HOME}/.local/share/dbus-1 || ${DRY_RUN} == 1 ]]; then
-  run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/.local/share/dbus-1"
-fi
-run_cmd chown "${TU}:${TU}" "${TU_HOME}/.zshrc"
+# Só o que existe: zed/jupyter/applications dependem da seleção, e chown num
+# caminho ausente derrubaria a etapa (set -e) numa instalação limpa.
+for d in .config/niri .config/noctalia .config/ghostty .config/fastfetch .config/autostart \
+  .config/gtk-3.0 .config/gtk-4.0 .config/xdg-desktop-portal .config/zed \
+  .local/state/noctalia .local/share/noctalia .local/share/jupyter \
+  .local/share/msbos .local/share/applications .zshrc; do
+  if [[ -e ${TU_HOME}/${d} ]]; then
+    run_cmd chown -R "${TU}:${TU}" "${TU_HOME}/${d}"
+  fi
+done
 # o avatar padrão (~/.face) é instalado root:root pelo install_file_once
 if [[ -f ${TU_HOME}/.face ]]; then
   run_cmd chown "${TU}:${TU}" "${TU_HOME}/.face"
@@ -792,11 +682,11 @@ cat <<EOF
      com a sessão "niri" já disponível; no primeiro login o msbos
      sincroniza a aparência automaticamente (se não aparecer:
      noctalia msg greeter-sync)
-   • O shell do Plasma é removido no PRÓXIMO boot; os apps KDE ficam
-     (Dolphin, Konsole, Kate/KWrite, Okular, Gwenview, Spectacle...)
    • Shell: Noctalia v5 (barra, launcher, notificações, lock, OSD)
-   • Tema dos apps: Breeze Dark (o dark padrão do KDE); Noctalia como está
-   • Atalhos: Super+T terminal (alacritty) · Super+Space launcher · Super+S control center
+   • Apps: GNOME (Arquivos, Editor de Texto, Papers, Loupe, File Roller,
+     Monitor do Sistema, Calculadora, Discos...)
+   • Tema dos apps: dark padrão do GNOME (libadwaita); Noctalia como está
+   • Atalhos: Super+T terminal (ghostty) · Super+Space launcher · Super+S control center
               Super+B Brave · Super+E Zed · Super+P monitores · Alt+Tab switcher
               Print screenshot (o restante são os defaults oficiais do niri)
    • Apps opcionais: escolhidos na tela do instalador (ou por --with)

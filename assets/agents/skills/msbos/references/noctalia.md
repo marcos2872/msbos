@@ -43,4 +43,4 @@ o `config.toml`, e a GUI reescreve o arquivo inteiro (comentários seus se perde
 
 ## Tema dos aplicativos
 
-Os apps seguem o **Breeze Dark** (Qt via `~/.config/kdeglobals`, GTK via dconf e `settings.ini`). O Noctalia controla o shell, não o tema dos apps. Se o usuário reclamar de um app com cores erradas, o problema costuma estar em `kdeglobals` ou em `QT_QPA_PLATFORMTHEME`, não no Noctalia.
+Os apps seguem o **dark do GNOME** (GTK via dconf e `settings.ini`; libadwaita só distingue claro/escuro pelo `color-scheme`). O Noctalia controla o shell, não o tema dos apps. Se o usuário reclamar de um app com cores erradas, o problema costuma estar no dconf/`gtk-3.0/settings.ini`, não no Noctalia.

@@ -37,17 +37,33 @@ TARBALL="${TMP}/repo.tar.gz"
 FIRSTBOOT=0
 WITH_NIRI_ZOOM=0
 ALVO_USUARIO=""
+MSBOS_WITH=""
+AGENTS=none
+GPU_PROFILE=auto
+NO_GREETER=0
+FIRSTBOOT_INVALID=""
 ARGS=()
 while (($# > 0)); do
   case "$1" in
     --firstboot) FIRSTBOOT=1 ;;
     --with-niri-zoom) WITH_NIRI_ZOOM=1; ARGS+=("$1") ;;
+    --no-greeter) NO_GREETER=1; ARGS+=("$1") ;;
+    --with|--agents|--gpu-profile)
+      [[ -n ${2:-} ]] || { echo "erro: $1 requer um valor" >&2; exit 1; }
+      case "$1" in
+        --with) MSBOS_WITH="$2" ;;
+        --agents) AGENTS="$2" ;;
+        --gpu-profile) GPU_PROFILE="$2" ;;
+      esac
+      ARGS+=("$1" "$2"); shift
+      ;;
+    --yes|-y) ARGS+=("$1") ;;
     --user)
       ALVO_USUARIO="${2:-}"
       ARGS+=("$1")
       if [[ -n ${2:-} ]]; then ARGS+=("$2"); shift; fi
       ;;
-    *) ARGS+=("$1") ;;
+    *) FIRSTBOOT_INVALID="${FIRSTBOOT_INVALID:+${FIRSTBOOT_INVALID} }$1"; ARGS+=("$1") ;;
   esac
   shift
 done
@@ -58,8 +74,7 @@ else
 fi
 
 cleanup() {
-  local rc
-  rc=$?
+  local rc=$?
   trap - EXIT
   if [[ ${MSBOS_KEEP:-0} == 1 ]]; then
     echo "→ arquivos mantidos em ${TMP}" >&2
@@ -69,6 +84,11 @@ cleanup() {
   exit "${rc}"
 }
 trap cleanup EXIT
+
+if ((FIRSTBOOT)) && [[ -n ${FIRSTBOOT_INVALID} ]]; then
+  echo "erro: opção incompatível com --firstboot: ${FIRSTBOOT_INVALID}" >&2
+  exit 1
+fi
 
 if [[ ! -r /etc/fedora-release ]]; then
   echo "erro: o msbos é feito para Fedora (arquivo /etc/fedora-release não encontrado)" >&2
@@ -82,8 +102,7 @@ for cmd in curl tar; do
   }
 done
 
-# Sem TTY, o install.sh não consegue responder ao prompt de remoção do Plasma.
-# --yes resolve; avisamos para evitar uma instalação parcial silenciosa.
+# Sem TTY, as operações destrutivas da migração precisam de --yes.
 if [[ ! -t 0 ]]; then
   echo "aviso: stdin não é um terminal; use --yes para não depender de prompts." >&2
 fi
@@ -116,6 +135,13 @@ if ((FIRSTBOOT == 1)); then
     echo "erro: usuário '${ALVO_USUARIO}' não existe (crie no kickstart com 'user ...')" >&2
     exit 1
   fi
+  # Valida o mesmo catálogo/contrato do install.sh antes de gravar em /etc.
+  # shellcheck disable=SC1091
+  source "${TMP}/lib/common.sh"
+  valida_opcoes || exit 1
+  for valor in "${REF}" "${REPO}"; do
+    [[ ${valor} != *$'\n'* && ${valor} != *$'\r'* ]] || { err "ref/repo devem ocupar uma linha"; exit 1; }
+  done
   for f in assets/libexec/msbos-firstboot assets/msbos-firstboot.service; do
     if [[ ! -r "${TMP}/${f}" ]]; then
       echo "erro: ${f} ausente no pacote baixado (${URL})" >&2
@@ -135,6 +161,10 @@ if ((FIRSTBOOT == 1)); then
       echo "MSBOS_REF=${REF}"
       echo "MSBOS_REPO=${REPO}"
       echo "WITH_NIRI_ZOOM=${WITH_NIRI_ZOOM}"
+      echo "MSBOS_WITH=${MSBOS_WITH}"
+      echo "AGENTS=${AGENTS}"
+      echo "GPU_PROFILE=${GPU_PROFILE}"
+      echo "NO_GREETER=${NO_GREETER}"
     } >/etc/msbos/firstboot.conf
     chmod 0644 /etc/msbos/firstboot.conf
   else

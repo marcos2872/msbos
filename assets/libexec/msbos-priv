@@ -107,27 +107,17 @@ PROTEGIDOS_BASE=(
   # stack do msbos
   'NetworkManager(-.*)?' 'greetd(-.*)?' 'niri(-.*)?' 'noctalia(-.*)?'
   'xdg-desktop-portal(-.*)?' 'pipewire(-.*)?' 'wireplumber(-.*)?' 'tuned(-.*)?'
-  'tuned-ppd' 'zram-generator(-.*)?' 'jemalloc' 'udisks2(-.*)?'
+  'tuned-ppd' 'zram-generator(-.*)?' 'jemalloc' 'udisks2(-.*)?' 'flatpak'
   # shell e ferramentas que o projeto garante (zsh do usuário, python3 do REPL)
   'zsh' 'python3'
-  # apps KDE do dia a dia (KEEP_PKGS/APP_PKGS do msbos-remove-plasma).
-  # 'dolphin' é exato de propósito: 'dolphin-emu' é outro pacote (emulador) e
-  # não faz parte do conjunto garantido pelo projeto.
-  'dolphin' 'dolphin-plugins' 'konsole' 'kwrite' 'kate' 'okular' 'gwenview' 'ark'
-  'spectacle' 'kcalc' 'kde-connect' 'kfind' 'dragon' 'elisa-player'
-  'plasma-systemmonitor' 'kinfocenter'
-  # suporte que mantém os apps KDE funcionando (estilo, portal, KIO, miniaturas,
-  # menu XDG, agente polkit)
-  'plasma-integration' 'plasma-breeze(-.*)?' 'plasma-systemsettings' 'polkit-kde'
-  # plasma-workspace-libs: contém o kcm_users (System Settings → Usuários).
-  'plasma-workspace-libs'
-  'breeze-(icon-theme|cursor-theme|gtk(-.*)?)'
-  'kde-cli-tools' 'redhat-menus' 'kio-extras' 'kio-admin' 'kdegraphics-thumbnailers'
-  'ffmpegthumbs' 'kwallet(-.*)?' 'pam-kwallet' 'kf6-kwallet(-.*)?' 'kglobalacceld'
-  'kde-gtk-config' 'dconf'
-  # shell do Plasma: quem o remove é o msbos-remove-plasma no boot, nunca o
-  # agente na sessão viva (o %preun derruba a sessão no meio da transação)
-  'plasma-desktop' 'plasmalogin'
+  # apps GNOME do dia a dia (o desktop que o msbos instala)
+  'nautilus' 'gnome-text-editor' 'papers' 'loupe' 'file-roller'
+  'gnome-calculator' 'baobab' 'gnome-disk-utility' 'gnome-system-monitor'
+  'seahorse' 'decibels' 'showtime'
+  # terminal padrão e suporte GTK/portal que mantém os apps funcionando
+  'ghostty' 'gnome-keyring(-.*)?' 'mate-polkit' 'dconf'
+  # bateria na barra (o Wi-Fi já está em NetworkManager(-.*)?)
+  'upower'
 )
 
 eh_protegido() {
@@ -209,7 +199,7 @@ cmd_dnf_simulate_remove() {
 
 cmd_dnf_remove() {
   valida_pkgs "$@"
-  # o check de protegidos vem antes do retorno de dry-run: um "removeria dolphin"
+  # o check de protegidos vem antes do retorno de dry-run: um "removeria nautilus"
   # no dry-run seria uma mentira sobre a segurança do comando
   checa_alvos "$@"
   if [[ ${DRY_RUN} == 1 ]]; then

@@ -17,41 +17,43 @@
 O **msbos** é minha distro pessoal baseada no Fedora: um conjunto de scripts bash
 idempotentes que transforma um **Fedora 44/45 já instalado** num desktop enxuto, sem ISO
 própria. A instalação segue a **rota C**: em vez de gerar uma ISO, um script de bootstrap
-troca o shell do Plasma pelo **niri** (compositor Wayland) e pelo **Noctalia v5**, instala o
-driver de GPU e aplica os ajustes de memória e desempenho. Os **apps do KDE continuam** e o
-tema dos aplicativos segue o **Breeze Dark**, o dark padrão do KDE.
+instala o **niri** (compositor Wayland) e o **Noctalia v5** sobre uma instalação **mínima**,
+com os apps do dia a dia em **GTK/GNOME**, o terminal **ghostty** e os ajustes de memória e
+desempenho. O tema dos apps é o dark padrão do GNOME (libadwaita).
 
 O foco é um desktop enxuto e de baixo consumo, sem abrir mão dos apps do dia a dia. Não há
 meta numérica de RAM: o consumo varia com o kernel, os drivers, a GPU e o hardware.
 
 > **Obrigado a quem torna isso possível.** O msbos é só a cola pessoal entre projetos
-> excelentes: o [Fedora Project](https://fedoraproject.org) e a
-> [comunidade KDE](https://kde.org) fornecem a base e os aplicativos; o
+> excelentes: o [Fedora Project](https://fedoraproject.org) fornece a base e o
+> [GNOME](https://www.gnome.org) os aplicativos; o
 > [niri](https://github.com/YaLTeR/niri), de **YaLTeR**, oferece o compositor; o
 > [Noctalia](https://noctalia.dev) traz o shell e o greeter; e o
 > [greetd](https://github.com/kennylevinsen/greetd), de **Kenny Levinsen**, cuida do login.
 > Obrigado também a todos os projetos upstream citados nos
 > [créditos completos](docs/creditos.md). O msbos é um projeto pessoal, sem afiliação
-> com Fedora, KDE, niri ou Noctalia.
+> com Fedora, GNOME, niri ou Noctalia.
 
 ## O que é
 
 | Camada | Escolha |
 |---|---|
-| Base | Fedora 44/45 KDE Plasma Desktop (ou instalação mínima) |
+| Base | Fedora 44/45 mínimo (Everything, "Minimal Install") |
 | Sessão gráfica | **niri** — compositor Wayland com tiling rolável |
 | Shell | **Noctalia v5** — barra, launcher, notificações, OSD e lock screen |
-| Login | **greetd** + Noctalia Greeter (substitui o Plasma Login Manager) |
-| Apps | Apps do **KDE** essenciais + o que você marcar na **tela de seleção** do instalador (editores, escritório, navegador, bancos, nuvem…) |
-| Tema dos apps | **Breeze Dark** (Qt via `kdeglobals`, GTK via dconf/`settings.ini`) |
-| Terminal | **alacritty** translúcido com blur + **zsh** com autocomplete + **fastfetch** enxuto |
-| Dev | Rust (rustup), Node LTS via nvm, gcc/make, GitHub CLI, kit CLI (rg/fd/bat/jq/delta/btop/direnv…), KVM/libvirt, agente de IA opcional (`--agents`) |
+| Login | **greetd** + Noctalia Greeter |
+| Apps | Apps **GNOME** essenciais (Arquivos, Editor de Texto, Papers, Loupe, File Roller, Showtime, Decibels, Calculadora, Monitor, Discos) + o que você marcar na **tela de seleção** (editores, escritório, navegador, bancos, nuvem…) |
+| Tema dos apps | **dark do GNOME** (libadwaita via dconf) |
+| Terminal | **ghostty** translúcido (COPR) + **zsh** com autocomplete + **fastfetch** enxuto |
+| Dev | Ferramentas da **tela de seleção**, já marcadas por padrão: gcc/make, kit CLI (rg/fd/bat/jq/delta/btop/direnv…), Rust (rustup), Node LTS via nvm, GitHub CLI, KVM/libvirt; editores e agente de IA opcionais (`--agents`) |
 
 ## Requisitos
 
 - Fedora **44 ou 45** já instalado, **x86_64**, com internet e acesso a `sudo`.
-- Base recomendada: **Fedora KDE** (o script remove o shell do Plasma e mantém os apps KDE).
-- Alternativa mais enxuta: instalação **mínima** do Fedora (o script adiciona o restante).
+- Base recomendada: **Fedora Everything** (netinstall) com **"Minimal Install"** — o script
+  instala por cima o desktop completo, sem remover nada. Uma instalação já existente também
+  funciona (o msbos só adiciona). Na instalação use **cabo** ou a **ancoragem USB** do celular:
+  o Wi-Fi da base mínima pode só funcionar depois do msbos.
 - Em VM, é preciso **virtio-gpu com aceleração 3D** e GL no Spice — o niri rejeita
   renderização por software. Veja [VM e GPU](docs/instalacao.md#testar-em-uma-vm).
 
@@ -74,7 +76,7 @@ git clone https://github.com/marcos2872/msbos.git
 cd msbos
 
 ./install.sh --dry-run   # simula tudo, sem alterar nada
-./install.sh             # instala (pergunta antes de remover o shell do Plasma)
+./install.sh             # instala (reexecuta com sudo)
 sudo reboot
 ```
 
@@ -83,8 +85,8 @@ pacote, que não tem zoom. Para compilar o fork com zoom por monitor, rode a ins
 `--with-niri-zoom` — passo a passo, requisitos e como remover depois em
 [instalação](docs/instalacao.md#zoom-do-niri-opcional).
 
-O instalador avisa antes de agendar a remoção do shell do Plasma; nada é parado na sessão
-atual. A troca para o greetd/niri vale no **próximo boot**. **Não** rode o `install.sh` no
+O instalador não para nem troca nada na sessão atual: ele só instala e configura; a troca
+para o greetd/niri vale no **próximo boot**. **Não** rode o `install.sh` no
 `%post` do Anaconda — veja [instalação](docs/instalacao.md).
 
 Depois de reiniciar, a sessão **niri** aparece na tela do greetd. No primeiro login, o
@@ -111,15 +113,18 @@ Toda a documentação tem versão em inglês com sufixo `.en.md` (por exemplo,
 **<https://marcos2872.github.io/msbos/>** — apresentação do projeto e documentação em HTML, em
 português e inglês, publicada pelo GitHub Pages a cada push na `main`.
 
-A pasta [`web/`](web/) é a fonte do site; ele é **gerado** a partir dos Markdown de `docs/`,
-que continuam sendo a fonte do texto, sem CDN e sem dependência externa:
+A pasta [`web/`](web/) é a fonte do site; ele é **gerado** a partir dos Markdown de `docs/`
+(que continuam sendo a fonte do texto) e de [`web/landing.toml`](web/landing.toml), que guarda
+os textos da página inicial — o catálogo de apps é lido do `lib/common.sh`. Sem CDN e sem
+dependência externa:
 
 ```bash
 python3 web/build.py       # regenera as páginas em web/
 ```
 
-Abra `web/index.html` no navegador. Edite o `.md` (ou `web/assets/css/site.css` para o visual)
-e rode o build de novo; não edite os `.html` gerados à mão.
+Abra `web/index.html` no navegador. Edite o `.md` (ou `web/landing.toml` para a página inicial,
+e `web/assets/css/site.css` para o visual) e rode o build de novo; não edite os `.html` gerados
+à mão.
 
 ## Licença
 

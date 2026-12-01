@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>msbos — a lean Fedora with niri + Noctalia</title>
-<meta name="description" content="A personal distro on top of Fedora 44/45: niri + Noctalia v5, a minimal installer with app selection, zram and a trimmed service list.">
+<title>msbos — a minimal Fedora with niri + Noctalia</title>
+<meta name="description" content="A personal distro on top of Fedora Everything 45 (Minimal Install): niri + Noctalia v5, GNOME apps, ghostty, zram and a trimmed service list.">
 <meta name="color-scheme" content="dark light">
 <meta property="og:type" content="website">
-<meta property="og:title" content="msbos — a lean Fedora with niri + Noctalia">
-<meta property="og:description" content="A personal distro on top of Fedora 44/45: niri + Noctalia v5, a minimal installer with app selection, zram and a trimmed service list.">
+<meta property="og:title" content="msbos — a minimal Fedora with niri + Noctalia">
+<meta property="og:description" content="A personal distro on top of Fedora Everything 45 (Minimal Install): niri + Noctalia v5, GNOME apps, ghostty, zram and a trimmed service list.">
 <meta property="og:image" content="https://marcos2872.github.io/msbos/assets/img/msbos-logo.png">
 <meta property="og:url" content="https://marcos2872.github.io/msbos/en/index.html">
 <link rel="icon" href="../assets/img/favicon.png" type="image/png">
-<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/site.css?v=568278a6c6">
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Skip to content</a>
@@ -38,78 +38,68 @@
   <div class="container">
     <div class="hero">
       <div class="hero__text">
-        <span class="eyebrow"><img src="../assets/img/msbos-logo.png" alt="" width="18" height="18">Fedora 44/45 · niri · Noctalia v5</span>
+        <span class="eyebrow"><img src="../assets/img/msbos-logo.png" alt="" width="18" height="18">Fedora 45 Minimal · niri · Noctalia v5</span>
         <h1>msbos</h1>
-        <p class="lede__tag">A Fedora with niri and Noctalia v5, lean by default and built for programming.</p>
-        <p class="hero__body">An orchestrator of idempotent bash scripts swaps the Plasma shell for niri, installs the GPU driver, trims the daemons that a development desktop does not need and tunes memory — keeping the KDE apps and Breeze Dark.</p>
-        <p class="lede__links">
-          <a href="docs/instalacao.html">Installation</a>
-          <a href="docs/arquitetura.html">Architecture</a>
-          <a href="docs/uso.html">Daily use</a>
-          <a href="https://github.com/marcos2872/msbos" rel="noopener">GitHub</a>
-        </p>
+        <p class="lede__tag">A lightweight Wayland desktop on a minimal Fedora, built for programming.</p>
+        <p class="hero__body">Idempotent bash scripts turn a Fedora Everything <strong>Minimal Install</strong> into a complete desktop: niri, Noctalia, GNOME apps and ghostty — removing nothing, only installing what is missing.</p>
+        <p class="lede__links"><a href="docs/instalacao.html">Install</a><a href="docs/uso.html">Daily use</a><a href="docs/arquitetura.html">Architecture</a><a href="https://github.com/marcos2872/msbos" rel="noopener">GitHub</a></p>
       </div>
-      <div class="hero__panel">
-        <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>curl -fsSL https://raw.githubusercontent.com/marcos2872/msbos/main/bootstrap.sh -o /tmp/msbos.sh
-sudo bash /tmp/msbos.sh --dry-run   # simula tudo
-sudo bash /tmp/msbos.sh             # instala
-sudo reboot</code></pre></div>
-        <p class="hero__note"><code>--dry-run</code> shows every step without touching anything.
-The reboot only counts after the install finishes.</p>
-      </div>
+      <figure class="hero__shot">
+        <div class="shot-frame"><img src="../assets/img/desktop.webp" alt="msbos desktop: ghostty with fastfetch next to System Monitor, the Noctalia bar on top" width="1366" height="768" fetchpriority="high"></div>
+        <figcaption>Test laptop (ThinkPad T460): ghostty and System Monitor side by side — 1.7 GB in use with the session open.</figcaption>
+      </figure>
     </div>
   </div>
 </section>
 
-<section class="section" id="minimal">
+<section class="section" id="instalacao">
   <div class="container">
-    <span class="eyebrow">01 / Stack</span>
-    <h2>What goes into the minimal</h2>
-    <p class="section-intro">The msbos installs only the system plus what the desktop needs to work: session, sound, network, portals, theme and the KDE apps that handle everyday files. Everything else is your choice at install time.</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Layer</th><th>What comes in</th></tr></thead>
-        <tbody><tr><th>Session</th><td><code>greetd · niri · Noctalia v5 · jemalloc</code></td></tr><tr><th>Audio</th><td><code>PipeWire · WirePlumber</code></td></tr><tr><th>Portals and polkit</th><td><code>xdg-desktop-portal (-gtk, -gnome) · polkit-kde</code></td></tr><tr><th>Network and volumes</th><td><code>NetworkManager · udisks2 · gvfs · ntfs-3g · exFAT</code></td></tr><tr><th>Theme</th><td><code>plasma-integration · plasma-breeze · breeze-gtk-common · pam-kwallet</code></td></tr><tr><th>Terminal and shell</th><td><code>alacritty · zsh (autosuggestions, syntax highlighting, fzf) · fastfetch</code></td></tr><tr><th>Everyday apps</th><td><code>Dolphin · Konsole · KWrite · Okular · Gwenview · Ark · System Settings</code></td></tr></tbody>
-      </table>
-    </div>
+    <span class="eyebrow">01 / Install</span>
+    <h2>In three steps</h2>
+    <p class="section-intro">The installer detects the GPU, Wi-Fi and Bluetooth and only asks about what is optional. Re-running is safe: every step checks before acting.</p>
+    <ol class="steps"><li><h3>Install a minimal Fedora</h3><p>Download <a href="https://fedoraproject.org/misc" rel="noopener">Fedora Everything 45</a>, pick <strong>Minimal Install</strong> in the installer and create your user as an administrator.</p></li><li><h3>Run the bootstrap</h3><p>With a network (cable or USB tethering), download and simulate; then install for real.</p><div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>curl -fsSL https://raw.githubusercontent.com/marcos2872/msbos/main/bootstrap.sh -o /tmp/msbos.sh
+sudo bash /tmp/msbos.sh --dry-run   # simulate everything
+sudo bash /tmp/msbos.sh             # install</code></pre></div></li><li><h3>Reboot</h3><p>Boot goes straight to the Noctalia greeter. Log in and run <code>msbos-doctor</code> to check everything.</p></li></ol>
+  </div>
+</section>
+
+<section class="section" id="stack">
+  <div class="container">
+    <span class="eyebrow">02 / Stack</span>
+    <h2>What always comes in</h2>
+    <p class="section-intro">The minimal base ships only the system. msbos adds what an everyday desktop needs — and stops there.</p>
+    <ul class="cards"><li><h3>Session</h3><p class="card__items">greetd · niri · Noctalia v5 · Noctalia Greeter</p><p>graphical login, scrollable-tiling compositor, bar, launcher and lock screen</p></li><li><h3>GNOME apps</h3><p class="card__items">Nautilus · Text Editor · Papers · Loupe · Showtime · Decibels · File Roller · Calculator · Monitor · Disks</p><p>GTK4/libadwaita, dark theme and thumbnails in Nautilus</p></li><li><h3>Terminal</h3><p class="card__items">ghostty · zsh · fzf · fastfetch</p><p><code>Super+T</code>; <code>foot</code> comes in as a fallback if ghostty is missing</p></li><li><h3>Audio and media</h3><p class="card__items">PipeWire · WirePlumber · SOF · GStreamer codecs · H.264</p><p>sound on recent laptops, Bluetooth headsets and VA-API video</p></li><li><h3>Network and hardware</h3><p class="card__items">NetworkManager + Wi-Fi · bluez · Intel firmware · upower</p><p>Wi-Fi and Bluetooth working on first boot, battery in the bar</p></li><li><h3>Files and keyring</h3><p class="card__items">udisks2 · gvfs (MTP, SMB) · NTFS/exFAT · gnome-keyring · mate-polkit</p><p>USB drives, phones and NAS in Nautilus; secrets unlocked at login</p></li><li><h3>Memory and power</h3><p class="card__items">zram zstd · systemd-oomd · tuned-ppd · sysctl</p><p>compressed swap in RAM and the power profile in the bar</p></li><li><h3>Theme and fonts</h3><p class="card__items">dark GTK/libadwaita · Breeze cursor · Noto + emoji · JetBrains Mono</p><p>dark apps from the first login; Noctalia follows whatever palette you pick</p></li></ul>
   </div>
 </section>
 
 <section class="section" id="selecao">
   <div class="container">
-    <span class="eyebrow">02 / Selection</span>
+    <span class="eyebrow">03 / Selection</span>
     <h2>The rest is up to you</h2>
-    <p class="section-intro">With a terminal, the installer opens a plain-bash screen (works over SSH, serial and VT, installing nothing first) with 28 items in three groups: everyday apps, office/browser and development. Arrows navigate, Space toggles, <code>a</code> selects all, <code>n</code> clears and Enter confirms. At the end the same screen picks the <strong>AI agent</strong> (pi, opencode or none) and <strong>niri</strong> (Fedora package or the zoom fork).</p>
-    <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>── Apps opcionais ──
+    <p class="section-intro">With a terminal, the installer opens a plain-bash screen (works over SSH, serial and VT) with 19 optional items: browser, office, printing and the development kit. Arrows navigate, Space toggles, <code>a</code> selects all, <code>n</code> clears and Enter confirms. The same screen then picks the AI agent (pi, opencode or none) and niri (Fedora package or the zoom fork). The screen is in Portuguese.</p>
+    <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">instalador</span></div><pre><code>── Apps opcionais ──
+
+  Escritório, navegador e extras
+ &gt; [ ] Brave (vira o navegador padrão)
+   [ ] ONLYOFFICE (escritório)
+   … +3
+
   Desenvolvimento
- &gt; [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
+   [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
    [x] Compiladores C/C++ (gcc, g++, make)
-   ...
-   [ ] Editor Zed
-   [ ] Editor VS Code
+   … +12
 
-  11 de 28 marcados · ↑↓ navegam · Espaço marca ·
-  a = todos · n = nenhum · Enter confirma</code></pre></div>
-    <p class="section-intro">What comes checked is the dev profile: CLI kit (rg, fd, bat, jq, delta, btop, direnv, strace…), gcc, Rust, Node, Python with uv, GitHub CLI, PostgreSQL client (<code>pg_dump</code>/<code>pg_restore</code>), Azure and AWS CLI, containers and virtualization. Editors (Zed, VS Code) and DataGrip start unchecked. Without a terminal the same defaults apply; to choose non-interactively use <code>--with zed,datagrip</code>, <code>--with all</code> or <code>--with none</code>.</p>
-  </div>
-</section>
-
-<section class="section" id="camadas">
-  <div class="container">
-    <span class="eyebrow">03 / Layers</span>
-    <h2>Layered</h2>
-    <p class="section-intro">The swap happens at the session and shell layers. The system is still Fedora — the systemd, SELinux, dnf and kernel that were already there.</p>
-    <ol class="layers"><li><strong>Applications</strong><span>essential KDE apps, editors, browser, office — whatever you pick</span></li><li><strong>Desktop shell</strong><span>Noctalia v5 — bar, launcher, OSD, lock screen</span></li><li><strong>Graphical session</strong><span>niri — Wayland compositor with scrollable tiling</span></li><li><strong>Login</strong><span>greetd + Noctalia Greeter</span></li><li><strong>System</strong><span>Fedora 44/45 · systemd · SELinux · dnf</span></li></ol>
-    <p class="section-intro"><code>install.sh</code> → <code>scripts/NN-*.sh</code> → <code>lib/common.sh</code> + <code>assets/**</code> → <code>/etc · /usr · /var · ~</code></p>
+  11 de 19 marcados · ↑↓ navegam · Espaço marca ·
+  a = todos · n = nenhum · Enter confirma</code></pre></div><p class="section-intro">11 items come checked — the dev profile: CLI kit, gcc, Rust, Node, Python with uv, GitHub CLI, PostgreSQL client, Azure and AWS CLI, containers and virtualization. Without a terminal those defaults apply; to choose non-interactively use <code>--with zed,brave</code>, <code>--with all</code> or <code>--with none</code> (system only).</p>
   </div>
 </section>
 
 <section class="section" id="etapas">
   <div class="container">
     <span class="eyebrow">04 / Steps</span>
-    <h2>The steps</h2>
-    <p class="section-intro"><code>install.sh</code> discovers <code>scripts/NN-*.sh</code> in order and stops at the first failure. Every step detects before acting: re-running is safe. On a fresh install, <code>00-migrate-names.sh</code> and <code>99-cleanup-legacy.sh</code> are no-ops.</p>
-    <ul class="pipeline"><li><code>10-gpu.sh</code><span><strong>GPU</strong> — Detects Intel/AMD/NVIDIA (including hybrid) and installs the right driver; RPM Fusion and <code>nvidia-drm.modeset=1</code> on NVIDIA.</span></li><li><code>20-stack.sh</code><span><strong>Core and apps</strong> — niri, Noctalia, greetd, audio, portals, theme; installs the apps you picked and schedules the Plasma shell removal for the next boot.</span></li><li><code>25-devtools.sh</code><span><strong>Development</strong> — Every item is optional: CLI kit, gcc/make, Rust, Node, Python (uv), GitHub CLI, PostgreSQL, Azure/AWS CLI, containers, virtualization, editors and DataGrip. Plus the git baseline.</span></li><li><code>30-services.sh</code><span><strong>Services</strong> — greetd takes over boot, other DMs masked and dispensable daemons disabled (abrt, rsyslog, atd, mcelog, stratisd, homed).</span></li><li><code>40-tuning.sh</code><span><strong>Memory and power</strong> — zram zstd, sysctl, <code>compress=zstd:1</code> on btrfs, oomd, governor and the tuned-ppd profile.</span></li><li><code>50-configs.sh</code><span><strong>Configuration</strong> — niri, Noctalia, Breeze Dark, greetd/PAM, wallpapers, zsh, autostart, fastfetch and the system identity in <code>/etc/os-release</code>.</span></li><li><code>55-niri-zoom.sh</code><span><strong>Per-output zoom</strong> — Optional (<code>--with-niri-zoom</code>): builds the niri fork with per-monitor zoom into <code>/usr/local/bin/niri</code>.</span></li><li><code>60-agent-skill.sh</code><span><strong>Privilege</strong> — polkit helper for AI agents, root lists and skills in <code>~/.agents/skills/</code>.</span></li></ul>
+    <h2>How it works</h2>
+    <p class="section-intro"><code>install.sh</code> runs <code>scripts/NN-*.sh</code> in order and stops at the first failure. <code>--dry-run</code> prints every command without changing anything.</p>
+    <ul class="pipeline"><li><code>10-gpu.sh</code><span><strong>GPU</strong> — Detects Intel, AMD and NVIDIA (including hybrid), installs microcode, Intel's VA-API driver and, on NVIDIA, the RPM Fusion driver.</span></li><li><code>20-stack.sh</code><span><strong>Core and apps</strong> — Session, audio, network, portals, GNOME apps, ghostty, Intel firmware and the optional apps you picked.</span></li><li><code>25-devtools.sh</code><span><strong>Development</strong> — CLI kit, gcc, Rust, Node, Python (uv), gh, PostgreSQL, Azure/AWS CLI, containers, virtualization, editors and the AI agent — each one optional.</span></li><li><code>30-services.sh</code><span><strong>Services</strong> — Boot into <code>graphical.target</code> with greetd, Bluetooth and tuned on, dispensable daemons off. Nothing is stopped in the running session.</span></li><li><code>40-tuning.sh</code><span><strong>Memory and power</strong> — zram zstd, sysctl, <code>compress=zstd:1</code> on btrfs, oomd and the power profile.</span></li><li><code>50-configs.sh</code><span><strong>Configuration</strong> — niri, Noctalia, dark theme (GTK and libadwaita), greetd, default apps, zsh, ghostty and the system identity.</span></li><li><code>55-niri-zoom.sh</code><span><strong>Per-monitor zoom</strong> — Optional (<code>--with-niri-zoom</code>): builds the niri fork with zoom into <code>/usr/local/bin/niri</code>.</span></li><li><code>60-agent-skill.sh</code><span><strong>AI agents</strong> — polkit helper with root lists, an audit trail and the msbos skills in <code>~/.agents/skills/</code>.</span></li></ul>
   </div>
 </section>
 
@@ -117,8 +107,8 @@ The reboot only counts after the install finishes.</p>
   <div class="container">
     <span class="eyebrow">05 / Shortcuts</span>
     <h2>Essential shortcuts</h2>
-    <p class="section-intro">The defaults installed in <code>~/.config/niri/config.kdl</code>; your edits are preserved across re-runs.</p>
-    <ul class="kbd-grid"><li><span><kbd>Super</kbd> <kbd>T</kbd></span><span>Terminal (alacritty)</span></li><li><span><kbd>Super</kbd> <kbd>Space</kbd></span><span>Noctalia launcher</span></li><li><span><kbd>Super</kbd> <kbd>S</kbd></span><span>Control center</span></li><li><span><kbd>Super</kbd> <kbd>P</kbd></span><span>Displays</span></li><li><span><kbd>Super</kbd> <kbd>O</kbd></span><span>Overview</span></li><li><span><kbd>Super</kbd> <kbd>Q</kbd></span><span>Close window</span></li><li><span><kbd>Super</kbd> <kbd>1…9</kbd></span><span>Workspace</span></li><li><span><kbd>Alt</kbd> <kbd>Tab</kbd></span><span>Window switcher</span></li><li><span><kbd>Super</kbd> <kbd>Alt</kbd> <kbd>L</kbd></span><span>Lock the session</span></li><li><span><kbd>Super</kbd> <kbd>Shift</kbd> <kbd>/</kbd></span><span>Shortcut overlay</span></li></ul>
+    <p class="section-intro">The defaults in <code>~/.config/niri/config.kdl</code>; your edits are kept when the installer runs again.</p>
+    <ul class="kbd-grid"><li><span><kbd>Super</kbd> <kbd>T</kbd></span><span>Terminal (ghostty)</span></li><li><span><kbd>Super</kbd> <kbd>Space</kbd></span><span>Noctalia launcher</span></li><li><span><kbd>Super</kbd> <kbd>S</kbd></span><span>Control center</span></li><li><span><kbd>Super</kbd> <kbd>P</kbd></span><span>Displays</span></li><li><span><kbd>Super</kbd> <kbd>O</kbd></span><span>Overview</span></li><li><span><kbd>Super</kbd> <kbd>Q</kbd></span><span>Close window</span></li><li><span><kbd>Super</kbd> <kbd>1…9</kbd></span><span>Workspace</span></li><li><span><kbd>Alt</kbd> <kbd>Tab</kbd></span><span>Switch windows</span></li><li><span><kbd>Print</kbd></span><span>Screenshot</span></li><li><span><kbd>Super</kbd> <kbd>Shift</kbd> <kbd>/</kbd></span><span>All shortcuts</span></li></ul>
   </div>
 </section>
 
@@ -126,7 +116,8 @@ The reboot only counts after the install finishes.</p>
   <div class="container">
     <span class="eyebrow">06 / Docs</span>
     <h2>Documentation</h2>
-    <ul class="docs-list"><li><a href="docs/instalacao.html">Installation<small>Base, ISOs, VM with 3D, bootstrap, options and kickstart.</small></a></li><li><a href="docs/uso.html">Daily use<small>niri shortcuts, Noctalia, theme, wallpapers and greeter.</small></a></li><li><a href="docs/arquitetura.html">Architecture<small>Script flow, the steps, lib/common.sh and assets.</small></a></li><li><a href="docs/solucao-de-problemas.html">Troubleshooting<small>dnf, VM/GPU, flatpak, Noctalia, greeter and recovery.</small></a></li><li><a href="docs/migracao-msbos.html">Migration<small>Move from an earlier install without reinstalling Fedora.</small></a></li><li><a href="docs/historico.html">Name history<small>The earlier generations of the project name.</small></a></li><li><a href="docs/creditos.html">Credits<small>Fedora, KDE, niri, Noctalia, greetd and other upstreams.</small></a></li></ul>
+    
+    <ul class="docs-list"><li><a href="docs/instalacao.html">Installation<small>Minimal Fedora, VM with 3D, bootstrap, options and kickstart.</small></a></li><li><a href="docs/uso.html">Daily use<small>niri shortcuts, Noctalia, theme, wallpapers and greeter.</small></a></li><li><a href="docs/arquitetura.html">Architecture<small>Script flow, the steps, lib/common.sh and assets.</small></a></li><li><a href="docs/solucao-de-problemas.html">Troubleshooting<small>dnf, console boot, VM/GPU, Wi-Fi/sound/firmware, keyring and recovery.</small></a></li><li><a href="docs/migracao-msbos.html">Migration<small>Move from an earlier install without reinstalling Fedora.</small></a></li><li><a href="docs/historico.html">Name history<small>The earlier generations of the project name.</small></a></li><li><a href="docs/creditos.html">Credits<small>Fedora, niri, Noctalia, GNOME, Ghostty, greetd and other upstreams.</small></a></li></ul>
   </div>
 </section>
 
@@ -134,7 +125,7 @@ The reboot only counts after the install finishes.</p>
   <div class="container">
     <span class="eyebrow">07 / Credits</span>
     <h2>Credits</h2>
-    <p class="section-intro">The msbos is just the personal glue between excellent projects: <a href="https://fedoraproject.org" rel="noopener">Fedora</a> (system, dnf, SELinux), <a href="https://kde.org" rel="noopener">KDE</a> (apps and Breeze Dark), <a href="https://github.com/YaLTeR/niri" rel="noopener">niri</a> (compositor, by YaLTeR), <a href="https://noctalia.dev" rel="noopener">Noctalia</a> (shell and greeter) and <a href="https://github.com/kennylevinsen/greetd" rel="noopener">greetd</a> (login). Personal project, MIT license, not affiliated with the upstreams.</p>
+    <p class="section-intro">msbos is just the glue between excellent projects: <a href="https://fedoraproject.org" rel="noopener">Fedora</a> (system, dnf, SELinux), <a href="https://github.com/YaLTeR/niri" rel="noopener">niri</a> (compositor), <a href="https://noctalia.dev" rel="noopener">Noctalia</a> (shell and greeter), <a href="https://apps.gnome.org" rel="noopener">GNOME</a> (apps), <a href="https://ghostty.org" rel="noopener">Ghostty</a> (terminal) and <a href="https://github.com/kennylevinsen/greetd" rel="noopener">greetd</a> (login). Personal project, MIT license, not affiliated with the upstreams.</p>
     <p class="section-intro"><a href="docs/creditos.html">Full credits</a></p>
   </div>
 </section>
@@ -147,15 +138,15 @@ The reboot only counts after the install finishes.</p>
           <img src="../assets/img/msbos-logo.png" alt="" width="30" height="30">
           <span class="brand-word">msbos</span>
         </a>
-        <p>A personal Fedora-based distro with niri and Noctalia v5. Personal project · MIT license.</p>
+        <p>A personal distro on a minimal Fedora, with niri and Noctalia v5. Personal project · MIT license.</p>
       </div>
       <div class="footer-col"><h4>Documentation</h4><ul><li><a href="docs/index.html">Documentation index</a></li><li><a href="docs/instalacao.html">Installation</a></li><li><a href="docs/uso.html">Daily use</a></li><li><a href="docs/arquitetura.html">Architecture</a></li><li><a href="docs/solucao-de-problemas.html">Troubleshooting</a></li><li><a href="../docs/tecnico.html">Technical docs (PT)</a></li></ul></div>
       <div class="footer-col"><h4>Project</h4><ul><li><a href="https://github.com/marcos2872/msbos" rel="noopener">GitHub</a></li><li><a href="https://github.com/marcos2872/msbos/issues" rel="noopener">Issues</a></li><li><a href="https://github.com/marcos2872/msbos/blob/main/LICENSE" rel="noopener">MIT License</a></li><li><a href="docs/creditos.html">Credits</a></li><li><a href="docs/historico.html">Name history</a></li><li><a href="docs/migracao-msbos.html">Migration</a></li></ul></div>
-      <div class="footer-col"><h4>Upstream</h4><ul><li><a href="https://fedoraproject.org" rel="noopener">Fedora Project</a></li><li><a href="https://kde.org" rel="noopener">KDE</a></li><li><a href="https://github.com/YaLTeR/niri" rel="noopener">niri</a></li><li><a href="https://noctalia.dev" rel="noopener">Noctalia</a></li><li><a href="https://github.com/kennylevinsen/greetd" rel="noopener">greetd</a></li></ul></div>
+      <div class="footer-col"><h4>Upstream</h4><ul><li><a href="https://fedoraproject.org" rel="noopener">Fedora Project</a></li><li><a href="https://github.com/YaLTeR/niri" rel="noopener">niri</a></li><li><a href="https://noctalia.dev" rel="noopener">Noctalia</a></li><li><a href="https://apps.gnome.org" rel="noopener">GNOME Apps</a></li><li><a href="https://ghostty.org" rel="noopener">Ghostty</a></li><li><a href="https://github.com/kennylevinsen/greetd" rel="noopener">greetd</a></li></ul></div>
     </div>
     <div class="footer-bottom">
       <span>© 2026 msbos</span>
-      <p class="disclaimer">Personal, unofficial project. Fedora, KDE, niri, Noctalia and greetd belong to their respective projects; msbos is not affiliated with, endorsed by or maintained by them.</p>
+      <p class="disclaimer">Personal, unofficial project. Fedora, niri, Noctalia, GNOME, Ghostty and greetd belong to their respective projects; msbos is not affiliated with, endorsed by or maintained by them.</p>
     </div>
   </div>
 </footer>

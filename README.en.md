@@ -16,42 +16,44 @@
 
 **msbos** is my personal Fedora-based distribution: a set of idempotent bash scripts that
 turns an **already installed Fedora 44/45** into a lean desktop, without its own ISO.
-Installation follows **route C**: instead of building an ISO, a bootstrap script replaces the
-Plasma shell with **niri** (a Wayland compositor) and **Noctalia v5**, installs the right GPU
-driver, and applies the memory and performance tuning. The **KDE apps stay**, and
-applications keep the **Breeze Dark** theme, KDE's default dark theme.
+Installation follows **route C**: instead of building an ISO, a bootstrap script installs
+**niri** (a Wayland compositor) and **Noctalia v5** on top of a **minimal** Fedora install,
+with everyday apps in **GTK/GNOME**, the **ghostty** terminal and the memory and performance
+tuning. Apps use GNOME's default dark theme (libadwaita).
 
 The focus is a lean, low-consumption desktop without giving up the everyday apps. There is no
 numeric RAM target: usage varies with the kernel, drivers, GPU and hardware.
 
 > **Thanks to everyone who makes this possible.** msbos is just the personal glue
 > between excellent projects: the [Fedora Project](https://fedoraproject.org) and the
-> [KDE community](https://kde.org) provide the base and the applications;
+> [GNOME](https://www.gnome.org) the applications;
 > [niri](https://github.com/YaLTeR/niri), by **YaLTeR**, provides the compositor;
 > [Noctalia](https://noctalia.dev) provides the shell and greeter; and
 > [greetd](https://github.com/kennylevinsen/greetd), by **Kenny Levinsen**, handles login.
 > Thanks also to every upstream project listed in the
 > [full credits](docs/creditos.en.md). msbos is a personal project, not affiliated with
-> Fedora, KDE, niri or Noctalia.
+> Fedora, GNOME, niri or Noctalia.
 
 ## What it is
 
 | Layer | Choice |
 |---|---|
-| Base | Fedora 44/45 KDE Plasma Desktop (or a minimal install) |
+| Base | Fedora 44/45 minimal (Everything, "Minimal Install") |
 | Graphical session | **niri** — a scrollable-tiling Wayland compositor |
 | Shell | **Noctalia v5** — bar, launcher, notifications, OSD and lock screen |
-| Login | **greetd** + Noctalia Greeter (replaces Plasma Login Manager) |
-| Apps | **KDE** essential apps + whatever you pick in the installer's **selection screen** (editors, office, browser, databases, cloud…) |
-| App theme | **Breeze Dark** (Qt via `kdeglobals`, GTK via dconf/`settings.ini`) |
-| Terminal | translucent **alacritty** with blur + **zsh** with autocomplete + lean **fastfetch** |
-| Dev | Rust (rustup), Node LTS via nvm, gcc/make, GitHub CLI, CLI kit (rg/fd/bat/jq/delta/btop/direnv…), KVM/libvirt, optional AI agent (`--agents`) |
+| Login | **greetd** + Noctalia Greeter |
+| Apps | Essential **GNOME** apps (Files, Text Editor, Papers, Loupe, File Roller, Showtime, Decibels, Calculator, Monitor, Disks) + whatever you pick in the installer's **selection screen** (editors, office, browser, databases, cloud…) |
+| App theme | **GNOME dark** (libadwaita via dconf) |
+| Terminal | translucent **ghostty** (COPR) + **zsh** with autocomplete + lean **fastfetch** |
+| Dev | Tools from the **selection screen**, already checked by default: gcc/make, CLI kit (rg/fd/bat/jq/delta/btop/direnv…), Rust (rustup), Node LTS via nvm, GitHub CLI, KVM/libvirt; editors and the optional AI agent (`--agents`) |
 
 ## Requirements
 
 - Fedora **44 or 45** already installed, **x86_64**, with internet access and `sudo`.
-- Recommended base: **Fedora KDE** (the script removes the Plasma shell and keeps KDE apps).
-- Leaner alternative: a **minimal** Fedora install (the script adds everything else).
+- Recommended base: **Fedora Everything** (netinstall) with **"Minimal Install"** — the script
+  installs the whole desktop on top, removing nothing. An existing install also works (msbos
+  only adds). Use a **cable** or your phone's **USB tethering** during the install: the minimal
+  base's Wi-Fi may only work after msbos.
 - On a VM, you need **virtio-gpu with 3D acceleration** and GL on Spice — niri rejects
   software rendering. See [VM and GPU](docs/instalacao.en.md#testing-in-a-vm).
 
@@ -74,7 +76,7 @@ git clone https://github.com/marcos2872/msbos.git
 cd msbos
 
 ./install.sh --dry-run   # simulate everything, change nothing
-./install.sh             # install (asks before removing the Plasma shell)
+./install.sh             # install (re-executes with sudo)
 sudo reboot
 ```
 
@@ -83,8 +85,8 @@ niri, which has no zoom. To build the fork with per-monitor zoom, run the instal
 `--with-niri-zoom` — step by step, requirements and how to remove it later in
 [installation](docs/instalacao.en.md#niri-zoom-optional).
 
-The installer asks before scheduling the Plasma shell removal; nothing is stopped in the
-current session. The switch to greetd/niri takes effect on the **next boot**. Do **not**
+The installer stops and replaces nothing in the current session: it only installs and
+configures; the switch to greetd/niri takes effect on the **next boot**. Do **not**
 run `install.sh` from Anaconda's `%post` — see [installation](docs/instalacao.en.md).
 
 After rebooting, the **niri** session appears on the greetd screen. On the first login,
@@ -112,14 +114,17 @@ Every document has a Portuguese version without the `.en.md` suffix (for example
 in Portuguese and English, published by GitHub Pages on every push to `main`.
 
 The [`web/`](web/) folder is the site's source; it is **generated** from the Markdown in
-`docs/`, which stays the source of the text — no CDN, no external dependencies:
+`docs/` (which stays the source of the text) and from [`web/landing.toml`](web/landing.toml),
+which holds the landing page copy — the app catalog is read from `lib/common.sh`. No CDN, no
+external dependencies:
 
 ```bash
 python3 web/build.py       # regenerate the pages in web/
 ```
 
-Open `web/index.html` in a browser. Edit the `.md` files (or `web/assets/css/site.css` for the
-visuals) and run the build again; do not hand-edit the generated `.html`.
+Open `web/index.html` in a browser. Edit the `.md` files (or `web/landing.toml` for the landing
+page, and `web/assets/css/site.css` for the visuals) and run the build again; do not hand-edit
+the generated `.html`.
 
 ## License
 

@@ -11,10 +11,10 @@ possível. O msbos **não é afiliado, endossado ou mantido** por nenhum deles.
 | Projeto | Papel no msbos | Onde |
 |---|---|---|
 | **Fedora Project** | Base do sistema, pacotes, dnf, SELinux, systemd e ciclo de releases | <https://fedoraproject.org> |
-| **KDE Community** | Apps KDE mantidos, Breeze Dark, `plasma-integration`, portais e `polkit-kde` | <https://kde.org> |
-| **Fedora KDE** | Imagem de referência usada como base recomendada | <https://fedoraproject.org/kde> |
+| **GNOME** | Apps do dia a dia (Nautilus, Text Editor, Papers, Loupe, File Roller), libadwaita e o `gnome-keyring` | <https://www.gnome.org> |
+| **Fedora Everything** | Imagem de referência (netinstall, "Minimal Install") usada como base | <https://fedoraproject.org/misc> |
 
-Obrigado ao Fedora Project e à comunidade KDE por construir e empacotar a base sobre a qual o
+Obrigado ao Fedora Project e à comunidade GNOME por construir e empacotar a base sobre a qual o
 msbos apenas aplica uma camada pessoal.
 
 ## Compositor, shell e login
@@ -54,7 +54,7 @@ projetos abertos e documentados.
 | **LocalSend** | Compartilhamento de arquivos na LAN (flatpak) | <https://localsend.org> |
 | **lazydocker** | TUI para containers | <https://github.com/jesseduffield/lazydocker> |
 | **SSH_Orchestrator** | Cliente SSH/SFTP (RPM da release oficial) | <https://github.com/marcos2872/SSH_Orchestrator> |
-| **Alacritty** | Terminal com transparência e blur | <https://github.com/alacritty/alacritty> |
+| **ghostty** | Terminal com transparência e GPU | <https://github.com/ghostty-org/ghostty> |
 | **zsh** | Shell padrão com autocomplete | <https://www.zsh.org> |
 | **zsh-autosuggestions** | Sugestões inline do histórico | <https://github.com/zsh-users/zsh-autosuggestions> |
 | **zsh-syntax-highlighting** | Destaque de sintaxe no shell | <https://github.com/zsh-users/zsh-syntax-highlighting> |
@@ -68,7 +68,7 @@ projetos abertos e documentados.
 ## Comunidades e mantenedores
 
 Obrigado também às comunidades de tradução, documentação, empacotamento e suporte do Fedora,
-KDE, niri, Noctalia e de todos os projetos acima. Bug reports, patches, documentação e
+GNOME, niri, Noctalia e de todos os projetos acima. Bug reports, patches, documentação e
 discussões são o que mantêm esse ecossistema vivo.
 
 Se você mantém um desses projetos e encontrar algo no msbos que viole uma convenção ou
@@ -78,6 +78,6 @@ destacar o trabalho upstream.
 ## Licença e marcas
 
 O código do msbos é distribuído sob a licença [MIT](../LICENSE). Os nomes, logotipos e
-marcas de Fedora, KDE, niri, Noctalia, greetd, Zed, Brave, ONLYOFFICE e dos demais projetos
+marcas de Fedora, GNOME, niri, Noctalia, greetd, Zed, Brave, ONLYOFFICE e dos demais projetos
 pertencem aos seus respectivos donos. O uso aqui é apenas descritivo, sem qualquer indicação de
 afiliação ou endosso.

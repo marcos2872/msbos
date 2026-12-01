@@ -1,0 +1,18 @@
+# msbos — COPR do ghostty (scottames)
+# Usado APENAS para o pacote ghostty: o Fedora não o empacota (só existe neste
+# COPR). O includepkgs impede que o COPR substitua qualquer outro pacote do
+# Fedora (mesmo padrão do repo Terra do greeter).
+# Procedência: https://copr.fedorainfracloud.org/coprs/scottames/ghostty
+# Se o COPR sumir, o 20-stack só emite aviso e o resto da instalação segue —
+# o terminal fica pendente (compilar do upstream é o contorno documentado).
+[copr:copr.fedorainfracloud.org:scottames:ghostty]
+name=Copr repo for ghostty owned by scottames (msbos)
+baseurl=https://download.copr.fedorainfracloud.org/results/scottames/ghostty/fedora-$releasever-$basearch/
+type=rpm-md
+enabled=1
+gpgcheck=1
+repo_gpgcheck=0
+gpgkey=https://download.copr.fedorainfracloud.org/results/scottames/ghostty/pubkey.gpg
+includepkgs=ghostty
+skip_if_unavailable=1
+enabled_metadata=1

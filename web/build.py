@@ -13,11 +13,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import html
 import itertools
 import os
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,8 +35,8 @@ DOCS = [
      "Entry point for all documentation."),
     ("instalacao", "docs/instalacao.md", "docs/instalacao.en.md",
      "Instalação", "Installation",
-     "Base, ISOs, VM com 3D, bootstrap, opções e kickstart.",
-     "Base, ISOs, VM with 3D, bootstrap, options and kickstart."),
+     "Fedora mínimo, VM com 3D, bootstrap, opções e kickstart.",
+     "Minimal Fedora, VM with 3D, bootstrap, options and kickstart."),
     ("uso", "docs/uso.md", "docs/uso.en.md",
      "Uso diário", "Daily use",
      "Atalhos do niri, Noctalia, tema, wallpapers e greeter.",
@@ -45,8 +47,8 @@ DOCS = [
      "Script flow, the steps, lib/common.sh and assets."),
     ("solucao-de-problemas", "docs/solucao-de-problemas.md", "docs/solucao-de-problemas.en.md",
      "Solução de problemas", "Troubleshooting",
-     "dnf, VM/GPU, flatpak, Noctalia, greeter e recuperação.",
-     "dnf, VM/GPU, flatpak, Noctalia, greeter and recovery."),
+     "dnf, boot no console, VM/GPU, Wi-Fi/som/firmware, cofre e recuperação.",
+     "dnf, console boot, VM/GPU, Wi-Fi/sound/firmware, keyring and recovery."),
     ("migracao-msbos", "docs/migracao-msbos.md", "docs/migracao-msbos.en.md",
      "Migração", "Migration",
      "Sair de uma instalação anterior sem reinstalar o Fedora.",
@@ -57,8 +59,8 @@ DOCS = [
      "The earlier generations of the project name."),
     ("creditos", "docs/creditos.md", "docs/creditos.en.md",
      "Créditos", "Credits",
-     "Fedora, KDE, niri, Noctalia, greetd e demais upstream.",
-     "Fedora, KDE, niri, Noctalia, greetd and other upstreams."),
+     "Fedora, niri, Noctalia, GNOME, Ghostty, greetd e demais upstream.",
+     "Fedora, niri, Noctalia, GNOME, Ghostty, greetd and other upstreams."),
     ("tecnico", "docs/msbos/README.md", None,
      "Técnico", "Technical",
      "Documento de implementação: orquestrador, etapas, contratos e garantias.",
@@ -632,7 +634,7 @@ TEXT = {
         "read": "min de leitura",
         "language_missing": "Somente em português",
         "index_title": "Índice",
-        "footer_note": "Projeto pessoal e não oficial. Fedora, KDE, niri, Noctalia e greetd pertencem aos seus respectivos projetos; o msbos não é afiliado, endossado ou mantido por eles.",
+        "footer_note": "Projeto pessoal e não oficial. Fedora, niri, Noctalia, GNOME, Ghostty e greetd pertencem aos seus respectivos projetos; o msbos não é afiliado, endossado ou mantido por eles.",
         "footer_docs": "Documentação",
         "footer_project": "Projeto",
         "footer_upstream": "Upstream",
@@ -655,7 +657,7 @@ TEXT = {
         "read": "min read",
         "language_missing": "Portuguese only",
         "index_title": "Index",
-        "footer_note": "Personal, unofficial project. Fedora, KDE, niri, Noctalia and greetd belong to their respective projects; msbos is not affiliated with, endorsed by or maintained by them.",
+        "footer_note": "Personal, unofficial project. Fedora, niri, Noctalia, GNOME, Ghostty and greetd belong to their respective projects; msbos is not affiliated with, endorsed by or maintained by them.",
         "footer_docs": "Documentation",
         "footer_project": "Project",
         "footer_upstream": "Upstream",
@@ -738,12 +740,13 @@ def footer(page: str, lang: str) -> str:
         ]
         upstream = [
             ("https://fedoraproject.org", "Fedora Project"),
-            ("https://kde.org", "KDE"),
             ("https://github.com/YaLTeR/niri", "niri"),
             ("https://noctalia.dev", "Noctalia"),
+            ("https://apps.gnome.org", "GNOME Apps"),
+            ("https://ghostty.org", "Ghostty"),
             ("https://github.com/kennylevinsen/greetd", "greetd"),
         ]
-        tagline = "Distro pessoal baseada no Fedora, com niri e Noctalia v5."
+        tagline = "Distro pessoal sobre o Fedora mínimo, com niri e Noctalia v5."
         rights = "Projeto pessoal · licença MIT"
     else:
         col_docs = [
@@ -764,12 +767,13 @@ def footer(page: str, lang: str) -> str:
         ]
         upstream = [
             ("https://fedoraproject.org", "Fedora Project"),
-            ("https://kde.org", "KDE"),
             ("https://github.com/YaLTeR/niri", "niri"),
             ("https://noctalia.dev", "Noctalia"),
+            ("https://apps.gnome.org", "GNOME Apps"),
+            ("https://ghostty.org", "Ghostty"),
             ("https://github.com/kennylevinsen/greetd", "greetd"),
         ]
-        tagline = "A personal Fedora-based distro with niri and Noctalia v5."
+        tagline = "A personal distro on a minimal Fedora, with niri and Noctalia v5."
         rights = "Personal project · MIT license"
 
     def links(items):
@@ -822,7 +826,7 @@ def shell(page: str, lang: str, title: str, description: str, body: str,
 <meta property="og:image" content="https://marcos2872.github.io/msbos/assets/img/msbos-logo.png">
 <meta property="og:url" content="https://marcos2872.github.io/msbos/{page}">
 <link rel="icon" href="{root}/assets/img/favicon.png" type="image/png">
-<link rel="stylesheet" href="{root}/assets/css/site.css">
+<link rel="stylesheet" href="{root}/assets/css/site.css?v={CSS_VERSION}">
 </head>
 <body{cls}>
 {header(page, lang, active, has_en)}
@@ -938,239 +942,141 @@ def doc_page(key: str, lang: str) -> str | None:
 
 # ─── página inicial ─────────────────────────────────────────────────────────
 
+LANDING = WEB / "landing.toml"
+# muda junto com o CSS: o navegador não reaproveita uma versão antiga do cache
+CSS_VERSION = hashlib.sha256((WEB / "assets/css/site.css").read_bytes()).hexdigest()[:10]
+CATALOGO_RE = re.compile(r"^\s*'([^'|]+)\|(\d+)\|([01])\|([^']*)'\s*$")
+GRUPO_RE = re.compile(r"\[(\d+)\]='([^']*)'")
+
+
+def catalogo() -> tuple[list[tuple[str, str, bool, str]], dict[str, str]]:
+    """Lê o MSBOS_CATALOGO e o GRUPO_NOME de lib/common.sh (a fonte da verdade)."""
+    itens, grupos, dentro = [], {}, False
+    for linha in (ROOT / "lib/common.sh").read_text(encoding="utf-8").splitlines():
+        if linha.startswith("MSBOS_CATALOGO=("):
+            dentro = True
+        elif dentro and linha.strip() == ")":
+            dentro = False
+        elif dentro and (m := CATALOGO_RE.match(linha)):
+            itens.append((m[1], m[2], m[3] == "1", m[4]))
+        elif linha.startswith("GRUPO_NOME=("):
+            grupos = dict(GRUPO_RE.findall(linha))
+    if not itens or not grupos:
+        raise SystemExit("build.py: MSBOS_CATALOGO/GRUPO_NOME não encontrados em lib/common.sh")
+    return itens, grupos
+
+
+def tela_selecao(itens, grupos) -> str:
+    """Amostra da tela de seleção do instalador (2 itens por grupo)."""
+    linhas, marcados = ["── Apps opcionais ──"], sum(i[2] for i in itens)
+    for g, nome in grupos.items():
+        do_grupo = [i for i in itens if i[1] == g]
+        linhas.append(f"\n  {nome}")
+        for n, (_, _, padrao, rotulo) in enumerate(do_grupo[:2]):
+            cursor = " > " if g == next(iter(grupos)) and n == 0 else "   "
+            linhas.append(f"{cursor}[{'x' if padrao else ' '}] {rotulo}")
+        if len(do_grupo) > 2:
+            linhas.append(f"   … +{len(do_grupo) - 2}")
+    linhas.append(f"\n  {marcados} de {len(itens)} marcados · ↑↓ navegam · Espaço marca ·")
+    linhas.append("  a = todos · n = nenhum · Enter confirma")
+    return "\n".join(linhas)
+
+
+def codeblock(code: str, lang: str = "bash") -> str:
+    return (f'<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">{lang}</span>'
+            f"</div><pre><code>{esc(code)}</code></pre></div>")
+
+
+def section(sid: str, c: dict, inner: str, intro: str | None = None) -> str:
+    intro = c.get("intro", "") if intro is None else intro
+    intro_html = f'<p class="section-intro">{intro}</p>' if intro else ""
+    return f"""<section class="section" id="{sid}">
+  <div class="container">
+    <span class="eyebrow">{c['eyebrow']}</span>
+    <h2>{c['title']}</h2>
+    {intro_html}
+    {inner}
+  </div>
+</section>"""
+
+
 def landing(lang: str) -> str:
     page = "index.html" if lang == "pt" else "en/index.html"
     root = rel(page, ".")
-    L = (lambda pt, en: pt if lang == "pt" else en)
+    c = tomllib.loads(LANDING.read_text(encoding="utf-8"))[lang]
+    itens, grupos = catalogo()
+    nums = {"total": len(itens), "marcados": sum(i[2] for i in itens)}
 
-    install_cmd = """curl -fsSL https://raw.githubusercontent.com/marcos2872/msbos/main/bootstrap.sh -o /tmp/msbos.sh
-sudo bash /tmp/msbos.sh --dry-run   # simula tudo
-sudo bash /tmp/msbos.sh             # instala
-sudo reboot"""
+    def href(h: str) -> str:
+        if h == "github":
+            return REPO
+        return rel(page, h if lang == "pt" else "en/" + h)
 
-    # ── o que sempre entra ──────────────────────────────────────────────────
-    minimal_rows = [
-        (L("Sessão", "Session"),
-         "greetd · niri · Noctalia v5 · jemalloc"),
-        (L("Áudio", "Audio"),
-         "PipeWire · WirePlumber"),
-        (L("Portais e polkit", "Portals and polkit"),
-         "xdg-desktop-portal (-gtk, -gnome) · polkit-kde"),
-        (L("Rede e volumes", "Network and volumes"),
-         "NetworkManager · udisks2 · gvfs · ntfs-3g · exFAT"),
-        (L("Tema", "Theme"),
-         "plasma-integration · plasma-breeze · breeze-gtk-common · pam-kwallet"),
-        (L("Terminal e shell", "Terminal and shell"),
-         "alacritty · zsh (autosuggestions, syntax highlighting, fzf) · fastfetch"),
-        (L("Apps do dia a dia", "Everyday apps"),
-         "Dolphin · Konsole · KWrite · Okular · Gwenview · Ark · "
-         + L("Configurações do sistema", "System Settings")),
-    ]
-    minimal_html = "".join(
-        f"<tr><th>{esc(camada)}</th><td><code>{esc(pkgs)}</code></td></tr>"
-        for camada, pkgs in minimal_rows
+    links = "".join(
+        f'<a href="{href(l["href"])}"' + (' rel="noopener"' if l["href"] == "github" else "") + f">{l['label']}</a>"
+        for l in c["links"]
     )
 
-    tela = """── Apps opcionais ──
-  Desenvolvimento
- > [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
-   [x] Compiladores C/C++ (gcc, g++, make)
-   ...
-   [ ] Editor Zed
-   [ ] Editor VS Code
-
-  11 de 28 marcados · ↑↓ navegam · Espaço marca ·
-  a = todos · n = nenhum · Enter confirma"""
-
-    # ── camadas ─────────────────────────────────────────────────────────────
-    layers = [
-        (L("Aplicativos", "Applications"),
-         L("apps KDE essenciais, editores, navegador, escritório — o que você marcar",
-           "essential KDE apps, editors, browser, office — whatever you pick")),
-        (L("Shell do desktop", "Desktop shell"),
-         "Noctalia v5 — " + L("barra, launcher, OSD, lock screen", "bar, launcher, OSD, lock screen")),
-        (L("Sessão gráfica", "Graphical session"),
-         L("niri — compositor Wayland com tiling rolável", "niri — Wayland compositor with scrollable tiling")),
-        ("Login", "greetd + Noctalia Greeter"),
-        (L("Sistema", "System"),
-         "Fedora 44/45 · systemd · SELinux · dnf"),
-    ]
-    layers_html = "".join(
-        f"<li><strong>{esc(nome)}</strong><span>{esc(desc)}</span></li>" for nome, desc in layers
+    steps = "".join(
+        f'<li><h3>{s["title"]}</h3><p>{s["text"]}</p>{codeblock(s["code"]) if "code" in s else ""}</li>'
+        for s in c["install"]["steps"]
     )
-
-    # ── etapas ──────────────────────────────────────────────────────────────
-    stages_pt = [
-        ("10-gpu.sh", "GPU", "Detecta Intel/AMD/NVIDIA (inclusive híbrida) e instala o driver certo; RPM Fusion e <code>nvidia-drm.modeset=1</code> no NVIDIA."),
-        ("20-stack.sh", "Núcleo e apps", "niri, Noctalia, greetd, áudio, portais, tema; instala os apps da seleção e agenda a remoção do shell do Plasma para o próximo boot."),
-        ("25-devtools.sh", "Desenvolvimento", "Cada item é opcional: kit CLI, gcc/make, Rust, Node, Python (uv), GitHub CLI, PostgreSQL, Azure/AWS CLI, contêineres, virtualização, editores e DataGrip. Mais o baseline do git."),
-        ("30-services.sh", "Serviços", "greetd assume o boot, outros DMs mascarados e daemons dispensáveis desligados (abrt, rsyslog, atd, mcelog, stratisd, homed)."),
-        ("40-tuning.sh", "Memória e energia", "zram zstd, sysctl, <code>compress=zstd:1</code> no btrfs, oomd, governor e o perfil do tuned-ppd."),
-        ("50-configs.sh", "Configuração", "niri, Noctalia, Breeze Dark, greetd/PAM, wallpapers, zsh, autostart, fastfetch e a identidade do sistema em <code>/etc/os-release</code>."),
-        ("55-niri-zoom.sh", "Zoom por output", "Opcional (<code>--with-niri-zoom</code>): compila o fork do niri com zoom por monitor em <code>/usr/local/bin/niri</code>."),
-        ("60-agent-skill.sh", "Privilégio", "Helper polkit para agentes de IA, listas de root e skills em <code>~/.agents/skills/</code>."),
-    ]
-    stages_en = [
-        ("10-gpu.sh", "GPU", "Detects Intel/AMD/NVIDIA (including hybrid) and installs the right driver; RPM Fusion and <code>nvidia-drm.modeset=1</code> on NVIDIA."),
-        ("20-stack.sh", "Core and apps", "niri, Noctalia, greetd, audio, portals, theme; installs the apps you picked and schedules the Plasma shell removal for the next boot."),
-        ("25-devtools.sh", "Development", "Every item is optional: CLI kit, gcc/make, Rust, Node, Python (uv), GitHub CLI, PostgreSQL, Azure/AWS CLI, containers, virtualization, editors and DataGrip. Plus the git baseline."),
-        ("30-services.sh", "Services", "greetd takes over boot, other DMs masked and dispensable daemons disabled (abrt, rsyslog, atd, mcelog, stratisd, homed)."),
-        ("40-tuning.sh", "Memory and power", "zram zstd, sysctl, <code>compress=zstd:1</code> on btrfs, oomd, governor and the tuned-ppd profile."),
-        ("50-configs.sh", "Configuration", "niri, Noctalia, Breeze Dark, greetd/PAM, wallpapers, zsh, autostart, fastfetch and the system identity in <code>/etc/os-release</code>."),
-        ("55-niri-zoom.sh", "Per-output zoom", "Optional (<code>--with-niri-zoom</code>): builds the niri fork with per-monitor zoom into <code>/usr/local/bin/niri</code>."),
-        ("60-agent-skill.sh", "Privilege", "polkit helper for AI agents, root lists and skills in <code>~/.agents/skills/</code>."),
-    ]
-    stages = stages_pt if lang == "pt" else stages_en
-    stages_html = "".join(
-        f"<li><code>{name}</code><span><strong>{esc(title)}</strong> — {desc}</span></li>"
-        for name, title, desc in stages
+    cards = "".join(
+        f'<li><h3>{k["name"]}</h3><p class="card__items">{esc(k["items"])}</p><p>{k["note"]}</p></li>'
+        for k in c["stack"]["cards"]
     )
-
-    # ── atalhos ─────────────────────────────────────────────────────────────
-    keys = [
-        ("Super + T", L("Terminal (alacritty)", "Terminal (alacritty)")),
-        ("Super + Space", L("Launcher do Noctalia", "Noctalia launcher")),
-        ("Super + S", L("Control center", "Control center")),
-        ("Super + P", L("Monitores", "Displays")),
-        ("Super + O", "Overview"),
-        ("Super + Q", L("Fechar a janela", "Close window")),
-        ("Super + 1…9", L("Área de trabalho", "Workspace")),
-        ("Alt + Tab", L("Window switcher", "Window switcher")),
-        ("Super + Alt + L", L("Bloquear a sessão", "Lock the session")),
-        ("Super + Shift + /", L("Overlay de atalhos", "Shortcut overlay")),
-    ]
-    keys_html = "".join(
-        "<li><span>"
-        + " ".join(f"<kbd>{k.strip()}</kbd>" for k in combo.split("+"))
-        + f"</span><span>{esc(label)}</span></li>"
-        for combo, label in keys
+    stages = "".join(
+        f"<li><code>{e['script']}</code><span><strong>{esc(e['title'])}</strong> — {e['text']}</span></li>"
+        for e in c["etapas"]["items"]
     )
-
-    # ── documentação ────────────────────────────────────────────────────────
+    keys = "".join(
+        "<li><span>" + " ".join(f"<kbd>{k.strip()}</kbd>" for k in a["combo"].split("+"))
+        + f"</span><span>{esc(a['label'])}</span></li>"
+        for a in c["atalhos"]["keys"]
+    )
     docs_items = []
     for k, *_ in DOCS:
         d = BY_KEY[k]
         if k == "index" or (lang == "en" and not d[2]):
             continue
-        label = d[3] if lang == "pt" else d[4]
-        desc = d[5] if lang == "pt" else d[6]
-        href = f"docs/{k}.html" if lang == "pt" else f"en/docs/{k}.html"
-        docs_items.append(
-            f'<li><a href="{rel(page, href)}">{esc(label)}'
-            f"<small>{esc(desc)}</small></a></li>"
-        )
-    docs_html = "".join(docs_items)
+        label, desc = (d[3], d[5]) if lang == "pt" else (d[4], d[6])
+        docs_items.append(f'<li><a href="{href(f"docs/{k}.html")}">{esc(label)}<small>{esc(desc)}</small></a></li>')
 
-    title = L("msbos — Fedora enxuto com niri + Noctalia",
-              "msbos — a lean Fedora with niri + Noctalia")
-    desc = L("Distro pessoal sobre o Fedora 44/45: niri + Noctalia v5, instalador "
-             "minimal com seleção de apps, zram e serviços enxutos.",
-             "A personal distro on top of Fedora 44/45: niri + Noctalia v5, a minimal "
-             "installer with app selection, zram and a trimmed service list.")
-
+    sel = c["selecao"]
+    cred = c["creditos"]
     body = f"""<section class="lede">
   <div class="container">
     <div class="hero">
       <div class="hero__text">
-        <span class="eyebrow"><img src="{root}/assets/img/msbos-logo.png" alt="" width="18" height="18">{L("Fedora 44/45 · niri · Noctalia v5", "Fedora 44/45 · niri · Noctalia v5")}</span>
+        <span class="eyebrow"><img src="{root}/assets/img/msbos-logo.png" alt="" width="18" height="18">{c['eyebrow']}</span>
         <h1>msbos</h1>
-        <p class="lede__tag">{L("Um Fedora com niri e Noctalia v5, enxuto por padrão e feito para programar.",
-                            "A Fedora with niri and Noctalia v5, lean by default and built for programming.")}</p>
-        <p class="hero__body">{L("Um orquestrador de scripts bash idempotentes troca o shell do Plasma pelo niri, instala o driver da GPU, corta os daemons que não servem a um desktop de desenvolvimento e ajusta memória — mantendo os apps do KDE e o Breeze Dark.",
-         "An orchestrator of idempotent bash scripts swaps the Plasma shell for niri, installs the GPU driver, trims the daemons that a development desktop does not need and tunes memory — keeping the KDE apps and Breeze Dark.")}</p>
-        <p class="lede__links">
-          <a href="{rel(page, 'docs/instalacao.html' if lang == 'pt' else 'en/docs/instalacao.html')}">{L("Instalação", "Installation")}</a>
-          <a href="{rel(page, 'docs/arquitetura.html' if lang == 'pt' else 'en/docs/arquitetura.html')}">{L("Arquitetura", "Architecture")}</a>
-          <a href="{rel(page, 'docs/uso.html' if lang == 'pt' else 'en/docs/uso.html')}">{L("Uso diário", "Daily use")}</a>
-          <a href="{REPO}" rel="noopener">GitHub</a>
-        </p>
+        <p class="lede__tag">{c['tagline']}</p>
+        <p class="hero__body">{c['body']}</p>
+        <p class="lede__links">{links}</p>
       </div>
-      <div class="hero__panel">
-        <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>{esc(install_cmd)}</code></pre></div>
-        <p class="hero__note">{L("O <code>--dry-run</code> mostra cada etapa sem alterar nada.\nO reboot só vale depois que a instalação termina.",
-                                     "<code>--dry-run</code> shows every step without touching anything.\nThe reboot only counts after the install finishes.")}</p>
-      </div>
+      <figure class="hero__shot">
+        <div class="shot-frame"><img src="{root}/assets/img/desktop.webp" alt="{esc(c['shot_alt'])}" width="1366" height="768" fetchpriority="high"></div>
+        <figcaption>{c['shot_caption']}</figcaption>
+      </figure>
     </div>
   </div>
 </section>
 
-<section class="section" id="minimal">
-  <div class="container">
-    <span class="eyebrow">{L("01 / Stack", "01 / Stack")}</span>
-    <h2>{L("O que entra no minimal", "What goes into the minimal")}</h2>
-    <p class="section-intro">{L("O msbos instala só o sistema mais o necessário para o desktop funcionar: sessão, som, rede, portais, tema e os apps KDE que respondem pelos arquivos do dia a dia. Todo o resto é escolha sua na instalação.",
-                                "The msbos installs only the system plus what the desktop needs to work: session, sound, network, portals, theme and the KDE apps that handle everyday files. Everything else is your choice at install time.")}</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>{L("Camada", "Layer")}</th><th>{L("O que entra", "What comes in")}</th></tr></thead>
-        <tbody>{minimal_html}</tbody>
-      </table>
-    </div>
-  </div>
-</section>
+{section("instalacao", c["install"], f'<ol class="steps">{steps}</ol>')}
 
-<section class="section" id="selecao">
-  <div class="container">
-    <span class="eyebrow">{L("02 / Seleção", "02 / Selection")}</span>
-    <h2>{L("O resto você marca", "The rest is up to you")}</h2>
-    <p class="section-intro">{L("Com terminal, o instalador abre uma tela em bash puro (roda em SSH, serial e VT, sem instalar nada antes) com 28 itens em três grupos: apps do dia a dia, escritório/navegador e desenvolvimento. Setas navegam, Espaço marca, <code>a</code> marca tudo, <code>n</code> limpa e Enter confirma. No fim a mesma tela escolhe o <strong>agente de IA</strong> (pi, opencode ou nenhum) e o <strong>niri</strong> (pacote do Fedora ou fork com zoom).",
-                                "With a terminal, the installer opens a plain-bash screen (works over SSH, serial and VT, installing nothing first) with 28 items in three groups: everyday apps, office/browser and development. Arrows navigate, Space toggles, <code>a</code> selects all, <code>n</code> clears and Enter confirms. At the end the same screen picks the <strong>AI agent</strong> (pi, opencode or none) and <strong>niri</strong> (Fedora package or the zoom fork).")}</p>
-    <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>{esc(tela)}</code></pre></div>
-    <p class="section-intro">{L("O que já vem marcado é o perfil de dev: kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…), gcc, Rust, Node, Python com uv, GitHub CLI, cliente PostgreSQL (<code>pg_dump</code>/<code>pg_restore</code>), Azure e AWS CLI, contêineres e virtualização. Editores (Zed, VS Code) e DataGrip começam desmarcados. Sem terminal valem os mesmos padrões; para escolher sem interação, <code>--with zed,datagrip</code>, <code>--with all</code> ou <code>--with none</code>.",
-                                "What comes checked is the dev profile: CLI kit (rg, fd, bat, jq, delta, btop, direnv, strace…), gcc, Rust, Node, Python with uv, GitHub CLI, PostgreSQL client (<code>pg_dump</code>/<code>pg_restore</code>), Azure and AWS CLI, containers and virtualization. Editors (Zed, VS Code) and DataGrip start unchecked. Without a terminal the same defaults apply; to choose non-interactively use <code>--with zed,datagrip</code>, <code>--with all</code> or <code>--with none</code>.")}</p>
-  </div>
-</section>
+{section("stack", c["stack"], f'<ul class="cards">{cards}</ul>')}
 
-<section class="section" id="camadas">
-  <div class="container">
-    <span class="eyebrow">{L("03 / Camadas", "03 / Layers")}</span>
-    <h2>{L("Em camadas", "Layered")}</h2>
-    <p class="section-intro">{L("A troca acontece na camada de sessão e de shell. O sistema continua sendo Fedora — systemd, SELinux, dnf e o kernel que já estavam lá.",
-                                "The swap happens at the session and shell layers. The system is still Fedora — the systemd, SELinux, dnf and kernel that were already there.")}</p>
-    <ol class="layers">{layers_html}</ol>
-    <p class="section-intro"><code>install.sh</code> → <code>scripts/NN-*.sh</code> → <code>lib/common.sh</code> + <code>assets/**</code> → <code>/etc · /usr · /var · ~</code></p>
-  </div>
-</section>
+{section("selecao", sel, codeblock(tela_selecao(itens, grupos), "instalador") + f'<p class="section-intro">{sel["outro"].format(**nums)}</p>', sel["intro"].format(**nums))}
 
-<section class="section" id="etapas">
-  <div class="container">
-    <span class="eyebrow">{L("04 / Etapas", "04 / Steps")}</span>
-    <h2>{L("As etapas", "The steps")}</h2>
-    <p class="section-intro">{L("O <code>install.sh</code> descobre <code>scripts/NN-*.sh</code> em ordem e para na primeira falha. Toda etapa detecta antes de agir: rodar de novo é seguro. Em instalação nova, <code>00-migrate-names.sh</code> e <code>99-cleanup-legacy.sh</code> são no-op.",
-                                "<code>install.sh</code> discovers <code>scripts/NN-*.sh</code> in order and stops at the first failure. Every step detects before acting: re-running is safe. On a fresh install, <code>00-migrate-names.sh</code> and <code>99-cleanup-legacy.sh</code> are no-ops.")}</p>
-    <ul class="pipeline">{stages_html}</ul>
-  </div>
-</section>
+{section("etapas", c["etapas"], f'<ul class="pipeline">{stages}</ul>')}
 
-<section class="section" id="atalhos">
-  <div class="container">
-    <span class="eyebrow">{L("05 / Atalhos", "05 / Shortcuts")}</span>
-    <h2>{L("Atalhos essenciais", "Essential shortcuts")}</h2>
-    <p class="section-intro">{L("Os padrões instalados em <code>~/.config/niri/config.kdl</code>; suas edições são preservadas nas reexecuções.",
-                                "The defaults installed in <code>~/.config/niri/config.kdl</code>; your edits are preserved across re-runs.")}</p>
-    <ul class="kbd-grid">{keys_html}</ul>
-  </div>
-</section>
+{section("atalhos", c["atalhos"], f'<ul class="kbd-grid">{keys}</ul>')}
 
-<section class="section" id="documentacao">
-  <div class="container">
-    <span class="eyebrow">{L("06 / Documentação", "06 / Docs")}</span>
-    <h2>{TEXT[lang]['docs']}</h2>
-    <ul class="docs-list">{docs_html}</ul>
-  </div>
-</section>
+{section("documentacao", {"eyebrow": c["docs"]["eyebrow"], "title": TEXT[lang]["docs"]}, f'<ul class="docs-list">{"".join(docs_items)}</ul>', "")}
 
-<section class="section" id="creditos">
-  <div class="container">
-    <span class="eyebrow">{L("07 / Créditos", "07 / Credits")}</span>
-    <h2>{L("Créditos", "Credits")}</h2>
-    <p class="section-intro">{L('O msbos é só a cola pessoal entre projetos excelentes: <a href="https://fedoraproject.org" rel="noopener">Fedora</a> (sistema, dnf, SELinux), <a href="https://kde.org" rel="noopener">KDE</a> (apps e Breeze Dark), <a href="https://github.com/YaLTeR/niri" rel="noopener">niri</a> (compositor, por YaLTeR), <a href="https://noctalia.dev" rel="noopener">Noctalia</a> (shell e greeter) e <a href="https://github.com/kennylevinsen/greetd" rel="noopener">greetd</a> (login). Projeto pessoal, licença MIT, sem afiliação com os upstream.',
-                                'The msbos is just the personal glue between excellent projects: <a href="https://fedoraproject.org" rel="noopener">Fedora</a> (system, dnf, SELinux), <a href="https://kde.org" rel="noopener">KDE</a> (apps and Breeze Dark), <a href="https://github.com/YaLTeR/niri" rel="noopener">niri</a> (compositor, by YaLTeR), <a href="https://noctalia.dev" rel="noopener">Noctalia</a> (shell and greeter) and <a href="https://github.com/kennylevinsen/greetd" rel="noopener">greetd</a> (login). Personal project, MIT license, not affiliated with the upstreams.')}</p>
-    <p class="section-intro"><a href="{rel(page, 'docs/creditos.html' if lang == 'pt' else 'en/docs/creditos.html')}">{L("Créditos completos", "Full credits")}</a></p>
-  </div>
-</section>"""
+{section("creditos", cred, f'<p class="section-intro"><a href="{href("docs/creditos.html")}">{cred["link"]}</a></p>', cred["text"])}"""
 
-    return shell(page, lang, title, desc, body, active="index-page", has_en=True)
+    return shell(page, lang, c["title"], c["description"], body, active="index-page", has_en=True)
 
 
 # ─── main ───────────────────────────────────────────────────────────────────
@@ -1206,6 +1112,7 @@ def broken_links(files: list[Path]) -> list[str]:
             if href.startswith(("http://", "https://", "mailto:", "#", "data:")):
                 continue
             path, _, frag = href.partition("#")
+            path = path.split("?", 1)[0]  # ?v= do cache-busting do CSS
             target = (f.parent / path).resolve() if path else f.resolve()
             if not target.exists():
                 problems.append(f"{relf}: {href} (arquivo não existe)")

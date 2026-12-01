@@ -8,10 +8,7 @@
 #   NO_GREETER 1 = não adiciona o repo do greeter Noctalia
 #   TARGET_USER usuário-alvo para configuração (opcional)
 #   GPU_PROFILE auto|intel|amd|nvidia|hybrid|none
-#   SKIP_REMOVE 1 = nunca remove pacotes
 #   WITH_NIRI_ZOOM 1 = instala o niri com zoom por output (fork opt-in)
-#   EXTRAS      all|none|ask — apps opcionais (escritório, navegador, LocalSend,
-#               SSH_Orchestrator, Discover); ask pergunta quando há terminal
 #   AGENTS      pi|opencode|none|ask — agente de IA instalado (CLI + agents-config)
 #   MSBOS_WITH  lista csv dos itens opcionais escolhidos (tela de seleção), ou
 #               "none"; vazio = padrões do catálogo (MSBOS_CATALOGO)
@@ -26,40 +23,31 @@
 
 # ─── catálogo de apps opcionais ─────────────────────────────────────────────
 # O msbos instala por padrão só o sistema (sessão, áudio, rede, portais, tema,
-# terminal) mais os handlers de MIME e as Configurações do KDE, que estão em
-# 20-stack.sh. Todo o resto está aqui e é perguntado na instalação.
+# terminal) mais os apps GNOME essenciais, que estão em 20-stack.sh. Todo o
+# resto está aqui e é perguntado na instalação.
 # Formato: id|grupo|padrão|rótulo   (padrão 1 = já vem marcado)
 MSBOS_CATALOGO=(
-  'spectacle|1|0|Captura de tela com anotação (Spectacle)'
-  'kcalc|1|0|Calculadora (KCalc)'
-  'filelight|1|0|Uso de disco (Filelight)'
-  'kinfocenter|1|0|Informações do sistema (KInfocenter)'
-  'sysmonitor|1|0|Monitor do sistema (Plasma System Monitor)'
-  'partitionmanager|1|0|Particionador (KDE Partition Manager)'
-  'elisa|1|0|Música (Elisa)'
-  'dragon|1|0|Vídeo (Dragon)'
-  'kwalletgui|1|0|Gerenciador do cofre (KWalletManager)'
-  'brave|2|0|Brave (vira o navegador padrão)'
-  'office|2|0|ONLYOFFICE (escritório)'
-  'localsend|2|0|LocalSend (arquivos na LAN, flatpak)'
-  'sshorch|2|0|SSH_Orchestrator (cliente SSH/SFTP)'
-  'discover|2|0|Discover + PackageKit (loja e atualizações)'
-  'kitcli|3|1|Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)'
-  'gcc|3|1|Compiladores C/C++ (gcc, g++, make)'
-  'rust|3|1|Rust (rustup)'
-  'node|3|1|Node LTS + pnpm/yarn (nvm)'
-  'python|3|1|Python: uv (gerenciador) + kernels do REPL (ipykernel, matplotlib)'
-  'gh|3|1|GitHub CLI (gh)'
-  'postgres|3|1|PostgreSQL cliente (psql, pg_dump, pg_restore)'
-  'azcli|3|1|Azure CLI (az)'
-  'awscli|3|1|AWS CLI v2 (aws)'
-  'containers|3|1|Contêineres (podman-docker, lazydocker)'
-  'virt|3|1|Virtualização (QEMU/KVM + libvirt + virt-manager)'
-  'zed|3|0|Editor Zed'
-  'vscode|3|0|Editor VS Code'
-  'datagrip|3|0|DataGrip (JetBrains; usa pg_dump/pg_restore)'
+  'brave|1|0|Brave (vira o navegador padrão)'
+  'office|1|0|ONLYOFFICE (escritório)'
+  'localsend|1|0|LocalSend (arquivos na LAN, flatpak)'
+  'sshorch|1|0|SSH_Orchestrator (cliente SSH/SFTP)'
+  'print|1|0|Impressão (CUPS; impressoras em http://localhost:631)'
+  'kitcli|2|1|Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)'
+  'gcc|2|1|Compiladores C/C++ (gcc, g++, make)'
+  'rust|2|1|Rust (rustup)'
+  'node|2|1|Node LTS + pnpm/yarn (nvm)'
+  'python|2|1|Python: uv (gerenciador) + kernels do REPL (ipykernel, matplotlib)'
+  'gh|2|1|GitHub CLI (gh)'
+  'postgres|2|1|PostgreSQL cliente (psql, pg_dump, pg_restore)'
+  'azcli|2|1|Azure CLI (az)'
+  'awscli|2|1|AWS CLI v2 (aws)'
+  'containers|2|1|Contêineres (podman-docker, lazydocker)'
+  'virt|2|1|Virtualização (QEMU/KVM + libvirt + virt-manager)'
+  'zed|2|0|Editor Zed'
+  'vscode|2|0|Editor VS Code'
+  'datagrip|2|0|DataGrip (JetBrains; usa pg_dump/pg_restore)'
 )
-GRUPO_NOME=([1]='Apps do dia a dia (KDE)' [2]='Escritório, navegador e extras' [3]='Desenvolvimento')
+GRUPO_NOME=([1]='Escritório, navegador e extras' [2]='Desenvolvimento')
 
 # selecao_contem <id> — o item foi escolhido? Sem MSBOS_WITH (execução avulsa
 # de uma etapa), vale o padrão do catálogo; MSBOS_WITH=none desliga tudo.
@@ -78,6 +66,31 @@ selecao_contem() {
     return
   done
   return 1
+}
+
+# valida_opcoes — usado pelo instalador e pelo preparo do firstboot.
+valida_opcoes() {
+  case "${AGENTS}" in ask|pi|opencode|none) ;; *) err "agente inválido: ${AGENTS}"; return 1 ;; esac
+  case "${GPU_PROFILE}" in auto|intel|amd|nvidia|hybrid|none) ;; *) err "perfil de GPU inválido: ${GPU_PROFILE}"; return 1 ;; esac
+  case "${NO_GREETER}:${WITH_NIRI_ZOOM}" in 0:0|0:1|1:0|1:1) ;; *) err "NO_GREETER/WITH_NIRI_ZOOM exigem 0 ou 1"; return 1 ;; esac
+  local linha id conhecido
+  local -a ids=()
+  if [[ ${MSBOS_WITH} == all ]]; then
+    MSBOS_WITH=""
+    for linha in "${MSBOS_CATALOGO[@]}"; do
+      MSBOS_WITH+="${MSBOS_WITH:+,}${linha%%|*}"
+    done
+  elif [[ -n ${MSBOS_WITH} && ${MSBOS_WITH} != none ]]; then
+    [[ ${MSBOS_WITH} =~ ^[a-z0-9]+(,[a-z0-9]+)*$ ]] || { err "lista de apps inválida: ${MSBOS_WITH}"; return 1; }
+    IFS=, read -ra ids <<<"${MSBOS_WITH}"
+    for id in "${ids[@]}"; do
+      conhecido=0
+      for linha in "${MSBOS_CATALOGO[@]}"; do
+        [[ ${linha%%|*} == "${id}" ]] && { conhecido=1; break; }
+      done
+      ((conhecido)) || { err "item desconhecido: ${id}"; return 1; }
+    done
+  fi
 }
 
 # tela_selecao — checklist numerado (bash puro: roda em SSH/serial/VT, sem
@@ -181,8 +194,9 @@ tela_selecao() {
     saida+="${C_INFO}── Apps opcionais ──${C_RST}"$'\n'
     # Atenção: toda linha desta tela tem de caber em 80 colunas — o redesenho
     # conta linhas, e uma linha que quebra desalinha o cursor.
-    saida+='Os apps essenciais (arquivos, terminal, editor simples, PDF, imagens,'$'\n'
-    saida+='compactados e Configurações) já vêm sempre. Marque o resto (28 itens):'$'\n'
+    saida+='Os apps essenciais (arquivos, terminal, editor simples, PDF, imagens, '$'\n'
+    saida+="compactados e monitor do sistema) já vêm sempre. Marque o resto (${total}"$'\n'
+    saida+='itens):'$'\n'
     for ((i = 0; i < total; i++)); do
       if [[ ${grupos[i]} != "${g_atual}" ]]; then
         g_atual="${grupos[i]}"
@@ -385,8 +399,8 @@ pergunta_escolha() {
   local msg="$1" ; shift
   local opts=("$@")
   local n=${#opts[@]} i ans=''
-  if [[ ! -t 0 ]]; then
-    log "sem terminal interativo: '${msg}' → ${opts[n - 1]}"
+  if [[ ${YES} == 1 || ! -t 0 ]]; then
+    log "modo não interativo: '${msg}' → ${opts[n - 1]}" >&2
     echo "${opts[n - 1]}"
     return 0
   fi
@@ -449,6 +463,21 @@ resolve_target_user() {
 # user_home <usuário> — imprime o home do usuário
 user_home() {
   getent passwd "$1" | cut -d: -f6
+}
+
+# prepara_home — pais criados pelo install -D também precisam pertencer ao usuário.
+# Não altera modos existentes nem percorre recursivamente arquivos pessoais.
+prepara_home() {
+  local usuario="$1" home grupo d
+  home="$(user_home "${usuario}")"
+  grupo="$(id -gn "${usuario}")"
+  [[ -d ${home} ]] || { err "home de ${usuario} não encontrado"; return 1; }
+  for d in .config .local .local/share .local/state; do
+    # Não transfere ao usuário o dono de um destino arbitrário apontado por symlink.
+    [[ ! -L ${home}/${d} ]] || { err "diretório XDG é symlink: ${home}/${d} — ajuste manual necessário"; return 1; }
+    run_cmd mkdir -p "${home}/${d}"
+    run_cmd chown -h "${usuario}:${grupo}" "${home}/${d}"
+  done
 }
 
 # _backup_dst <dst> — guarda a 1ª versão de um arquivo que vamos sobrescrever

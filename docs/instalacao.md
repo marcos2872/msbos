@@ -9,7 +9,9 @@ troca para o niri/Noctalia vale a partir do reboot.
 
 ## Antes de começar
 
-- **Fedora 44 ou 45**, x86_64, já instalado e com a rede funcionando.
+- **Fedora 44 ou 45**, x86_64, já instalado e com a rede funcionando. No Minimal Install o
+  Wi-Fi pode não funcionar antes do msbos (sem `NetworkManager-wifi` nem firmware Intel): use
+  **cabo** ou a **ancoragem USB** do celular na instalação — o Wi-Fi passa a valer no reboot.
 - Acesso a `sudo` e o usuário que vai receber a configuração (padrão: quem chamou o sudo).
 - Espaço em disco e tempo proporcionais à quantidade de pacotes (a primeira instalação baixa
   bastante coisa; as etapas seguintes são incrementais).

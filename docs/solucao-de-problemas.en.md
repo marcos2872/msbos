@@ -135,6 +135,22 @@ sudo systemctl disable greetd
 sudo reboot
 ```
 
+## Boot stops at the console (“failed to connect to wayland display”)
+
+Symptom: after the reboot you get a **text** login instead of the greeter, and running `niri`,
+`ghostty` or `noctalia` there prints **“failed to connect to wayland display”** (that error is
+just a consequence: there is no graphical session on a text VT). The cause is the boot target:
+Minimal Install boots into `multi-user.target`, and greetd is only pulled in by
+`graphical.target`.
+
+```bash
+systemctl get-default                       # should be graphical.target
+sudo systemctl set-default graphical.target
+sudo reboot
+```
+
+`30-services.sh` makes this change and `msbos-doctor` reports when it is missing.
+
 ## Login does not appear or returns to the greeter
 
 1. Check the state and log:
@@ -147,10 +163,11 @@ sudo reboot
 2. Confirm PAM has `pam_selinux` (required for the session's `systemctl --user`):
 
    ```bash
-   grep pam_selinux /etc/pam.d/greetd
+   grep pam_selinux /etc/pam.d/greetd /usr/lib/pam.d/greetd
    ```
 
-   If missing, run `sudo bash scripts/50-configs.sh` to restore the correct version.
+   On Fedora 45 the package installs PAM under `/usr/lib/pam.d` and `/etc/pam.d/greetd` does not
+   exist (when it does, it wins). If missing, run `sudo bash scripts/50-configs.sh` to restore the correct version.
 
 3. Confirm the configured session:
 
@@ -159,10 +176,10 @@ sudo reboot
    niri --version
    ```
 
-   The command should end with `--session niri` (or the default greeter without Noctalia
-   Greeter).
+   The command should end with `--session niri` (or be `agreety --cmd niri-session`, without
+   Noctalia Greeter).
 
-4. If Noctalia Greeter is not installed, greetd uses the text greeter. To install Noctalia
+4. If Noctalia Greeter is not installed, greetd uses `agreety` (a text login that starts niri). To install Noctalia
    Greeter, run `sudo bash scripts/20-stack.sh` without `--no-greeter` (the Terra repo is
    required).
 
@@ -253,6 +270,49 @@ whatever you pick in the GUI, which lives in `settings.toml` and is left alone.
 
 **libadwaita** apps ignore user themes by design: for them only light/dark exists, and
 `color-scheme` decides. If it stays light, re-run the `50-configs.sh` step.
+
+## Wi-Fi or Bluetooth does not show up
+
+On the minimal base Intel's firmware is left out: the driver loads, but the card never comes up.
+
+```bash
+journalctl -k -b | grep -iE 'iwlwifi|bluetooth: hci0' | grep -i firmware
+nmcli device                       # a wlan* interface must be listed
+```
+
+With **“Direct firmware load … failed”** or **“Failed to load Intel firmware”**, install the
+firmware and reboot — `20-stack.sh` does this when it detects `iwlwifi`/`btintel`:
+
+```bash
+sudo dnf install iwlwifi-mvm-firmware iwlwifi-mld-firmware iwlwifi-dvm-firmware iwlbluetooth-firmware NetworkManager-wifi
+```
+
+Other vendors (Realtek, Atheros, MediaTek, Broadcom) already come with `linux-firmware`.
+
+## No sound (no audio card at all)
+
+Intel laptops from the 10th generation on (and some AMD) use the **SOF** firmware, which the
+Minimal Install also leaves out. Without it `wpctl status` only shows a “Dummy” output.
+
+```bash
+journalctl -k -b | grep -iE 'sof|snd_hda' | grep -iE 'fail|error'
+sudo dnf install alsa-sof-firmware alsa-ucm
+```
+
+Reboot after installing. `alsa-ucm` also brings automatic switching between speakers, headphones
+and HDMI.
+
+## The keyring asks for a password at every login
+
+If Brave, VS Code or `gh` ask for the “login keyring” password every session, the PAM module
+that unlocks gnome-keyring at login is missing:
+
+```bash
+ls /usr/lib64/security/pam_gnome_keyring.so || sudo dnf install gnome-keyring-pam
+```
+
+The greetd PAM stack already calls the module (as `optional`, so its absence is silent). It takes
+effect at the next login; the keyring password must match the user's.
 
 ## Electron/Tauri app cannot read the keychain (Secret Service)
 

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Troubleshooting · msbos</title>
-<meta name="description" content="dnf, VM/GPU, flatpak, Noctalia, greeter and recovery.">
+<meta name="description" content="dnf, console boot, VM/GPU, Wi-Fi/sound/firmware, keyring and recovery.">
 <meta name="color-scheme" content="dark light">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Troubleshooting · msbos">
-<meta property="og:description" content="dnf, VM/GPU, flatpak, Noctalia, greeter and recovery.">
+<meta property="og:description" content="dnf, console boot, VM/GPU, Wi-Fi/sound/firmware, keyring and recovery.">
 <meta property="og:image" content="https://marcos2872.github.io/msbos/assets/img/msbos-logo.png">
 <meta property="og:url" content="https://marcos2872.github.io/msbos/en/docs/solucao-de-problemas.html">
 <link rel="icon" href="../../assets/img/favicon.png" type="image/png">
@@ -44,8 +44,8 @@
       <header class="doc-head">
         <span class="eyebrow">msbos · Troubleshooting</span>
         <h1>Troubleshooting</h1>
-        <p>dnf, VM/GPU, flatpak, Noctalia, greeter and recovery.</p>
-        <div class="doc-meta"><span>9 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/solucao-de-problemas.en.md" rel="noopener">View on GitHub</a></div>
+        <p>dnf, console boot, VM/GPU, Wi-Fi/sound/firmware, keyring and recovery.</p>
+        <div class="doc-meta"><span>11 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/solucao-de-problemas.en.md" rel="noopener">View on GitHub</a></div>
       </header>
       <div class="prose">
 
@@ -111,15 +111,21 @@ journalctl -u greetd -n 50 --no-pager</code></pre></div>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo dnf group install "GNOME"
 sudo systemctl disable greetd
 sudo reboot</code></pre></div>
+<h2 id="boot-stops-at-the-console-failed-to-connect-to-wayland-display">Boot stops at the console (“failed to connect to wayland display”)</h2>
+<p>Symptom: after the reboot you get a <strong>text</strong> login instead of the greeter, and running <code>niri</code>, <code>ghostty</code> or <code>noctalia</code> there prints <strong>“failed to connect to wayland display”</strong> (that error is just a consequence: there is no graphical session on a text VT). The cause is the boot target: Minimal Install boots into <code>multi-user.target</code>, and greetd is only pulled in by <code>graphical.target</code>.</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>systemctl get-default                       # should be graphical.target
+sudo systemctl set-default graphical.target
+sudo reboot</code></pre></div>
+<p><code>30-services.sh</code> makes this change and <code>msbos-doctor</code> reports when it is missing.</p>
 <h2 id="login-does-not-appear-or-returns-to-the-greeter">Login does not appear or returns to the greeter</h2>
 <ol><li><p>Check the state and log:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>systemctl status greetd
 journalctl -u greetd -n 80</code></pre></div></li><li><p>Confirm PAM has <code>pam_selinux</code> (required for the session's <code>systemctl --user</code>):</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>grep pam_selinux /etc/pam.d/greetd</code></pre></div>
-<p>If missing, run <code>sudo bash scripts/50-configs.sh</code> to restore the correct version.</p></li><li><p>Confirm the configured session:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>grep pam_selinux /etc/pam.d/greetd /usr/lib/pam.d/greetd</code></pre></div>
+<p>On Fedora 45 the package installs PAM under <code>/usr/lib/pam.d</code> and <code>/etc/pam.d/greetd</code> does not exist (when it does, it wins). If missing, run <code>sudo bash scripts/50-configs.sh</code> to restore the correct version.</p></li><li><p>Confirm the configured session:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>cat /etc/greetd/config.toml
 niri --version</code></pre></div>
-<p>The command should end with <code>--session niri</code> (or the default greeter without Noctalia Greeter).</p></li><li>If Noctalia Greeter is not installed, greetd uses the text greeter. To install Noctalia Greeter, run <code>sudo bash scripts/20-stack.sh</code> without <code>--no-greeter</code> (the Terra repo is required).</li><li><p>If the session returns to login with a SELinux error, look for AVCs:</p>
+<p>The command should end with <code>--session niri</code> (or be <code>agreety --cmd niri-session</code>, without Noctalia Greeter).</p></li><li>If Noctalia Greeter is not installed, greetd uses <code>agreety</code> (a text login that starts niri). To install Noctalia Greeter, run <code>sudo bash scripts/20-stack.sh</code> without <code>--no-greeter</code> (the Terra repo is required).</li><li><p>If the session returns to login with a SELinux error, look for AVCs:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>journalctl -b | grep -i avc</code></pre></div>
 <p>The greeter home context is set by <code>30-services.sh</code>; re-running the step reapplies <code>semanage</code>/<code>restorecon</code>.</p></li></ol>
 <h2 id="wallpaper-does-not-appear-on-the-login-screen">Wallpaper does not appear on the login screen</h2>
@@ -145,6 +151,22 @@ grep -F "$(getent passwd "$USER" | cut -d: -f7)" /etc/shells</code></pre></div>
 gsettings get org.gnome.desktop.interface gtk-theme</code></pre></div>
 <p>Expected: <code>'prefer-dark'</code> and <code>'Adwaita'</code>.</p></li><li>Check the system default: <code>/etc/dconf/db/local.d/00-msbos-dark</code> must exist (run <code>dconf update</code> after installing it).</li><li>Close and reopen the app (GTK apps read the theme at startup). If you picked another theme in a GUI, that choice wins — msbos only completes what is missing.</li></ol>
 <p><strong>libadwaita</strong> apps ignore user themes by design: for them only light/dark exists, and <code>color-scheme</code> decides. If it stays light, re-run the <code>50-configs.sh</code> step.</p>
+<h2 id="wi-fi-or-bluetooth-does-not-show-up">Wi-Fi or Bluetooth does not show up</h2>
+<p>On the minimal base Intel's firmware is left out: the driver loads, but the card never comes up.</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>journalctl -k -b | grep -iE 'iwlwifi|bluetooth: hci0' | grep -i firmware
+nmcli device                       # a wlan* interface must be listed</code></pre></div>
+<p>With <strong>“Direct firmware load … failed”</strong> or <strong>“Failed to load Intel firmware”</strong>, install the firmware and reboot — <code>20-stack.sh</code> does this when it detects <code>iwlwifi</code>/<code>btintel</code>:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo dnf install iwlwifi-mvm-firmware iwlwifi-mld-firmware iwlwifi-dvm-firmware iwlbluetooth-firmware NetworkManager-wifi</code></pre></div>
+<p>Other vendors (Realtek, Atheros, MediaTek, Broadcom) already come with <code>linux-firmware</code>.</p>
+<h2 id="no-sound-no-audio-card-at-all">No sound (no audio card at all)</h2>
+<p>Intel laptops from the 10th generation on (and some AMD) use the <strong>SOF</strong> firmware, which the Minimal Install also leaves out. Without it <code>wpctl status</code> only shows a “Dummy” output.</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>journalctl -k -b | grep -iE 'sof|snd_hda' | grep -iE 'fail|error'
+sudo dnf install alsa-sof-firmware alsa-ucm</code></pre></div>
+<p>Reboot after installing. <code>alsa-ucm</code> also brings automatic switching between speakers, headphones and HDMI.</p>
+<h2 id="the-keyring-asks-for-a-password-at-every-login">The keyring asks for a password at every login</h2>
+<p>If Brave, VS Code or <code>gh</code> ask for the “login keyring” password every session, the PAM module that unlocks gnome-keyring at login is missing:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>ls /usr/lib64/security/pam_gnome_keyring.so || sudo dnf install gnome-keyring-pam</code></pre></div>
+<p>The greetd PAM stack already calls the module (as <code>optional</code>, so its absence is silent). It takes effect at the next login; the keyring password must match the user's.</p>
 <h2 id="electrontauri-app-cannot-read-the-keychain-secret-service">Electron/Tauri app cannot read the keychain (Secret Service)</h2>
 <p>Symptom: <strong>“Couldn't read your saved credentials from the keychain”</strong> when opening Delta, VS Code or another Electron/Tauri app. The cause is a missing <code>org.freedesktop.secrets</code> provider in the session. msbos' vault is <strong>gnome-keyring</strong>, which publishes the name on demand — if it is not installed, or <code>oo7-daemon</code> has taken the name, the app fails.</p>
 <p>Check:</p>
@@ -218,7 +240,7 @@ free -h</code></pre></div>
       </div>
       <nav class="doc-pager" aria-label="Paginação"><a href="arquitetura.html" class="prev"><span>Previous</span>Architecture</a><a href="migracao-msbos.html" class="next"><span>Next</span>Migration</a></nav>
     </article>
-    <aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="depth-2"><a href="#quick-diagnosis">Quick diagnosis</a></li><li class="depth-2"><a href="#the-installation-failed">The installation failed</a></li><li class="depth-3"><a href="#dnf-checksum-doesnt-match-or-404-from-repodata">dnf: “checksum doesn't match” or 404 from repodata</a></li><li class="depth-3"><a href="#out-of-disk-space">Out of disk space</a></li><li class="depth-3"><a href="#no-prompt--non-interactive-install">No prompt / non-interactive install</a></li><li class="depth-3"><a href="#anacondakickstart-the-script-does-not-work-in-post">Anaconda/Kickstart: the script does not work in %post</a></li><li class="depth-2"><a href="#black-screen-or-inverted-cursor-in-a-vm">Black screen or inverted cursor in a VM</a></li><li class="depth-3"><a href="#login-never-completes-and-the-screen-freezes">Login never completes and the screen freezes</a></li><li class="depth-2"><a href="#login-does-not-appear-or-returns-to-the-greeter">Login does not appear or returns to the greeter</a></li><li class="depth-2"><a href="#wallpaper-does-not-appear-on-the-login-screen">Wallpaper does not appear on the login screen</a></li><li class="depth-2"><a href="#a-noctalia-setting-does-not-stick">A Noctalia setting “does not stick”</a></li><li class="depth-2"><a href="#apps-look-light-no-gnome-dark">Apps look light (no GNOME dark)</a></li><li class="depth-2"><a href="#electrontauri-app-cannot-read-the-keychain-secret-service">Electron/Tauri app cannot read the keychain (Secret Service)</a></li><li class="depth-2"><a href="#opensave-dialogs-do-not-appear-portal-filechooser">Open/save dialogs do not appear (portal FileChooser)</a></li><li class="depth-2"><a href="#terminal-without-transparency-or-blur">Terminal without transparency or blur</a></li><li class="depth-2"><a href="#flatpak-not-allowed-to-query-parental-controls-data">Flatpak: “Not allowed to query parental controls data”</a></li><li class="depth-2"><a href="#ram-above-expectations">RAM above expectations</a></li><li class="depth-2"><a href="#zram-is-not-active">zram is not active</a></li><li class="depth-2"><a href="#monitors-scaling-and-rotation">Monitors, scaling and rotation</a></li><li class="depth-2"><a href="#nvidia-and-hybrid-setups">NVIDIA and hybrid setups</a></li><li class="depth-2"><a href="#recovering-files-and-going-back">Recovering files and going back</a></li><li class="depth-2"><a href="#collecting-information-for-help">Collecting information for help</a></li></ul></aside>
+    <aside class="toc" aria-label="On this page"><h2>On this page</h2><ul><li class="depth-2"><a href="#quick-diagnosis">Quick diagnosis</a></li><li class="depth-2"><a href="#the-installation-failed">The installation failed</a></li><li class="depth-3"><a href="#dnf-checksum-doesnt-match-or-404-from-repodata">dnf: “checksum doesn't match” or 404 from repodata</a></li><li class="depth-3"><a href="#out-of-disk-space">Out of disk space</a></li><li class="depth-3"><a href="#no-prompt--non-interactive-install">No prompt / non-interactive install</a></li><li class="depth-3"><a href="#anacondakickstart-the-script-does-not-work-in-post">Anaconda/Kickstart: the script does not work in %post</a></li><li class="depth-2"><a href="#black-screen-or-inverted-cursor-in-a-vm">Black screen or inverted cursor in a VM</a></li><li class="depth-3"><a href="#login-never-completes-and-the-screen-freezes">Login never completes and the screen freezes</a></li><li class="depth-2"><a href="#boot-stops-at-the-console-failed-to-connect-to-wayland-display">Boot stops at the console (“failed to connect to wayland display”)</a></li><li class="depth-2"><a href="#login-does-not-appear-or-returns-to-the-greeter">Login does not appear or returns to the greeter</a></li><li class="depth-2"><a href="#wallpaper-does-not-appear-on-the-login-screen">Wallpaper does not appear on the login screen</a></li><li class="depth-2"><a href="#a-noctalia-setting-does-not-stick">A Noctalia setting “does not stick”</a></li><li class="depth-2"><a href="#apps-look-light-no-gnome-dark">Apps look light (no GNOME dark)</a></li><li class="depth-2"><a href="#wi-fi-or-bluetooth-does-not-show-up">Wi-Fi or Bluetooth does not show up</a></li><li class="depth-2"><a href="#no-sound-no-audio-card-at-all">No sound (no audio card at all)</a></li><li class="depth-2"><a href="#the-keyring-asks-for-a-password-at-every-login">The keyring asks for a password at every login</a></li><li class="depth-2"><a href="#electrontauri-app-cannot-read-the-keychain-secret-service">Electron/Tauri app cannot read the keychain (Secret Service)</a></li><li class="depth-2"><a href="#opensave-dialogs-do-not-appear-portal-filechooser">Open/save dialogs do not appear (portal FileChooser)</a></li><li class="depth-2"><a href="#terminal-without-transparency-or-blur">Terminal without transparency or blur</a></li><li class="depth-2"><a href="#flatpak-not-allowed-to-query-parental-controls-data">Flatpak: “Not allowed to query parental controls data”</a></li><li class="depth-2"><a href="#ram-above-expectations">RAM above expectations</a></li><li class="depth-2"><a href="#zram-is-not-active">zram is not active</a></li><li class="depth-2"><a href="#monitors-scaling-and-rotation">Monitors, scaling and rotation</a></li><li class="depth-2"><a href="#nvidia-and-hybrid-setups">NVIDIA and hybrid setups</a></li><li class="depth-2"><a href="#recovering-files-and-going-back">Recovering files and going back</a></li><li class="depth-2"><a href="#collecting-information-for-help">Collecting information for help</a></li></ul></aside>
   </div>
 </div>
 </main>

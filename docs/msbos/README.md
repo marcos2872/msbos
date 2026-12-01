@@ -175,26 +175,34 @@ só quando o `grep` encontra referência antiga, remove `.repo`/`sysctl`/`dconf`
 Detecta GPUs por PCI (classe `03xx`, vendors `10de`/`1002`/`8086`) e módulos carregados; resolve
 `auto|intel|amd|nvidia|hybrid|none`. Instala `akmod-nvidia` (nunca o pacote `nvidia`), adiciona
 RPM Fusion quando ausente, instala microcode (`microcode_ctl`/`amd-ucode-firmware`) e
-`mesa-dri-drivers`, roda `akmods --force` e registra `nvidia-drm.modeset=1` via `grubby`.
+`mesa-dri-drivers` (que já traz o VA-API da AMD), o VA-API da Intel (`libva-intel-media-driver`),
+roda `akmods --force` e registra `nvidia-drm.modeset=1` via `grubby`.
 Instala `/etc/profile.d/msbos-nvidia.sh` no perfil NVIDIA/híbrido e avisa sobre Secure Boot.
 
 ### 7.3 `20-stack.sh`
 
 A etapa mais extensa (~350 linhas) e a única que altera a composição de pacotes do sistema:
 
-- **Núcleo obrigatório** (`greetd niri noctalia jemalloc pipewire… portais polkit udisks2 gvfs
-  NetworkManager upower tuned curl git xdg-utils`, fontes Noto, `breeze-cursor-theme`, `gnome-keyring`,
-  `flatpak`, `zram-generator`, `plymouth` + tema spinner), com uma retentativa após
-  `dnf clean all`. Falha aqui aborta a instalação.
-- **Utilitários** (incluindo a fonte de emoji e o `xdg-user-dirs`) numa transação única com
-  `--skip-unavailable` (`instala_tolerante`); o que faltar vira aviso.
-- **Wi-Fi**: `NetworkManager-wifi` quando existe placa sem fio (`/sys/class/net/*/wireless`).
+- **Núcleo obrigatório** (`greetd niri noctalia jemalloc pipewire pipewire-pulseaudio…`, portais,
+  `polkit udisks2 gvfs gvfs-mtp gvfs-smb NetworkManager NetworkManager-wifi upower tuned curl git
+  xdg-utils`, fontes Noto, `breeze-cursor-theme`, `gnome-keyring` + `gnome-keyring-pam` (destranca o
+  cofre no login), `flatpak`, `zram-generator`, `plymouth` + tema spinner), com uma retentativa
+  após `dnf clean all`. Falha aqui aborta a instalação. O `NetworkManager-wifi` entra sempre: um
+  dongle USB plugado depois também funciona.
+- **Energia**: `tuned-ppd`; um `power-profiles-daemon` já presente é trocado por `dnf swap`
+  (ele conflita com o tuned e o deixava parado).
+- **Utilitários** (fonte de emoji, `xdg-user-dirs`, `alsa-sof-firmware` e `alsa-ucm` para o
+  áudio de notebooks recentes…) numa transação única com `--skip-unavailable`
+  (`instala_tolerante`); o que faltar vira aviso.
+- **Firmware Intel**: com `iwlwifi`/`btintel` carregados, instala `iwlwifi-*-firmware` e
+  `iwlbluetooth-firmware` — ficam no grupo `hardware-support`, fora do Minimal Install, e sem eles
+  a placa nem cria a interface.
 - **Apps GNOME** (fixos, numa transação única): `nautilus`, `gnome-text-editor`, `papers`,
   `loupe`, `file-roller`, `gnome-calculator`, `baobab`, `gnome-disk-utility`,
   `gnome-system-monitor`, `seahorse`, `decibels`, `showtime`, `mate-polkit` e `ghostty`, mais os
   codecs GStreamer (good, bad-free, openh264) e os thumbnailers do Nautilus; os ausentes viram
-  um aviso só. A captura de tela é a do niri (o `gnome-screenshot` não funciona fora do GNOME
-  Shell).
+  um aviso só. A captura de tela é a do niri. Se o ghostty não instalar (COPR fora do ar),
+  entra o `foot` como terminal de reserva.
 - **Repo do ghostty**: `assets/yum.repos.d/copr-ghostty.repo` (COPR `scottames`, com
   `includepkgs=ghostty`) é instalado antes do pacote. Se o COPR sumir, sai aviso e o resto segue.
 - **Apps de terceiros**: Zed (script oficial), agente de IA opcional (Pi ou OpenCode v2, instalador
@@ -217,7 +225,8 @@ pnpm/yarn. Avisa se `/dev/kvm` não existe; o grupo só vale no próximo login.
 
 Coloca o `greetd` no boot: desabilita **e mascara** `gdm`/`sddm` (se existirem), desabilita
 `avahi-daemon`, `cups` (mantendo `cups.socket`), `sssd`, `fprintd`, `dnf-automatic(.timer)`,
-`systemd-pstore` e `plasma-setup` (se existir), religa o `cups.socket` quando o CUPS está instalado;
+`systemd-pstore` e `plasma-setup` (se existir), religa o `cups.socket` quando o CUPS está instalado
+(o `disable` do `cups.service` o removeria via `Also=`);
 habilita `greetd` (com o boot em `graphical.target`), `bluetooth` (a unit só sobe com adaptador),
 `tuned` (+ `tuned-ppd`), `podman.socket` e `systemd-oomd`. Cria sempre o usuário `greeter` e `/var/lib/noctalia-greeter` com contexto `xdm_var_lib_t`, instala o
 módulo SELinux `msbos-loadkeys-dontaudit`, cria o symlink `/var/run/docker.sock` →

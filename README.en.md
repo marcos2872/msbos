@@ -52,7 +52,8 @@ numeric RAM target: usage varies with the kernel, drivers, GPU and hardware.
 - Fedora **44 or 45** already installed, **x86_64**, with internet access and `sudo`.
 - Recommended base: **Fedora Everything** (netinstall) with **"Minimal Install"** — the script
   installs the whole desktop on top, removing nothing. An existing install also works (msbos
-  only adds).
+  only adds). Use a **cable** or your phone's **USB tethering** during the install: the minimal
+  base's Wi-Fi may only work after msbos.
 - On a VM, you need **virtio-gpu with 3D acceleration** and GL on Spice — niri rejects
   software rendering. See [VM and GPU](docs/instalacao.en.md#testing-in-a-vm).
 

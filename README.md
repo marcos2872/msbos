@@ -52,7 +52,8 @@ meta numérica de RAM: o consumo varia com o kernel, os drivers, a GPU e o hardw
 - Fedora **44 ou 45** já instalado, **x86_64**, com internet e acesso a `sudo`.
 - Base recomendada: **Fedora Everything** (netinstall) com **"Minimal Install"** — o script
   instala por cima o desktop completo, sem remover nada. Uma instalação já existente também
-  funciona (o msbos só adiciona).
+  funciona (o msbos só adiciona). Na instalação use **cabo** ou a **ancoragem USB** do celular:
+  o Wi-Fi da base mínima pode só funcionar depois do msbos.
 - Em VM, é preciso **virtio-gpu com aceleração 3D** e GL no Spice — o niri rejeita
   renderização por software. Veja [VM e GPU](docs/instalacao.md#testar-em-uma-vm).
 

@@ -135,6 +135,21 @@ sudo systemctl disable greetd
 sudo reboot
 ```
 
+## O boot para no console (“failed to connect to wayland display”)
+
+Sintoma: depois do reboot aparece o login em **texto** em vez do greeter, e rodar `niri`,
+`ghostty` ou `noctalia` ali dá **“failed to connect to wayland display”** (o erro é só
+consequência: não há sessão gráfica no VT de texto). A causa é o alvo de boot: o Minimal Install
+sobe em `multi-user.target`, e o greetd só é puxado pelo `graphical.target`.
+
+```bash
+systemctl get-default                       # deve ser graphical.target
+sudo systemctl set-default graphical.target
+sudo reboot
+```
+
+O `30-services.sh` faz esse ajuste e o `msbos-doctor` acusa quando ele falta.
+
 ## O login não aparece ou volta para o greeter
 
 1. Veja o estado e o log:
@@ -147,10 +162,11 @@ sudo reboot
 2. Confirme que o PAM tem `pam_selinux` (obrigatório para o `systemctl --user` da sessão):
 
    ```bash
-   grep pam_selinux /etc/pam.d/greetd
+   grep pam_selinux /etc/pam.d/greetd /usr/lib/pam.d/greetd
    ```
 
-   Se faltar, rode `sudo bash scripts/50-configs.sh` para restaurar a versão correta.
+   No Fedora 45 o pacote instala o PAM em `/usr/lib/pam.d` e o `/etc/pam.d/greetd` não existe
+   (quando existe, ele vence). Se faltar, rode `sudo bash scripts/50-configs.sh` para restaurar a versão correta.
 
 3. Confirme a sessão configurada:
 
@@ -159,9 +175,11 @@ sudo reboot
    niri --version
    ```
 
-   O comando deve terminar com `--session niri` (ou o greeter padrão, sem Noctalia Greeter).
+   O comando deve terminar com `--session niri` (ou ser `agreety --cmd niri-session`, sem
+   Noctalia Greeter).
 
-4. Se o Noctalia Greeter não estiver instalado, o greetd usa o greeter de texto. Para instalar
+4. Se o Noctalia Greeter não estiver instalado, o greetd usa o `agreety` (login em texto que abre
+   o niri). Para instalar
    o Noctalia Greeter, rode `sudo bash scripts/20-stack.sh` sem `--no-greeter` (o repo Terra é
    necessário).
 
@@ -254,6 +272,49 @@ na GUI, que fica no `settings.toml` e não é tocada.
 
 Apps **libadwaita** ignoram tema de usuário por design: para eles só existe claro/escuro, e o
 `color-scheme` é o que decide. Se seguir claro, rode a etapa `50-configs.sh` de novo.
+
+## Wi-Fi ou Bluetooth não aparecem
+
+Na base mínima o firmware da Intel fica de fora: o driver carrega, mas a placa não sobe.
+
+```bash
+journalctl -k -b | grep -iE 'iwlwifi|bluetooth: hci0' | grep -i firmware
+nmcli device                       # a interface wlan* tem de aparecer
+```
+
+Com **“Direct firmware load … failed”** ou **“Failed to load Intel firmware”**, instale o firmware
+e reinicie — é o que o `20-stack.sh` faz quando detecta `iwlwifi`/`btintel`:
+
+```bash
+sudo dnf install iwlwifi-mvm-firmware iwlwifi-mld-firmware iwlwifi-dvm-firmware iwlbluetooth-firmware NetworkManager-wifi
+```
+
+Outras marcas (Realtek, Atheros, MediaTek, Broadcom) já vêm com o `linux-firmware`.
+
+## Sem som (nenhuma placa de áudio)
+
+Notebooks Intel da 10ª geração em diante (e alguns AMD) usam o firmware **SOF**, que também fica
+fora do Minimal Install. Sem ele o `wpctl status` só mostra a saída “Dummy”.
+
+```bash
+journalctl -k -b | grep -iE 'sof|snd_hda' | grep -iE 'fail|error'
+sudo dnf install alsa-sof-firmware alsa-ucm
+```
+
+Reinicie depois de instalar. O `alsa-ucm` também traz a troca automática entre alto-falante, fone
+e HDMI.
+
+## O cofre pede senha a cada login
+
+Se o Brave, o VS Code ou o `gh` pedem a senha do “chaveiro de login” a cada sessão, falta o
+módulo PAM que destranca o gnome-keyring no login:
+
+```bash
+ls /usr/lib64/security/pam_gnome_keyring.so || sudo dnf install gnome-keyring-pam
+```
+
+O PAM do greetd já chama o módulo (como `optional`, então a falta dele é silenciosa). Vale no
+próximo login; a senha do cofre tem de ser a mesma do usuário.
 
 ## App Electron/Tauri não lê o keychain (Secret Service)
 
@@ -355,12 +416,10 @@ Navegador, Zed, ONLYOFFICE e VMs consomem RAM enquanto estão rodando. Para inve
 free -h
 ps aux --sort=-rss | head -15
 zramctl
-balooctl6 status
 ```
 
-- Um indexador de arquivos pesa no boot: se você usa o Nautilus, o `localsearch` pode ser
-desligado com `systemctl --user mask localsearch-3`;
-  `balooctl6 disable`.
+- Um indexador de arquivos pesa no boot: se o `localsearch` estiver instalado, desligue com
+  `systemctl --user mask localsearch-3`.
 - O zram é swap comprimido, não uma redução direta do uso de RAM; ele evita travar quando a
   memória aperta.
 - Flatpaks e Electron apps costumam ser os maiores consumidores. Feche-os para medir o idle.

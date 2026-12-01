@@ -9,7 +9,9 @@ Replacing the current session with niri/Noctalia only takes effect after a reboo
 
 ## Before you start
 
-- **Fedora 44 or 45**, x86_64, already installed with working network access.
+- **Fedora 44 or 45**, x86_64, already installed with working network access. On a Minimal
+  Install Wi-Fi may not work before msbos (no `NetworkManager-wifi` nor Intel firmware): use a
+  **cable** or your phone's **USB tethering** for the install — Wi-Fi works after the reboot.
 - `sudo` access and the user who will receive the configuration (default: whoever invoked
   sudo).
 - Disk space and time proportional to the number of packages (the first install downloads a

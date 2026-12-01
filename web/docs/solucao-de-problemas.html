@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Solução de problemas · msbos</title>
-<meta name="description" content="dnf, VM/GPU, flatpak, Noctalia, greeter e recuperação.">
+<meta name="description" content="dnf, boot no console, VM/GPU, Wi-Fi/som/firmware, cofre e recuperação.">
 <meta name="color-scheme" content="dark light">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Solução de problemas · msbos">
-<meta property="og:description" content="dnf, VM/GPU, flatpak, Noctalia, greeter e recuperação.">
+<meta property="og:description" content="dnf, boot no console, VM/GPU, Wi-Fi/som/firmware, cofre e recuperação.">
 <meta property="og:image" content="https://marcos2872.github.io/msbos/assets/img/msbos-logo.png">
 <meta property="og:url" content="https://marcos2872.github.io/msbos/docs/solucao-de-problemas.html">
 <link rel="icon" href="../assets/img/favicon.png" type="image/png">
@@ -44,8 +44,8 @@
       <header class="doc-head">
         <span class="eyebrow">msbos · Solução de problemas</span>
         <h1>Solução de problemas</h1>
-        <p>dnf, VM/GPU, flatpak, Noctalia, greeter e recuperação.</p>
-        <div class="doc-meta"><span>10 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/solucao-de-problemas.md" rel="noopener">Ver no GitHub</a></div>
+        <p>dnf, boot no console, VM/GPU, Wi-Fi/som/firmware, cofre e recuperação.</p>
+        <div class="doc-meta"><span>11 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/solucao-de-problemas.md" rel="noopener">Ver no GitHub</a></div>
       </header>
       <div class="prose">
 
@@ -111,15 +111,21 @@ journalctl -u greetd -n 50 --no-pager</code></pre></div>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo dnf group install "GNOME"
 sudo systemctl disable greetd
 sudo reboot</code></pre></div>
+<h2 id="o-boot-para-no-console-failed-to-connect-to-wayland-display">O boot para no console (“failed to connect to wayland display”)</h2>
+<p>Sintoma: depois do reboot aparece o login em <strong>texto</strong> em vez do greeter, e rodar <code>niri</code>, <code>ghostty</code> ou <code>noctalia</code> ali dá <strong>“failed to connect to wayland display”</strong> (o erro é só consequência: não há sessão gráfica no VT de texto). A causa é o alvo de boot: o Minimal Install sobe em <code>multi-user.target</code>, e o greetd só é puxado pelo <code>graphical.target</code>.</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>systemctl get-default                       # deve ser graphical.target
+sudo systemctl set-default graphical.target
+sudo reboot</code></pre></div>
+<p>O <code>30-services.sh</code> faz esse ajuste e o <code>msbos-doctor</code> acusa quando ele falta.</p>
 <h2 id="o-login-não-aparece-ou-volta-para-o-greeter">O login não aparece ou volta para o greeter</h2>
 <ol><li><p>Veja o estado e o log:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>systemctl status greetd
 journalctl -u greetd -n 80</code></pre></div></li><li><p>Confirme que o PAM tem <code>pam_selinux</code> (obrigatório para o <code>systemctl --user</code> da sessão):</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>grep pam_selinux /etc/pam.d/greetd</code></pre></div>
-<p>Se faltar, rode <code>sudo bash scripts/50-configs.sh</code> para restaurar a versão correta.</p></li><li><p>Confirme a sessão configurada:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>grep pam_selinux /etc/pam.d/greetd /usr/lib/pam.d/greetd</code></pre></div>
+<p>No Fedora 45 o pacote instala o PAM em <code>/usr/lib/pam.d</code> e o <code>/etc/pam.d/greetd</code> não existe (quando existe, ele vence). Se faltar, rode <code>sudo bash scripts/50-configs.sh</code> para restaurar a versão correta.</p></li><li><p>Confirme a sessão configurada:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>cat /etc/greetd/config.toml
 niri --version</code></pre></div>
-<p>O comando deve terminar com <code>--session niri</code> (ou o greeter padrão, sem Noctalia Greeter).</p></li><li>Se o Noctalia Greeter não estiver instalado, o greetd usa o greeter de texto. Para instalar o Noctalia Greeter, rode <code>sudo bash scripts/20-stack.sh</code> sem <code>--no-greeter</code> (o repo Terra é necessário).</li><li><p>Se a sessão volta para o login com erro de SELinux, procure AVCs:</p>
+<p>O comando deve terminar com <code>--session niri</code> (ou ser <code>agreety --cmd niri-session</code>, sem Noctalia Greeter).</p></li><li>Se o Noctalia Greeter não estiver instalado, o greetd usa o <code>agreety</code> (login em texto que abre o niri). Para instalar o Noctalia Greeter, rode <code>sudo bash scripts/20-stack.sh</code> sem <code>--no-greeter</code> (o repo Terra é necessário).</li><li><p>Se a sessão volta para o login com erro de SELinux, procure AVCs:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>journalctl -b | grep -i avc</code></pre></div>
 <p>O contexto do home do greeter é ajustado por <code>30-services.sh</code>; uma reexecução da etapa reaplica <code>semanage</code>/<code>restorecon</code>.</p></li></ol>
 <a id="wallpaper-nao-aparece-na-tela-de-login"></a>
@@ -146,6 +152,22 @@ grep -F "$(getent passwd "$USER" | cut -d: -f7)" /etc/shells</code></pre></div>
 gsettings get org.gnome.desktop.interface gtk-theme</code></pre></div>
 <p>O esperado é <code>'prefer-dark'</code> e <code>'Adwaita'</code>.</p></li><li>Confira o padrão de sistema: <code>/etc/dconf/db/local.d/00-msbos-dark</code> deve existir (rode <code>dconf update</code> depois de instalá-lo).</li><li>Feche e abra o app (apps GTK leem o tema no start). Se você escolheu outro tema na GUI, essa escolha vence — o msbos só completa o que falta.</li></ol>
 <p>Apps <strong>libadwaita</strong> ignoram tema de usuário por design: para eles só existe claro/escuro, e o <code>color-scheme</code> é o que decide. Se seguir claro, rode a etapa <code>50-configs.sh</code> de novo.</p>
+<h2 id="wi-fi-ou-bluetooth-não-aparecem">Wi-Fi ou Bluetooth não aparecem</h2>
+<p>Na base mínima o firmware da Intel fica de fora: o driver carrega, mas a placa não sobe.</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>journalctl -k -b | grep -iE 'iwlwifi|bluetooth: hci0' | grep -i firmware
+nmcli device                       # a interface wlan* tem de aparecer</code></pre></div>
+<p>Com <strong>“Direct firmware load … failed”</strong> ou <strong>“Failed to load Intel firmware”</strong>, instale o firmware e reinicie — é o que o <code>20-stack.sh</code> faz quando detecta <code>iwlwifi</code>/<code>btintel</code>:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo dnf install iwlwifi-mvm-firmware iwlwifi-mld-firmware iwlwifi-dvm-firmware iwlbluetooth-firmware NetworkManager-wifi</code></pre></div>
+<p>Outras marcas (Realtek, Atheros, MediaTek, Broadcom) já vêm com o <code>linux-firmware</code>.</p>
+<h2 id="sem-som-nenhuma-placa-de-áudio">Sem som (nenhuma placa de áudio)</h2>
+<p>Notebooks Intel da 10ª geração em diante (e alguns AMD) usam o firmware <strong>SOF</strong>, que também fica fora do Minimal Install. Sem ele o <code>wpctl status</code> só mostra a saída “Dummy”.</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>journalctl -k -b | grep -iE 'sof|snd_hda' | grep -iE 'fail|error'
+sudo dnf install alsa-sof-firmware alsa-ucm</code></pre></div>
+<p>Reinicie depois de instalar. O <code>alsa-ucm</code> também traz a troca automática entre alto-falante, fone e HDMI.</p>
+<h2 id="o-cofre-pede-senha-a-cada-login">O cofre pede senha a cada login</h2>
+<p>Se o Brave, o VS Code ou o <code>gh</code> pedem a senha do “chaveiro de login” a cada sessão, falta o módulo PAM que destranca o gnome-keyring no login:</p>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>ls /usr/lib64/security/pam_gnome_keyring.so || sudo dnf install gnome-keyring-pam</code></pre></div>
+<p>O PAM do greetd já chama o módulo (como <code>optional</code>, então a falta dele é silenciosa). Vale no próximo login; a senha do cofre tem de ser a mesma do usuário.</p>
 <h2 id="app-electrontauri-não-lê-o-keychain-secret-service">App Electron/Tauri não lê o keychain (Secret Service)</h2>
 <p>Sintoma: <strong>“Couldn't read your saved credentials from the keychain”</strong> ao abrir o Delta, VS Code ou outro app Electron/Tauri. A causa é a ausência de um provedor de <code>org.freedesktop.secrets</code> na sessão. O cofre do msbos é o <strong>gnome-keyring</strong>, que publica o nome sob demanda — se ele não estiver instalado ou o <code>oo7-daemon</code> tiver tomado o nome, o app falha.</p>
 <p>Confira:</p>
@@ -182,10 +204,8 @@ sudo systemctl try-restart accounts-daemon</code></pre></div>
 <p>Não há meta numérica de RAM: o consumo varia com o kernel, os drivers, a GPU e o hardware. Navegador, Zed, ONLYOFFICE e VMs consomem RAM enquanto estão rodando. Para investigar:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>free -h
 ps aux --sort=-rss | head -15
-zramctl
-balooctl6 status</code></pre></div>
-<ul><li>Um indexador de arquivos pesa no boot: se você usa o Nautilus, o <code>localsearch</code> pode ser</li></ul>
-<p>desligado com <code>systemctl --user mask localsearch-3</code>; <code>balooctl6 disable</code>. - O zram é swap comprimido, não uma redução direta do uso de RAM; ele evita travar quando a memória aperta. - Flatpaks e Electron apps costumam ser os maiores consumidores. Feche-os para medir o idle.</p>
+zramctl</code></pre></div>
+<ul><li>Um indexador de arquivos pesa no boot: se o <code>localsearch</code> estiver instalado, desligue com <code>systemctl --user mask localsearch-3</code>.</li><li>O zram é swap comprimido, não uma redução direta do uso de RAM; ele evita travar quando a memória aperta.</li><li>Flatpaks e Electron apps costumam ser os maiores consumidores. Feche-os para medir o idle.</li></ul>
 <h2 id="zram-não-está-ativo">zram não está ativo</h2>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>zramctl
 swapon --show
@@ -221,7 +241,7 @@ free -h</code></pre></div>
       </div>
       <nav class="doc-pager" aria-label="Paginação"><a href="arquitetura.html" class="prev"><span>Anterior</span>Arquitetura</a><a href="migracao-msbos.html" class="next"><span>Próximo</span>Migração</a></nav>
     </article>
-    <aside class="toc" aria-label="Nesta página"><h2>Nesta página</h2><ul><li class="depth-2"><a href="#diagnóstico-rápido">Diagnóstico rápido</a></li><li class="depth-2"><a href="#a-instalação-falhou">A instalação falhou</a></li><li class="depth-3"><a href="#dnf-checksum-doesnt-match-ou-404-de-repodata">dnf: “checksum doesn't match” ou 404 de repodata</a></li><li class="depth-3"><a href="#sem-espaço-em-disco">Sem espaço em disco</a></li><li class="depth-3"><a href="#o-prompt-não-aparece--instalação-não-interativa">O prompt não aparece / instalação não interativa</a></li><li class="depth-3"><a href="#anacondakickstart-o-script-não-funciona-no-post">Anaconda/Kickstart: o script não funciona no %post</a></li><li class="depth-2"><a href="#vm-com-tela-preta-ou-cursor-invertido">VM com tela preta ou cursor invertido</a></li><li class="depth-3"><a href="#o-login-não-completa-e-a-tela-trava">O login não completa e a tela trava</a></li><li class="depth-2"><a href="#o-login-não-aparece-ou-volta-para-o-greeter">O login não aparece ou volta para o greeter</a></li><li class="depth-2"><a href="#wallpaper-não-aparece-na-tela-de-login">Wallpaper não aparece na tela de login</a></li><li class="depth-2"><a href="#uma-configuração-do-noctalia-não-pega">Uma configuração do Noctalia “não pega”</a></li><li class="depth-2"><a href="#apps-claros-ou-sem-o-dark-do-gnome">Apps claros (ou sem o dark do GNOME)</a></li><li class="depth-2"><a href="#app-electrontauri-não-lê-o-keychain-secret-service">App Electron/Tauri não lê o keychain (Secret Service)</a></li><li class="depth-2"><a href="#janelas-de-abrirsalvar-não-abrem-filechooser-do-portal">Janelas de abrir/salvar não abrem (FileChooser do portal)</a></li><li class="depth-2"><a href="#terminal-sem-transparência-ou-blur">Terminal sem transparência ou blur</a></li><li class="depth-2"><a href="#flatpak-not-allowed-to-query-parental-controls-data">Flatpak: “Not allowed to query parental controls data”</a></li><li class="depth-2"><a href="#ram-acima-do-esperado">RAM acima do esperado</a></li><li class="depth-2"><a href="#zram-não-está-ativo">zram não está ativo</a></li><li class="depth-2"><a href="#monitores-escala-e-rotação">Monitores, escala e rotação</a></li><li class="depth-2"><a href="#nvidia-e-híbridos">NVIDIA e híbridos</a></li><li class="depth-2"><a href="#recuperar-arquivos-e-voltar-atrás">Recuperar arquivos e voltar atrás</a></li><li class="depth-2"><a href="#coletar-informações-para-pedir-ajuda">Coletar informações para pedir ajuda</a></li></ul></aside>
+    <aside class="toc" aria-label="Nesta página"><h2>Nesta página</h2><ul><li class="depth-2"><a href="#diagnóstico-rápido">Diagnóstico rápido</a></li><li class="depth-2"><a href="#a-instalação-falhou">A instalação falhou</a></li><li class="depth-3"><a href="#dnf-checksum-doesnt-match-ou-404-de-repodata">dnf: “checksum doesn't match” ou 404 de repodata</a></li><li class="depth-3"><a href="#sem-espaço-em-disco">Sem espaço em disco</a></li><li class="depth-3"><a href="#o-prompt-não-aparece--instalação-não-interativa">O prompt não aparece / instalação não interativa</a></li><li class="depth-3"><a href="#anacondakickstart-o-script-não-funciona-no-post">Anaconda/Kickstart: o script não funciona no %post</a></li><li class="depth-2"><a href="#vm-com-tela-preta-ou-cursor-invertido">VM com tela preta ou cursor invertido</a></li><li class="depth-3"><a href="#o-login-não-completa-e-a-tela-trava">O login não completa e a tela trava</a></li><li class="depth-2"><a href="#o-boot-para-no-console-failed-to-connect-to-wayland-display">O boot para no console (“failed to connect to wayland display”)</a></li><li class="depth-2"><a href="#o-login-não-aparece-ou-volta-para-o-greeter">O login não aparece ou volta para o greeter</a></li><li class="depth-2"><a href="#wallpaper-não-aparece-na-tela-de-login">Wallpaper não aparece na tela de login</a></li><li class="depth-2"><a href="#uma-configuração-do-noctalia-não-pega">Uma configuração do Noctalia “não pega”</a></li><li class="depth-2"><a href="#apps-claros-ou-sem-o-dark-do-gnome">Apps claros (ou sem o dark do GNOME)</a></li><li class="depth-2"><a href="#wi-fi-ou-bluetooth-não-aparecem">Wi-Fi ou Bluetooth não aparecem</a></li><li class="depth-2"><a href="#sem-som-nenhuma-placa-de-áudio">Sem som (nenhuma placa de áudio)</a></li><li class="depth-2"><a href="#o-cofre-pede-senha-a-cada-login">O cofre pede senha a cada login</a></li><li class="depth-2"><a href="#app-electrontauri-não-lê-o-keychain-secret-service">App Electron/Tauri não lê o keychain (Secret Service)</a></li><li class="depth-2"><a href="#janelas-de-abrirsalvar-não-abrem-filechooser-do-portal">Janelas de abrir/salvar não abrem (FileChooser do portal)</a></li><li class="depth-2"><a href="#terminal-sem-transparência-ou-blur">Terminal sem transparência ou blur</a></li><li class="depth-2"><a href="#flatpak-not-allowed-to-query-parental-controls-data">Flatpak: “Not allowed to query parental controls data”</a></li><li class="depth-2"><a href="#ram-acima-do-esperado">RAM acima do esperado</a></li><li class="depth-2"><a href="#zram-não-está-ativo">zram não está ativo</a></li><li class="depth-2"><a href="#monitores-escala-e-rotação">Monitores, escala e rotação</a></li><li class="depth-2"><a href="#nvidia-e-híbridos">NVIDIA e híbridos</a></li><li class="depth-2"><a href="#recuperar-arquivos-e-voltar-atrás">Recuperar arquivos e voltar atrás</a></li><li class="depth-2"><a href="#coletar-informações-para-pedir-ajuda">Coletar informações para pedir ajuda</a></li></ul></aside>
   </div>
 </div>
 </main>

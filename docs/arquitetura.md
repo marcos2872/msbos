@@ -168,17 +168,19 @@ Tudo é idempotente: detecta o que já existe e pula.
 
 ### `30-services.sh` — serviços e login
 
-- Mascara `gdm` e `sddm` (se existirem) e habilita o `greetd`. Nada é parado
-  na sessão atual.
-- Cria o usuário `greeter` (quando o Noctalia Greeter está disponível), ajusta o contexto
+- Mascara `gdm` e `sddm` (se existirem), habilita o `greetd` e põe o boot em
+  `graphical.target` (o Minimal Install sobe em `multi-user.target`, e o greetd só é puxado pelo
+  alvo gráfico). Nada é parado na sessão atual.
+- Cria sempre o usuário `greeter` (o Noctalia Greeter e o fallback `agreety` rodam com ele), ajusta o contexto
   SELinux `xdm_var_lib_t` para `/var/lib/noctalia-greeter` e aplica `restorecon`.
 - Instala o módulo SELinux local `msbos-loadkeys-dontaudit`, que silencia o falso positivo
   do `loadkeys` no VT da sessão.
 - Desativa `avahi-daemon`, `cups` (o `cups.socket` continua para impressão sob demanda),
   `sssd`, `fprintd`, `dnf-automatic` (+ timer, mascarado), `systemd-pstore`. O
   `bluetooth` fica habilitado: só sobe quando existe adaptador. As atualizações ficam com o DNF.
-- Habilita `tuned-ppd` (ou `power-profiles-daemon`), `tuned`, `podman.socket` e
-  `systemd-oomd`; cria o symlink de compatibilidade `/var/run/docker.sock` e habilita o socket
+- Religa o `cups.socket` quando o CUPS está instalado (o `disable` do `cups.service` o remove).
+- Habilita `tuned` (o `tuned-ppd` vem junto), `podman.socket` e `systemd-oomd`; com o
+  `podman-docker`, cria o symlink de compatibilidade `/var/run/docker.sock` e habilita o socket
   rootless do Podman para o `lazydocker` rodar sem sudo.
 
 ### `40-tuning.sh` — memória e desempenho

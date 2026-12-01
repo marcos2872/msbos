@@ -146,7 +146,7 @@ boot. A exceção controlada é `systemctl try-restart accounts-daemon` (etapa `
 | `FEDORA_VERSION` | `require_fedora` | `10` | `VERSION_ID` | monta as URLs do RPM Fusion |
 | `SUDO_USER` | ambiente | `resolve_target_user` | usuário | fallback do usuário-alvo |
 | `NIRI_ZOOM_IMAGE` | ambiente | `55` | imagem | default `registry.fedoraproject.org/fedora:44` |
-| `TARGET_USER`, `MSBOS_REF`, `MSBOS_REPO`, `WITH_NIRI_ZOOM` | `bootstrap.sh --firstboot` (`/etc/msbos/firstboot.conf`) | `msbos-firstboot` | texto/`0\|1` | parametriza a instalação desatendida |
+| `TARGET_USER`, `MSBOS_REF`, `MSBOS_REPO`, `WITH_NIRI_ZOOM`, `MSBOS_WITH`, `AGENTS`, `GPU_PROFILE`, `NO_GREETER` | `bootstrap.sh --firstboot` (`/etc/msbos/firstboot.conf`) | `msbos-firstboot` | texto/`0\|1` | parametriza a instalação desatendida |
 
 ## 6. Privilégios e fronteiras de confiança
 
@@ -181,10 +181,11 @@ Instala `/etc/profile.d/msbos-nvidia.sh` no perfil NVIDIA/híbrido e avisa sobre
 
 ### 7.3 `20-stack.sh`
 
-A etapa mais extensa (~350 linhas) e a única que altera a composição de pacotes do sistema:
+Instala o núcleo e os aplicativos do desktop (GPU e ferramentas de desenvolvimento ficam
+nas etapas 10 e 25):
 
 - **Núcleo obrigatório** (`greetd niri noctalia jemalloc pipewire pipewire-pulseaudio…`, portais,
-  `polkit udisks2 gvfs gvfs-mtp gvfs-smb NetworkManager NetworkManager-wifi upower tuned curl git
+  `polkit udisks2 gvfs gvfs-mtp gvfs-smb gvfs-fuse NetworkManager NetworkManager-wifi upower tuned curl git
   xdg-utils`, fontes Noto, `breeze-cursor-theme`, `gnome-keyring` + `gnome-keyring-pam` (destranca o
   cofre no login), `flatpak`, `zram-generator`, `plymouth` + tema spinner), com uma retentativa
   após `dnf clean all`. Falha aqui aborta a instalação. O `NetworkManager-wifi` entra sempre: um
@@ -200,13 +201,12 @@ A etapa mais extensa (~350 linhas) e a única que altera a composição de pacot
 - **Apps GNOME** (fixos, numa transação única): `nautilus`, `gnome-text-editor`, `papers`,
   `loupe`, `file-roller`, `gnome-calculator`, `baobab`, `gnome-disk-utility`,
   `gnome-system-monitor`, `seahorse`, `decibels`, `showtime`, `mate-polkit` e `ghostty`, mais os
-  codecs GStreamer (good, bad-free, openh264) e os thumbnailers do Nautilus; os ausentes viram
+  codecs GStreamer (good, bad-free, ugly-free, openh264) e os thumbnailers do Nautilus; os ausentes viram
   um aviso só. A captura de tela é a do niri. Se o ghostty não instalar (COPR fora do ar),
   entra o `foot` como terminal de reserva.
 - **Repo do ghostty**: `assets/yum.repos.d/copr-ghostty.repo` (COPR `scottames`, com
   `includepkgs=ghostty`) é instalado antes do pacote. Se o COPR sumir, sai aviso e o resto segue.
-- **Apps de terceiros**: Zed (script oficial), agente de IA opcional (Pi ou OpenCode v2, instalador
-  oficial, pulando se a versão local for maior/igual), Brave (repo RPM), ONLYOFFICE (repo RPM),
+- **Apps de terceiros**: Brave (repo RPM), ONLYOFFICE (repo RPM),
   SSH_Orchestrator (RPM da API do GitHub), LocalSend (flatpak do Flathub), lazydocker (repo do
   Fedora, senão binário verificado por sha256).
 - **Sem remoção**: a base mínima não traz outro desktop nem loja de apps — a etapa só instala.
@@ -224,27 +224,30 @@ pnpm/yarn. Avisa se `/dev/kvm` não existe; o grupo só vale no próximo login.
 ### 7.5 `30-services.sh`
 
 Coloca o `greetd` no boot: desabilita **e mascara** `gdm`/`sddm` (se existirem), desabilita
-`avahi-daemon`, `cups` (mantendo `cups.socket`), `sssd`, `fprintd`, `dnf-automatic(.timer)`,
+`cups` (mantendo `cups.socket`), `sssd`, `fprintd`, `dnf-automatic(.timer)`,
 `systemd-pstore` e `plasma-setup` (se existir), religa o `cups.socket` quando o CUPS está instalado
 (o `disable` do `cups.service` o removeria via `Also=`);
 habilita `greetd` (com o boot em `graphical.target`), `bluetooth` (a unit só sobe com adaptador),
 `tuned` (+ `tuned-ppd`), `podman.socket` e `systemd-oomd`. Cria sempre o usuário `greeter` e `/var/lib/noctalia-greeter` com contexto `xdm_var_lib_t`, instala o
 módulo SELinux `msbos-loadkeys-dontaudit`, cria o symlink `/var/run/docker.sock` →
 `/run/podman/podman.sock` (com o `podman-docker`) e habilita o socket podman do usuário. **PackageKit não é desativado.**
+Avahi é habilitado com impressão selecionada ou CUPS já instalado; sem ambos, é desativado.
+Falhas de habilitação geram aviso (greetd é essencial e aborta), não log de sucesso.
 
 ### 7.6 `40-tuning.sh`
 
 zram (`/etc/systemd/zram-generator.conf`, `min(ram * 0.75, 16384)`, zstd), `sysctl.d/99-msbos.conf`
 com `__MINFREE__` calculado (`MemTotal/64`, piso 8192 KB, teto 8388608 KB), `compress=zstd:1` na
-linha do `/` do `/etc/fstab` (só em btrfs, idempotente), `oomd.conf`, perfil
-`latency-performance` e `msbos-cpu-governor.service` **apenas sem bateria**. Roda o autoteste do
+linha do `/` do `/etc/fstab` (só em btrfs, idempotente) e `oomd.conf`. Com `tuned-ppd`,
+usa a API PPD para `performance` apenas sem bateria; sem ele, aplica `latency-performance`.
+O `msbos-cpu-governor.service` só é instalado sem bateria. Roda o autoteste do
 `zram-generator` e aborta se o conf for inválido — um parse errado deixaria o sistema sem swap sem
 erro visível no boot.
 
 ### 7.7 `50-configs.sh`
 
 Configura o ambiente do usuário e do sistema: config do niri (uma vez no home; sempre em
-`/etc/xdg/niri/config.kdl` como fallback), portais, Noctalia (`config.toml` uma vez;
+`/etc/niri/config.kdl` como fallback), portais, Noctalia (`config.toml` uma vez;
 `90-greeter-sync.toml` e `91-widget-control-center.toml` sempre; `settings.toml` e plugins só se
 ausentes), tema dark do GNOME (GTK3/4, dconf, gsettings), Plymouth/branding, wallpapers, apps
 padrão via `xdg-mime`/`xdg-settings`, zsh (`chsh`, `/etc/shells`), ghostty, autostart,

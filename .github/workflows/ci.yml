@@ -71,7 +71,12 @@ jobs:
       - name: cria usuário de teste
         run: |
           command -v useradd >/dev/null || dnf -y -q install shadow-utils
+          command -v runuser >/dev/null || dnf -y -q install util-linux
           useradd -m -u 1000 ci
+      - name: regressões da base mínima
+        run: |
+          dnf -y -q install util-linux-script
+          TARGET_USER=ci bash tests/base-minima-regressoes.sh
       - name: ./install.sh --dry-run --user ci
         run: ./install.sh --dry-run --user ci
       # A flag opt-in também precisa passar pelo dry-run: a etapa 55 valida
@@ -80,9 +85,12 @@ jobs:
         run: ./install.sh --dry-run --with-niri-zoom --user ci
 
   pacotes:
-    name: pacotes (nomes e dependências resolvem)
+    name: pacotes Fedora ${{ matrix.fedora }}
     runs-on: ubuntu-latest
-    container: fedora:45
+    strategy:
+      matrix:
+        fedora: [44, 45]
+    container: fedora:${{ matrix.fedora }}
     steps:
       - uses: actions/checkout@v4
       # O dry-run não consulta o dnf: aqui as listas do 20-stack.sh (com o COPR
@@ -108,8 +116,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # A fase 1 não precisa de root/polkit: ela valida os assets e a matriz
-      # de argumentos do helper. As falhas já documentadas no README do teste
-      # contam como KNOWN (--known-issues); o alvo real roda sem a flag.
+      # de argumentos do helper. Regressões devem falhar, sem --known-issues.
       - name: cria usuário de teste
         run: |
           command -v useradd >/dev/null || dnf -y -q install shadow-utils
@@ -120,7 +127,7 @@ jobs:
         shell: bash
         run: |
           runuser -u ci -- bash tests/agent-skill/run.sh \
-            --phase 1 --known-issues \
+            --phase 1 \
             --helper "$PWD/assets/libexec/msbos-priv" \
             --skill-dir "$PWD/assets/agents/skills/msbos" \
             --policy "$PWD/assets/polkit/org.msbos.priv.policy" \

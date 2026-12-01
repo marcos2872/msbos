@@ -45,7 +45,7 @@
         <span class="eyebrow">msbos · Solução de problemas</span>
         <h1>Solução de problemas</h1>
         <p>dnf, boot no console, VM/GPU, Wi-Fi/som/firmware, cofre e recuperação.</p>
-        <div class="doc-meta"><span>11 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/solucao-de-problemas.md" rel="noopener">Ver no GitHub</a></div>
+        <div class="doc-meta"><span>12 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/solucao-de-problemas.md" rel="noopener">Ver no GitHub</a></div>
       </header>
       <div class="prose">
 
@@ -169,12 +169,10 @@ sudo dnf install alsa-sof-firmware alsa-ucm</code></pre></div>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>ls /usr/lib64/security/pam_gnome_keyring.so || sudo dnf install gnome-keyring-pam</code></pre></div>
 <p>O PAM do greetd já chama o módulo (como <code>optional</code>, então a falta dele é silenciosa). Vale no próximo login; a senha do cofre tem de ser a mesma do usuário.</p>
 <h2 id="app-electrontauri-não-lê-o-keychain-secret-service">App Electron/Tauri não lê o keychain (Secret Service)</h2>
-<p>Sintoma: <strong>“Couldn't read your saved credentials from the keychain”</strong> ao abrir o Delta, VS Code ou outro app Electron/Tauri. A causa é a ausência de um provedor de <code>org.freedesktop.secrets</code> na sessão. O cofre do msbos é o <strong>gnome-keyring</strong>, que publica o nome sob demanda — se ele não estiver instalado ou o <code>oo7-daemon</code> tiver tomado o nome, o app falha.</p>
+<p>Sintoma: <strong>“Couldn't read your saved credentials from the keychain”</strong> ao abrir o Delta, VS Code ou outro app Electron/Tauri. A causa é a ausência de um provedor de <code>org.freedesktop.secrets</code> na sessão. O cofre do msbos é o <strong>gnome-keyring</strong>, que publica o nome sob demanda — se ele não estiver ausente, o acesso falha. Se outro cofre, como oo7, responder, as credenciais podem estar em um armazenamento diferente; isso não implica que o serviço esteja quebrado.</p>
 <p>Confira:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>busctl --user list | grep org.freedesktop.secrets</code></pre></div>
-<p>O nome deve aparecer com dono (<code>gnome-keyring-daemon</code>) ou como <code>(activatable)</code>. Se aparecer o <code>oo7-daemon</code> como dono, mascare a unit dele e entre de novo:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>systemctl --user mask oo7-daemon.service
-systemctl --user stop oo7-daemon.service</code></pre></div>
+<p>O nome deve aparecer com dono (<code>gnome-keyring-daemon</code>) ou como <code>(activatable)</code>. Se aparecer <code>oo7-daemon</code>, confira as units e a presença de <code>pam_oo7</code> antes de agir. O preset disabled não impede ativação pelo PAM, e uma chamada opcional no PAM não prova que o módulo está instalado. A rota Secret em <code>niri-portals.conf</code> só escolhe o portal, não o dono desse nome no bus. Não pare nem troque o cofre durante a sessão: preserve/migre os segredos primeiro, planeje a alteração da origem de ativação e só depois encerre a sessão para validar o próximo login.</p>
 <p>O <code>.service</code> de D-Bus do gnome-keyring vem do próprio pacote (<code>gnome-keyring</code>), que o <code>20-stack.sh</code> instala no CORE — não há nada para instalar à mão.</p>
 <p>Reabra o app e, se tiver o <code>secret-tool</code>, teste com <code>secret-tool store</code>/<code>secret-tool lookup</code>. O <code>msbos-doctor</code> também aponta quando o serviço está ausente.</p>
 <h2 id="janelas-de-abrirsalvar-não-abrem-filechooser-do-portal">Janelas de abrir/salvar não abrem (FileChooser do portal)</h2>

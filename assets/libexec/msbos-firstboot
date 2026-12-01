@@ -62,6 +62,18 @@ WITH_NIRI_ZOOM="$(conf_get WITH_NIRI_ZOOM)"
 MSBOS_REF="${MSBOS_REF:-main}"
 MSBOS_REPO="${MSBOS_REPO:-marcos2872/msbos}"
 WITH_NIRI_ZOOM="${WITH_NIRI_ZOOM:-0}"
+MSBOS_WITH="$(conf_get MSBOS_WITH)"
+AGENTS="$(conf_get AGENTS)"
+GPU_PROFILE="$(conf_get GPU_PROFILE)"
+NO_GREETER="$(conf_get NO_GREETER)"
+AGENTS="${AGENTS:-none}"
+GPU_PROFILE="${GPU_PROFILE:-auto}"
+NO_GREETER="${NO_GREETER:-0}"
+case "${NO_GREETER}:${WITH_NIRI_ZOOM}" in
+  0:0|0:1|1:0|1:1) ;;
+  *) die "NO_GREETER/WITH_NIRI_ZOOM exigem 0 ou 1" ;;
+esac
+# As opções de catálogo/agente/GPU são validadas pelo install.sh baixado.
 
 [[ -n ${TARGET_USER} ]] || die "TARGET_USER não definido em ${CONF}"
 getent passwd "${TARGET_USER}" >/dev/null 2>&1 \
@@ -98,7 +110,9 @@ curl -fsSL --retry 3 --retry-delay 2 "${url}" -o "${tmp}/bootstrap.sh" \
   || die "falha ao baixar ${url} (rede? ref ou repositório errado?)"
 
 rc=0
-args=(--yes --user "${TARGET_USER}")
+args=(--yes --user "${TARGET_USER}" --agents "${AGENTS}" --gpu-profile "${GPU_PROFILE}")
+[[ -n ${MSBOS_WITH} ]] && args+=(--with "${MSBOS_WITH}")
+[[ ${NO_GREETER} == 1 ]] && args+=(--no-greeter)
 [[ ${WITH_NIRI_ZOOM} == 1 ]] && args+=(--with-niri-zoom)
 MSBOS_REF="${MSBOS_REF}" MSBOS_REPO="${MSBOS_REPO}" \
   timeout "${LIMITE_SEGUNDOS}" bash "${tmp}/bootstrap.sh" "${args[@]}" || rc=$?

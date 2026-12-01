@@ -353,14 +353,15 @@ rm ~/.config/niri/config.kdl
 sudo bash scripts/50-configs.sh
 ```
 
-Files owned by msbos — `/etc/xdg/niri/config.kdl`, theme assets, wallpapers, helpers,
+Files owned by msbos — `/etc/niri/config.kdl`, theme assets, wallpapers, helpers,
 `90-greeter-sync.toml`, `91-widget-control-center.toml` and the palette — are updated with an
 `.msbos-bak` backup. `settings.toml` and plugins are only installed when absent.
 
 ## Login screen (greetd + Noctalia Greeter)
 
 `greetd` is the session's display manager. **Noctalia Greeter** comes from the community **Terra**
-repository; with `--no-greeter`, greetd uses `agreety` (text login that starts niri) and Noctalia remains the
+repository; with `--no-greeter`, even when Noctalia Greeter is already installed,
+greetd uses `agreety` (text login that starts niri) and Noctalia remains the
 session shell.
 
 `90-greeter-sync.toml` enables **Auto-Sync**: changes to wallpaper, palette, theme and font are

@@ -104,7 +104,7 @@ CORE=(
   # -gnome é o backend do ScreenCast (compartilhar janela/tela) que o niri
   # recomenda; com install_weak_deps=0 a recomendação não vem sozinha.
   xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-gnome
-  polkit udisks2 gvfs gvfs-mtp gvfs-smb
+  polkit udisks2 gvfs gvfs-mtp gvfs-smb gvfs-fuse
   # -wifi (puxa o wpa_supplicant, ativado sob demanda): sem ele não há Wi-Fi,
   # nem de um dongle USB plugado depois
   NetworkManager NetworkManager-wifi
@@ -228,7 +228,7 @@ APPS_GNOME=(
   gnome-calculator baobab gnome-disk-utility
   gnome-system-monitor seahorse
   decibels showtime mate-polkit ghostty
-  gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugin-openh264
+  gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly-free gstreamer1-plugin-openh264
   glycin-thumbnailer gst-thumbnailers
 )
 instala_tolerante apps "${APPS_GNOME[@]}"
@@ -374,8 +374,9 @@ fi  # LOCALSEND_OK
 # Impressão (item "print"): o @core não traz CUPS, então ONLYOFFICE/Brave não
 # imprimem. O socket sobe o cupsd sob demanda (nada residente sem uso) e vale
 # no próximo boot; as impressoras são adicionadas em http://localhost:631.
-if selecao_contem print; then
-  if run_cmd dnf -y "${DNFOPT}" install cups cups-filters; then
+# Reexecução também repara a descoberta de uma instalação anterior do CUPS.
+if selecao_contem print || rpm -q cups >/dev/null 2>&1; then
+  if run_cmd dnf -y "${DNFOPT}" install cups cups-filters avahi; then
     run_cmd systemctl enable cups.socket || warn "impressão: falha ao habilitar cups.socket"
     ok "impressão: CUPS instalado (sob demanda via cups.socket)"
   else

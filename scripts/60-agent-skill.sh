@@ -24,6 +24,7 @@ SKILL_DST="${TU_HOME}/.agents/skills/msbos"
 SKILL_NP_SRC="agents/skills/noctalia-plugin"
 SKILL_NP_DST="${TU_HOME}/.agents/skills/noctalia-plugin"
 log "agent-skill: usuário-alvo: ${TU} (${TU_HOME})"
+prepara_home "${TU}"
 
 command -v pkexec >/dev/null 2>&1 \
   || warn "agent-skill: pkexec ausente (pacote polkit) — o helper não poderá ser chamado"

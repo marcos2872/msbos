@@ -26,8 +26,8 @@ Não existe `package.json` nem `Makefile`. O ponto de entrada é o `install.sh`,
 `scripts/NN-*.sh` em ordem; o CI em `.github/workflows/ci.yml` roda sete jobs (bash -n,
 shellcheck, dry-run, pacotes e a skill de agentes em `fedora:45`; rebranding e build do site no runner).
 Não há suíte de testes unitários — a verificação disponível é sintaxe, lint, `--dry-run`, os
-testes de `tests/` (rename-guard, a guarda do settings.toml do Noctalia e os pacotes do
-`20-stack.sh` resolvendo no dnf), o build do site e os
+testes de `tests/` (regressões da base mínima, rename-guard, guarda do settings.toml do
+Noctalia e pacotes Fedora das etapas 10/20/25 resolvendo no dnf em F44/F45), o build do site e os
 checks pós-instalação.
 
 ```bash
@@ -69,8 +69,9 @@ done
 # bash -n com vários arquivos só valida o PRIMEIRO (os demais virariam $1, $2...)
 for f in "${scripts[@]}"; do bash -n "$f" || exit 1; done
 shellcheck -S warning "${scripts[@]}"
+bash tests/base-minima-regressoes.sh # exige util-linux-script; permissões: contêiner root + TARGET_USER
 ./tests/noctalia-settings-guard.sh   # o reparo do settings.toml só casa com o layout antigo
-./tests/pacotes-resolvem.sh          # as listas do 20-stack.sh existem e se resolvem (dnf --assumeno)
+./tests/pacotes-resolvem.sh          # pacotes Fedora das etapas 10/20/25 (dnf --assumeno)
 ./install.sh --dry-run           # simula tudo, sem alterar nada
 ```
 
@@ -82,7 +83,7 @@ Fedora.
 Variáveis de ambiente — contrato entre `install.sh` e as etapas: `DRY_RUN`, `YES`, `NO_GREETER`,
 `TARGET_USER`, `GPU_PROFILE`, `WITH_NIRI_ZOOM`, `MSBOS_WITH` (csv da seleção) e
 `AGENTS` (`ask|pi|opencode|none`), todas exportadas pelo orquestrador. As perguntas são feitas
-pelos helpers `pergunta_sn` (padrão NÃO) e `pergunta_escolha` (menu) de `lib/common.sh`, que não
+pelos helpers `exige_ok` (operações destrutivas) e `pergunta_escolha` (menu) de `lib/common.sh`, que não
 perguntam quando não há terminal ou com `--yes` — nesse caso valem os **padrões do catálogo** (o
 perfil de dev; para o enxuto, passe `--with none`) e o último item do menu, `nenhum`, para `AGENTS`.
 
@@ -110,11 +111,14 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `install.sh` (sem `git`); aceita as mesmas flags e `MSBOS_REF`/`REPO`/`URL`/`KEEP`. Com
   `--firstboot --user NOME` (usado no `%post` de um kickstart) não instala nada agora: instala
   `msbos-firstboot`/unit e habilita a instalação no primeiro boot (veja `kickstart/`).
+  Persiste `--with`, `--agents`, `--gpu-profile`, `--no-greeter` e `--with-niri-zoom` no
+  `firstboot.conf`; `--firstboot --dry-run` é recusado antes de baixar ou gravar.
 - `kickstart/msbos-firstboot.ks` — exemplo de `%post` para instalação desatendida; o `%post`
   não roda o `install.sh` (chroot sem systemd como PID 1), só prepara o `--firstboot`.
 - `lib/common.sh` — carregado (`source`) por toda etapa. Fornece: `log/ok/warn/err`,
   `run_cmd`/`run_sh` (respeitam `DRY_RUN`), `exige_ok` (portão de operações destrutivas),
   `require_fedora`, `resolve_target_user`, `user_home`, `install_file` (com backup `.msbos-bak`),
+  `prepara_home` (cria/repara apenas os diretórios-pai XDG, sem chown recursivo),
   `install_file_once` (só instala se o destino não existir — para configs pessoais) e
   `render_file` (substituição de `__VAR__` em assets, instalando com modo 0644 explícito).
 - Etapas:
@@ -230,8 +234,11 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
 - Secret Service × oo7 (Fedora 45+): o `xdg-desktop-portal-gnome` arrasta `oo7-daemon`, que
   também declara `org.freedesktop.secrets`. O cofre do msbos é o **gnome-keyring** (entrada
   `Secret=gnome-keyring` do `niri-portals.conf`; o `.service` de D-Bus vem do pacote). O
-  `oo7-daemon` vem disabled por preset, mas se responder pelo nome o gnome-keyring fica sem
-  efeito; o `msbos-doctor` reporta qual processo é o dono.
+  preset disabled não impede ativação por PAM/D-Bus. Nos RPMs consultados do F45, `pam_oo7`
+  não é dependência obrigatória; a chamada opcional no PAM não prova que o módulo existe.
+  O portal Secret e o nome `org.freedesktop.secrets` são interfaces distintas: trocar a rota
+  do portal não escolhe o dono do nome. O `msbos-doctor` reporta o processo real; não troque
+  nem desative cofres sem verificar a origem e preservar os segredos existentes.
 - `/etc/os-release` **não é `%config`** do `fedora-release-common` (o pacote entrega um symlink
   para `/usr/lib/os-release`) e o systemd 262 não suporta `/etc/os-release.d` como drop-in. Por
   isso o `50-configs.sh` grava um arquivo REAL em `/etc` derivado da base: um upgrade do

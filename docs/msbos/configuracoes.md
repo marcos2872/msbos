@@ -26,7 +26,7 @@ Regras gerais:
 
 | Asset | Destino | Etapa | Modo |
 |---|---|---|---|
-| `niri/config.kdl` | `/etc/xdg/niri/config.kdl` | `50` | `install_file` (fallback de sistema) |
+| `niri/config.kdl` | `/etc/niri/config.kdl` | `50` | `install_file` (fallback de sistema) |
 | `greetd/config.toml` | `/etc/greetd/config.toml` | `50` | `render_file` (`__GREETER_CMD__`) |
 | `pam.d/greetd` | `/etc/pam.d/greetd` | `50` | `install_file` **condicional** (ver §10) |
 | `profile.d/msbos-nvidia.sh` | `/etc/profile.d/msbos-nvidia.sh` | `10` | `install_file` (perfil NVIDIA/híbrido) |
@@ -121,7 +121,7 @@ Todas são units **de sistema**, sem units de usuário em `assets/`.
 | `msbos-zoom-reset` | bash | destrava e volta o zoom do niri para 1.0 (`niri msg zoom-state`); exige `jq` | `[OUTPUT]`, `--all`, `-h` | bind `Mod+Alt+0` em `niri/zoom.kdl` |
 | `msbos-niri-zoom-remove` | bash | remove `/usr/local/bin/niri`, o marcador e o include do zoom; nunca toca `/usr/bin/niri` | `--user NOME`, `--purge`, `--force`, `-h` | `sudo msbos-niri-zoom-remove` |
 | `msbos-priv` | bash (341 linhas) | helper root via `pkexec` com listas permitidas, limites e trilha de auditoria | `--dry-run`, `dnf-install`, `dnf-simulate-remove`, `dnf-remove`, `dnf-upgrade`, `svc-enable`, `svc-disable`, `svc-restart`, `version`, `help` | skill `msbos` |
-| `msbos-firstboot` | bash | instalação desatendida no primeiro boot; valida `firstboot.conf`, baixa o `bootstrap.sh` e roda `--yes`; até 3 tentativas, teto de 2 h | lê `TARGET_USER`, `MSBOS_REF`, `MSBOS_REPO`, `WITH_NIRI_ZOOM` | `msbos-firstboot.service` |
+| `msbos-firstboot` | bash | instalação desatendida no primeiro boot; valida `firstboot.conf`, baixa o `bootstrap.sh` e roda `--yes`; até 3 tentativas, teto de 2 h | lê `TARGET_USER`, `MSBOS_REF`, `MSBOS_REPO`, `WITH_NIRI_ZOOM`, `MSBOS_WITH`, `AGENTS`, `GPU_PROFILE`, `NO_GREETER` | `msbos-firstboot.service` |
 | `build-in-container.sh` | bash | build do niri patchado dentro do container (`dnf`, `patch`, `cargo build --release`) | dependências de build como argumentos | **não instalado** — lido do repo pela etapa `55` |
 
 ## 6. Polkit e `msbos-priv`
@@ -195,7 +195,7 @@ Nenhum outro asset usa `__VAR__`; os demais são instalados literalmente.
 | `/etc/sysctl.d/99-msbos.conf` | `vm.swappiness=60`, `vm.vfs_cache_pressure=50`, `vm.min_free_kbytes=__MINFREE__` |
 | `/etc/systemd/oomd.conf` | `[oomd]` `SwapFull=40%`, `SwapUsed=45%`, `MemoryPressure=50%` |
 | `/etc/fstab` (btrfs) | `compress=zstd:1` na linha do `/` (edição in-place com backup `fstab.msbos-bak`) |
-| tuned | perfil `latency-performance` |
+| tuned | com tuned-ppd: API PPD `performance` sem bateria; sem tuned-ppd: `latency-performance` |
 | governor | `performance` em todos os `scaling_governor` (só desktop sem bateria) |
 
 ## 10. Condições que alteram o destino
@@ -203,7 +203,7 @@ Nenhum outro asset usa `__VAR__`; os demais são instalados literalmente.
 | Config | Condição |
 |---|---|
 | `pam.d/greetd` | não sobrescreve o arquivo do pacote (que já traz `pam_selinux`): só restaura `greetd.msbos-bak`/`greetd.omyfedora-bak` ou instala o asset quando o arquivo falta ou perdeu `pam_selinux` |
-| `niri/config.kdl` (home) | `install_file_once` — personalização de atalhos nunca é sobrescrita; `/etc/xdg/niri/config.kdl` é sempre atualizado como fallback |
+| `niri/config.kdl` (home) | `install_file_once` — personalização de atalhos nunca é sobrescrita; `/etc/niri/config.kdl` é sempre atualizado como fallback |
 | `noctalia/settings.toml` | só se não existir (conteúdo da GUI é do usuário) |
 | plugins Noctalia | `copia_plugin` só age se o diretório do plugin ainda não existe |
 | `noctalia/90-*`, `91-*` e paletas | sempre atualizados (política do dono do msbos) |

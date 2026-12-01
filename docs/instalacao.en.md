@@ -203,7 +203,7 @@ chroot without systemd as PID 1, and msbos needs a booted system (`systemctl dae
 once the system is up — which is what the `--firstboot` mode sets up (inside `%post`, as root):
 
 ```bash
-bash bootstrap.sh --firstboot --user NAME
+bash bootstrap.sh --firstboot --user NAME --with none --agents none
 ```
 
 That command installs three files and does **not** install the desktop right away:
@@ -212,7 +212,23 @@ That command installs three files and does **not** install the desktop right awa
 |---|---|
 | `/usr/local/libexec/msbos-firstboot` | helper that runs the bootstrap with `--yes --user NAME` |
 | `/etc/systemd/system/msbos-firstboot.service` | oneshot enabled for the first boot |
-| `/etc/msbos/firstboot.conf` | `TARGET_USER` (required), `MSBOS_REF` and `MSBOS_REPO` (optional) |
+| `/etc/msbos/firstboot.conf` | user/ref/repo and persisted installation options (below) |
+
+Firstboot also persists these flags. Existing configuration is preserved: edit it to change
+an earlier setup. Without `--with`, the catalog defaults (development tools) still apply.
+
+| Bootstrap flag | firstboot.conf key | Default |
+|---|---|---|
+| `--with LIST` | `MSBOS_WITH` | empty: catalog; `none`: no optional apps |
+| `--agents PROFILE` | `AGENTS` | `none` |
+| `--gpu-profile PROFILE` | `GPU_PROFILE` | `auto` |
+| `--no-greeter` | `NO_GREETER` | `0`; flag sets `1` |
+| `--with-niri-zoom` | `WITH_NIRI_ZOOM` | `0`; flag sets `1` |
+
+`TARGET_USER` is required; `MSBOS_REF`/`MSBOS_REPO` select the source.
+Invalid options are rejected before preparing the service. `--firstboot --dry-run` is not
+supported and is rejected before downloading; use `install.sh --dry-run` on a booted system.
+
 
 On the first boot the unit downloads and runs `install.sh` (capped at 2 h). On success it writes
 the `/var/lib/msbos/firstboot.done` marker and disables itself — the next login is already the

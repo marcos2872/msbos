@@ -321,7 +321,8 @@ próximo login; a senha do cofre tem de ser a mesma do usuário.
 Sintoma: **“Couldn't read your saved credentials from the keychain”** ao abrir o Delta, VS Code
 ou outro app Electron/Tauri. A causa é a ausência de um provedor de `org.freedesktop.secrets`
 na sessão. O cofre do msbos é o **gnome-keyring**, que publica o nome sob demanda — se ele não
-estiver instalado ou o `oo7-daemon` tiver tomado o nome, o app falha.
+estiver ausente, o acesso falha. Se outro cofre, como oo7, responder, as credenciais podem
+estar em um armazenamento diferente; isso não implica que o serviço esteja quebrado.
 
 Confira:
 
@@ -329,13 +330,12 @@ Confira:
 busctl --user list | grep org.freedesktop.secrets
 ```
 
-O nome deve aparecer com dono (`gnome-keyring-daemon`) ou como `(activatable)`. Se aparecer o
-`oo7-daemon` como dono, mascare a unit dele e entre de novo:
-
-```bash
-systemctl --user mask oo7-daemon.service
-systemctl --user stop oo7-daemon.service
-```
+O nome deve aparecer com dono (`gnome-keyring-daemon`) ou como `(activatable)`. Se aparecer
+`oo7-daemon`, confira as units e a presença de `pam_oo7` antes de agir. O preset disabled não
+impede ativação pelo PAM, e uma chamada opcional no PAM não prova que o módulo está instalado.
+A rota Secret em `niri-portals.conf` só escolhe o portal, não o dono desse nome no bus.
+Não pare nem troque o cofre durante a sessão: preserve/migre os segredos primeiro, planeje a
+alteração da origem de ativação e só depois encerre a sessão para validar o próximo login.
 
 O `.service` de D-Bus do gnome-keyring vem do próprio pacote (`gnome-keyring`), que o
 `20-stack.sh` instala no CORE — não há nada para instalar à mão.

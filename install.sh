@@ -75,29 +75,8 @@ done
 
 export DRY_RUN YES NO_GREETER TARGET_USER GPU_PROFILE WITH_NIRI_ZOOM AGENTS
 
-# Validação: um valor errado só apareceria no meio da instalação (depois de mexer
-# no sistema). Falha aqui, antes de qualquer ação.
-case "${AGENTS}" in ask|pi|opencode|none) ;; *) echo "--agents inválido: '${AGENTS}' (use ask|pi|opencode|none)" >&2; exit 1 ;; esac
-
-# --with: valida cada id contra o catálogo. "all" vira a lista inteira.
-if [[ ${MSBOS_WITH} == all ]]; then
-  MSBOS_WITH=""
-  for _linha in "${MSBOS_CATALOGO[@]}"; do
-    MSBOS_WITH+="${MSBOS_WITH:+,}${_linha%%|*}"
-  done
-elif [[ -n ${MSBOS_WITH} && ${MSBOS_WITH} != none ]]; then
-  for _id in ${MSBOS_WITH//,/ }; do
-    _conhecido=0
-    for _linha in "${MSBOS_CATALOGO[@]}"; do
-      [[ ${_linha%%|*} == "${_id}" ]] && { _conhecido=1; break; }
-    done
-    if ((_conhecido == 0)); then
-      echo "--with: item desconhecido '${_id}'" >&2
-      echo "itens válidos: $(for _l in "${MSBOS_CATALOGO[@]}"; do printf '%s ' "${_l%%|*}"; done)" >&2
-      exit 1
-    fi
-  done
-fi
+# Valida tudo antes de executar qualquer etapa (inclusive a migração).
+valida_opcoes || exit 1
 
 # Sem --with e com terminal: tela de seleção. Sem terminal (CI, firstboot, pipe)
 # ficam os padrões do catálogo — o perfil de dev, com editores de fora.

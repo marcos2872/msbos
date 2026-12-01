@@ -319,7 +319,8 @@ effect at the next login; the keyring password must match the user's.
 Symptom: **“Couldn't read your saved credentials from the keychain”** when opening Delta, VS
 Code or another Electron/Tauri app. The cause is a missing `org.freedesktop.secrets` provider
 in the session. msbos' vault is **gnome-keyring**, which publishes the name on demand — if it is
-not installed, or `oo7-daemon` has taken the name, the app fails.
+missing, access fails. If another vault such as oo7 owns the name, credentials may be in
+a different store; that alone does not mean the service is broken.
 
 Check:
 
@@ -328,12 +329,11 @@ busctl --user list | grep org.freedesktop.secrets
 ```
 
 The name should appear with an owner (`gnome-keyring-daemon`) or as `(activatable)`. If
-`oo7-daemon` owns it, mask its unit and log in again:
-
-```bash
-systemctl --user mask oo7-daemon.service
-systemctl --user stop oo7-daemon.service
-```
+oo7 owns it, inspect the units and whether `pam_oo7` is installed first. A disabled preset
+does not prevent PAM activation; an optional PAM entry does not prove the module is installed.
+The Secret route in `niri-portals.conf` only selects a portal, not the owner of this bus name.
+Do not stop or switch vaults during the session: preserve/migrate secrets first, plan changes
+to the activation source, then log out and validate the next login.
 
 The gnome-keyring D-Bus `.service` ships with the `gnome-keyring` package, which `20-stack.sh`
 installs in the CORE set — there is nothing to install by hand.

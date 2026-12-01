@@ -175,7 +175,8 @@ Tudo é idempotente: detecta o que já existe e pula.
   SELinux `xdm_var_lib_t` para `/var/lib/noctalia-greeter` e aplica `restorecon`.
 - Instala o módulo SELinux local `msbos-loadkeys-dontaudit`, que silencia o falso positivo
   do `loadkeys` no VT da sessão.
-- Desativa `avahi-daemon`, `cups` (o `cups.socket` continua para impressão sob demanda),
+- Habilita `avahi-daemon` quando impressão está selecionada ou CUPS já existe; caso contrário,
+  desativa Avahi. Desativa `cups` (o `cups.socket` continua para impressão sob demanda),
   `sssd`, `fprintd`, `dnf-automatic` (+ timer, mascarado), `systemd-pstore`. O
   `bluetooth` fica habilitado: só sobe quando existe adaptador. As atualizações ficam com o DNF.
 - Religa o `cups.socket` quando o CUPS está instalado (o `disable` do `cups.service` o remove).
@@ -195,12 +196,13 @@ Tudo é idempotente: detecta o que já existe e pula.
 - **Governor**: fixa `performance` no boot somente em desktops **sem bateria**; com bateria,
   deixa o perfil de energia cuidar.
 - **oomd**: aplica `/etc/systemd/oomd.conf` conservador.
-- **tuned**: perfil `latency-performance`.
+- **tuned**: com `tuned-ppd`, usa a API PPD para `performance` apenas sem bateria;
+  sem `tuned-ppd`, aplica `latency-performance`.
 
 ### `50-configs.sh` — configuração final
 
 - **niri**: instala `~/.config/niri/config.kdl` uma única vez e o fallback
-  `/etc/xdg/niri/config.kdl` sempre (com backup).
+  `/etc/niri/config.kdl` sempre (com backup).
 - **Portal do niri**: `~/.config/xdg-desktop-portal/niri-portals.conf` usa o backend GNOME
   (ScreenCast e FileChooser pelo Nautilus) com o GTK como fallback, e roteia a interface
   Secret para o `gnome-keyring`.
@@ -283,7 +285,7 @@ CIL instalados via `semodule`, não arquivos copiados.
 | Tipo | Exemplos | Política |
 |---|---|---|
 | Config pessoal | `niri/config.kdl`, `noctalia/config.toml`, `.zshrc`, `ghostty/config`, `zed/*` | `install_file_once` — nunca sobrescreve |
-| Config do projeto | `/etc/xdg/niri/config.kdl`, tema GTK/dconf, wallpapers, helpers, `xdg-desktop-portal/niri-portals.conf` | `install_file` — atualiza com backup |
+| Config do projeto | `/etc/niri/config.kdl`, tema GTK/dconf, wallpapers, helpers, `xdg-desktop-portal/niri-portals.conf` | `install_file` — atualiza com backup |
 | Estado da GUI | `~/.local/state/noctalia/settings.toml`, plugins | Só instala se ausente |
 | Módulos SELinux | `assets/selinux/*.cil` | Instalados via `semodule` |
 | Helper e skills de agentes | `assets/libexec/msbos-priv`, `assets/polkit/*.policy`, `assets/agents/skills/{msbos,noctalia-plugin}/*` | `install_file` (helper 755 root com `bin_t`, política 644); `references/local.md` uma vez |

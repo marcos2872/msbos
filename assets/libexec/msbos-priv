@@ -107,7 +107,7 @@ PROTEGIDOS_BASE=(
   # stack do msbos
   'NetworkManager(-.*)?' 'greetd(-.*)?' 'niri(-.*)?' 'noctalia(-.*)?'
   'xdg-desktop-portal(-.*)?' 'pipewire(-.*)?' 'wireplumber(-.*)?' 'tuned(-.*)?'
-  'tuned-ppd' 'zram-generator(-.*)?' 'jemalloc' 'udisks2(-.*)?'
+  'tuned-ppd' 'zram-generator(-.*)?' 'jemalloc' 'udisks2(-.*)?' 'flatpak'
   # shell e ferramentas que o projeto garante (zsh do usuário, python3 do REPL)
   'zsh' 'python3'
   # apps GNOME do dia a dia (o desktop que o msbos instala)

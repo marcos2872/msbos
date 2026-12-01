@@ -68,6 +68,31 @@ selecao_contem() {
   return 1
 }
 
+# valida_opcoes — usado pelo instalador e pelo preparo do firstboot.
+valida_opcoes() {
+  case "${AGENTS}" in ask|pi|opencode|none) ;; *) err "agente inválido: ${AGENTS}"; return 1 ;; esac
+  case "${GPU_PROFILE}" in auto|intel|amd|nvidia|hybrid|none) ;; *) err "perfil de GPU inválido: ${GPU_PROFILE}"; return 1 ;; esac
+  case "${NO_GREETER}:${WITH_NIRI_ZOOM}" in 0:0|0:1|1:0|1:1) ;; *) err "NO_GREETER/WITH_NIRI_ZOOM exigem 0 ou 1"; return 1 ;; esac
+  local linha id conhecido
+  local -a ids=()
+  if [[ ${MSBOS_WITH} == all ]]; then
+    MSBOS_WITH=""
+    for linha in "${MSBOS_CATALOGO[@]}"; do
+      MSBOS_WITH+="${MSBOS_WITH:+,}${linha%%|*}"
+    done
+  elif [[ -n ${MSBOS_WITH} && ${MSBOS_WITH} != none ]]; then
+    [[ ${MSBOS_WITH} =~ ^[a-z0-9]+(,[a-z0-9]+)*$ ]] || { err "lista de apps inválida: ${MSBOS_WITH}"; return 1; }
+    IFS=, read -ra ids <<<"${MSBOS_WITH}"
+    for id in "${ids[@]}"; do
+      conhecido=0
+      for linha in "${MSBOS_CATALOGO[@]}"; do
+        [[ ${linha%%|*} == "${id}" ]] && { conhecido=1; break; }
+      done
+      ((conhecido)) || { err "item desconhecido: ${id}"; return 1; }
+    done
+  fi
+}
+
 # tela_selecao — checklist numerado (bash puro: roda em SSH/serial/VT, sem
 # instalar nada). Enter aceita o que está marcado; 'a' marca tudo, 'n' desmarca
 # tudo, números alternam itens. Define MSBOS_WITH (csv) ou "none". No fim
@@ -374,8 +399,8 @@ pergunta_escolha() {
   local msg="$1" ; shift
   local opts=("$@")
   local n=${#opts[@]} i ans=''
-  if [[ ! -t 0 ]]; then
-    log "sem terminal interativo: '${msg}' → ${opts[n - 1]}"
+  if [[ ${YES} == 1 || ! -t 0 ]]; then
+    log "modo não interativo: '${msg}' → ${opts[n - 1]}" >&2
     echo "${opts[n - 1]}"
     return 0
   fi
@@ -438,6 +463,21 @@ resolve_target_user() {
 # user_home <usuário> — imprime o home do usuário
 user_home() {
   getent passwd "$1" | cut -d: -f6
+}
+
+# prepara_home — pais criados pelo install -D também precisam pertencer ao usuário.
+# Não altera modos existentes nem percorre recursivamente arquivos pessoais.
+prepara_home() {
+  local usuario="$1" home grupo d
+  home="$(user_home "${usuario}")"
+  grupo="$(id -gn "${usuario}")"
+  [[ -d ${home} ]] || { err "home de ${usuario} não encontrado"; return 1; }
+  for d in .config .local .local/share .local/state; do
+    # Não transfere ao usuário o dono de um destino arbitrário apontado por symlink.
+    [[ ! -L ${home}/${d} ]] || { err "diretório XDG é symlink: ${home}/${d} — ajuste manual necessário"; return 1; }
+    run_cmd mkdir -p "${home}/${d}"
+    run_cmd chown -h "${usuario}:${grupo}" "${home}/${d}"
+  done
 }
 
 # _backup_dst <dst> — guarda a 1ª versão de um arquivo que vamos sobrescrever

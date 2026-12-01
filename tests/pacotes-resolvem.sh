@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# pacotes-resolvem.sh — os pacotes do 20-stack.sh existem e se resolvem juntos?
+# pacotes-resolvem.sh — pacotes Fedora das etapas 10/20/25 resolvem juntos?
 #
 # O --dry-run não consulta o dnf: um pacote renomeado ou um conflito só
 # apareceria como aviso na máquina do usuário. Aqui extraímos as listas do
@@ -20,7 +20,7 @@ lista() {
       fim = sub(/\).*/, "")
       printf "%s ", $0
       if (fim) exit
-    }' "${STACK}"
+    }' "${2:-${STACK}}"
 }
 
 pkgs=()
@@ -29,6 +29,17 @@ for n in CORE UTILS APPS_GNOME TERM_PKGS; do
   ((${#itens[@]} > 0)) || { echo "erro: lista ${n} não encontrada em ${STACK}" >&2; exit 1; }
   pkgs+=("${itens[@]}")
 done
+
+read -ra itens <<<"$(lista DEV_CLI "${ROOT}/scripts/25-devtools.sh")"
+(("${#itens[@]}" > 0)) || { echo "erro: DEV_CLI ausente" >&2; exit 1; }
+pkgs+=("${itens[@]}")
+# Literais fora dos arrays: cobertura independente do hardware do runner.
+# Terceiros ficam fora; lazydocker tem fallback de release e não existe no Fedora.
+pkgs+=(bluez cups cups-filters avahi tuned-ppd foot podman-docker malcontent
+  iwlwifi-mvm-firmware iwlwifi-mld-firmware iwlwifi-dvm-firmware iwlbluetooth-firmware
+  mesa-dri-drivers microcode_ctl amd-ucode-firmware libva-intel-media-driver
+  gcc gcc-c++ make pkgconf-pkg-config gh python3-ipykernel python3-matplotlib
+  postgresql postgresql-contrib azure-cli qemu-kvm qemu-img virt-manager)
 
 if [[ ${EUID} -eq 0 ]]; then
   cp "${ROOT}/assets/yum.repos.d/copr-ghostty.repo" /etc/yum.repos.d/msbos-copr-ghostty.repo
@@ -39,7 +50,7 @@ fi
 
 echo "checando ${#pkgs[@]} pacotes: ${pkgs[*]}"
 saida="$(LC_ALL=C dnf install --assumeno --setopt=install_weak_deps=0 "${pkgs[@]}" 2>&1 || true)"
-# --assumeno sempre sai com 1; o que separa sucesso de falha é a mensagem
+# Transação recusada sai com 1; pacotes já presentes podem sair com 0.
 if grep -qE 'Operation aborted|Nothing to do' <<<"${saida}" \
    && ! grep -qE 'No match for argument|Problem' <<<"${saida}"; then
   echo "pacotes-resolvem: OK"

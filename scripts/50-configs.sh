@@ -37,6 +37,7 @@ else
   warn "config: /run/user/${TU_UID} ausente — dconf/dbus do usuário podem reclamar"
 fi
 log "config: configurando para o usuário: ${TU} (${TU_HOME})"
+prepara_home "${TU}"
 
 # ─── 1. niri ────────────────────────────────────────────────────────────────
 # Config do USUÁRIO: só instala se não existir (install_file_once) — o niri
@@ -45,7 +46,7 @@ log "config: configurando para o usuário: ${TU} (${TU_HOME})"
 # a personalização de quem mexeu nos atalhos.
 install_file_once "niri/config.kdl" "${TU_HOME}/.config/niri/config.kdl"
 # Fallback de sistema: o msbos é dono dele, pode ser sempre atualizado.
-install_file "niri/config.kdl" "/etc/xdg/niri/config.kdl"
+install_file "niri/config.kdl" "/etc/niri/config.kdl"
 
 # ─── 1a. Portal do niri: seletor de arquivos no GTK ─────────────────────────
 # O niri usa default=gnome;gtk: o backend GNOME faz ScreenCast e FileChooser
@@ -352,7 +353,10 @@ for w in "${MSBOS_ROOT}"/assets/wallpapers/*; do
 done
 
 # ─── 4. greetd — escolhe o greeter disponível ───────────────────────────────
-GREETER_BIN="$(command -v noctalia-greeter-session 2>/dev/null || true)"
+GREETER_BIN=""
+if [[ ${NO_GREETER} != 1 ]]; then
+  GREETER_BIN="$(command -v noctalia-greeter-session 2>/dev/null || true)"
+fi
 if [[ -z ${GREETER_BIN} && ${DRY_RUN} == 1 && ${NO_GREETER} != 1 ]]; then
   GREETER_BIN="/usr/bin/noctalia-greeter-session"   # esperado após a instalação
 fi
@@ -445,7 +449,7 @@ fi
 # helper valida PKEXEC_UID e o staging em /run/user/<uid>, e a regra não
 # libera sudo nem outros usos do helper.
 GREETER_SYNC_READY=0
-if command -v noctalia-greeter >/dev/null 2>&1; then
+if [[ ${NO_GREETER} != 1 ]] && command -v noctalia-greeter >/dev/null 2>&1; then
   if run_cmd noctalia-greeter passwordless-sync enable "${TU}"; then
     GREETER_SYNC_READY=1
     ok "greeter: Auto-Sync sem prompt habilitado para ${TU}"
@@ -598,7 +602,7 @@ fi
 # ─── 9. Permissões dos arquivos do usuário ──────────────────────────────────
 # Só o que existe: zed/jupyter/applications dependem da seleção, e chown num
 # caminho ausente derrubaria a etapa (set -e) numa instalação limpa.
-for d in .config/niri .config/noctalia .config/ghostty .config/autostart \
+for d in .config/niri .config/noctalia .config/ghostty .config/fastfetch .config/autostart \
   .config/gtk-3.0 .config/gtk-4.0 .config/xdg-desktop-portal .config/zed \
   .local/state/noctalia .local/share/noctalia .local/share/jupyter \
   .local/share/msbos .local/share/applications .zshrc; do

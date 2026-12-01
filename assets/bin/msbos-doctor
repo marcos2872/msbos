@@ -282,8 +282,8 @@ fi
 niri_cfg=''
 if [[ -f ${TU_HOME}/.config/niri/config.kdl ]]; then
   niri_cfg="${TU_HOME}/.config/niri/config.kdl"
-elif [[ -f /etc/xdg/niri/config.kdl ]]; then
-  niri_cfg='/etc/xdg/niri/config.kdl'
+elif [[ -f /etc/niri/config.kdl ]]; then
+  niri_cfg='/etc/niri/config.kdl'
 fi
 if [[ -n ${niri_cfg} ]]; then
   ok "config do niri: ${niri_cfg}"
@@ -614,7 +614,7 @@ if have busctl; then
           # o busctl mostra o comm do processo, cortado em 15 caracteres
           gnome-keyring-d*) ok 'Secret Service respondido pelo gnome-keyring' ;;
           oo7-daemon)
-            av 'Secret Service respondido pelo oo7-daemon, não pelo gnome-keyring — mascare oo7-daemon.service (systemctl --user) e reative a sessão'
+            av 'Secret Service respondido pelo oo7-daemon — confira PAM/units e preserve os segredos antes de trocar o cofre (docs/solucao-de-problemas.md)'
             ;;
           *)
             av "Secret Service respondido por '${proc_secret:-?}' em vez do gnome-keyring"

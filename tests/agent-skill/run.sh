@@ -419,7 +419,8 @@ phase1() {
   for p in nautilus gnome-text-editor papers loupe file-roller gnome-system-monitor \
            seahorse showtime ghostty mate-polkit dconf zsh python3 \
            gnome-keyring flatpak zram-generator; do
-    grep -q -- "'$p'" "$HELPER" 2>/dev/null || missing_prot+=("$p")
+    run "$HELPER" --dry-run dnf-remove "$p"
+    [[ $LAST_RC != 0 && $LAST_OUT == *"pacote protegido:"* ]] || missing_prot+=("$p")
   done
   if ((${#missing_prot[@]} == 0)); then
     pass "STATIC-PROTECTED" "protegidos alinhados com o conjunto GNOME/terminal do projeto"

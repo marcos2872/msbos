@@ -17,20 +17,30 @@ log "serviços: usuário-alvo: ${TU} (${TU_HOME})"
 
 off() {  # desativa no boot, se a unit existir
   local s=$1
-  run_cmd systemctl disable "${s}" >/dev/null 2>&1 || true
-  log "serviço: '${s}' desativado no boot"
+  if run_cmd systemctl disable "${s}" >/dev/null 2>&1; then
+    log "serviço: '${s}' desativado no boot"
+  else
+    log "serviço: '${s}' não desativado (ausente ou falha no systemctl)"
+  fi
 }
 
 mask() {  # impede totalmente a inicialização
   local s=$1
-  run_cmd systemctl mask "${s}" >/dev/null 2>&1 || true
-  log "serviço: '${s}' mascarado"
+  if run_cmd systemctl mask "${s}" >/dev/null 2>&1; then
+    log "serviço: '${s}' mascarado"
+  else
+    warn "serviço: falha ao mascarar '${s}'"
+  fi
 }
 
 on() {  # habilita no boot
   local s=$1
-  run_cmd systemctl enable "${s}" >/dev/null 2>&1 || true
-  log "serviço: '${s}' habilitado no boot"
+  if run_cmd systemctl enable "${s}" >/dev/null 2>&1; then
+    log "serviço: '${s}' habilitado no boot"
+  else
+    warn "serviço: falha ao habilitar '${s}'"
+    return 1
+  fi
 }
 
 # ─── 1. Display manager: greetd assume o boot ───────────────────
@@ -45,7 +55,7 @@ if rpm -q sddm >/dev/null 2>&1; then
   off sddm
   mask sddm
 fi
-on greetd
+on greetd || { err 'greetd não habilitado — abortando'; exit 1; }
 # O greetd só tem Alias=display-manager.service, que quem puxa é o
 # graphical.target. O "Minimal Install" sobe em multi-user.target: sem isto o
 # boot para no console de texto e o greeter nunca aparece.
@@ -105,17 +115,18 @@ if [[ -d /sys/fs/selinux ]] && command -v semodule >/dev/null 2>&1; then
 fi
 
 # ─── 3. Daemons dispensáveis num desktop Wayland enxuto ─────────────────────
-# Nota: cups.service sai de cena, mas o cups.socket continua — a impressão
-# segue funcionando sob demanda (socket activation). Esta etapa não desativa o
-# PackageKit (ele só existe com --extras; o 20-stack cuida disso). Discover e
-# notificações continuam quando instalados; atualizações também podem ser feitas
-# pelo Discover ou DNF.
-off avahi-daemon
+# CUPS sobe sob demanda; Avahi mantém a descoberta das impressoras de rede.
+# O teste do pacote também preserva impressão configurada em execução anterior.
+if selecao_contem print || rpm -q cups >/dev/null 2>&1; then
+  on avahi-daemon || true
+else
+  off avahi-daemon
+fi
 off cups
 # disable do cups.service também remove o cups.socket (Also=); com o item
 # "print" o CUPS existe e o socket volta, senão nada imprime
 if rpm -q cups >/dev/null 2>&1; then
-  on cups.socket
+  on cups.socket || true
 fi
 off sssd
 off fprintd
@@ -165,17 +176,19 @@ fi
 # (bluetooth.target), e versões antigas do msbos o desligavam sem hardware,
 # o que deixava um dongle USB plugado depois sem funcionar.
 if rpm -q bluez >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
-  on bluetooth
+  on bluetooth || true
 fi
 
 # ─── 4. Serviços que queremos no boot ───────────────────────────────────────
 if rpm -q tuned-ppd >/dev/null 2>&1; then
-  on tuned-ppd        # perfis de energia (API PPD do tuned, padrão no F44+)
+  on tuned-ppd || true  # API PPD do tuned
 else
-  on power-profiles-daemon
+  on power-profiles-daemon || true
 fi
-on tuned
-on podman.socket   # API do Podman (usada pelo lazydocker)
+on tuned || true
+if rpm -q podman >/dev/null 2>&1; then
+  on podman.socket || true
+fi
 
 # compat: ferramentas que esperam /var/run/docker.sock (lazydocker/docker CLI)
 # (o tmpfiles.d do podman-docker recria o link a cada boot; aqui vale já)
@@ -196,7 +209,10 @@ if rpm -q podman >/dev/null 2>&1; then
   UNIT_USER='/usr/lib/systemd/user/podman.socket'
   WANTS="${TU_HOME}/.config/systemd/user/sockets.target.wants"
   if [[ -f ${UNIT_USER} ]]; then
-    run_cmd install -d -o "${TU}" -g "${TU}" -m 755 "${WANTS}"
+    prepara_home "${TU}"
+    run_cmd mkdir -p "${WANTS}"
+    run_cmd chown "${TU}:$(id -gn "${TU}")" \
+      "${TU_HOME}/.config/systemd" "${TU_HOME}/.config/systemd/user" "${WANTS}"
     run_cmd ln -sf "${UNIT_USER}" "${WANTS}/podman.socket"
     if [[ -d /run/user/${UID_TU} ]] && command -v runuser >/dev/null 2>&1; then
       run_cmd runuser -u "${TU}" -- env "XDG_RUNTIME_DIR=/run/user/${UID_TU}" \
@@ -210,7 +226,7 @@ if rpm -q podman >/dev/null 2>&1; then
 fi
 
 if [[ -f /usr/lib/systemd/system/systemd-oomd.service ]]; then
-  on systemd-oomd
+  on systemd-oomd || true
 else
   log "serviço: systemd-oomd não disponível nesta versão do systemd"
 fi

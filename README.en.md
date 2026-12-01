@@ -42,10 +42,10 @@ numeric RAM target: usage varies with the kernel, drivers, GPU and hardware.
 | Graphical session | **niri** — a scrollable-tiling Wayland compositor |
 | Shell | **Noctalia v5** — bar, launcher, notifications, OSD and lock screen |
 | Login | **greetd** + Noctalia Greeter |
-| Apps | Essential **GNOME** apps (Files, Text Editor, Papers, Loupe, File Roller, Monitor) + whatever you pick in the installer's **selection screen** (editors, office, browser, databases, cloud…) |
+| Apps | Essential **GNOME** apps (Files, Text Editor, Papers, Loupe, File Roller, Showtime, Decibels, Calculator, Monitor, Disks) + whatever you pick in the installer's **selection screen** (editors, office, browser, databases, cloud…) |
 | App theme | **GNOME dark** (libadwaita via dconf) |
 | Terminal | translucent **ghostty** (COPR) + **zsh** with autocomplete + lean **fastfetch** |
-| Dev | Rust (rustup), Node LTS via nvm, gcc/make, GitHub CLI, CLI kit (rg/fd/bat/jq/delta/btop/direnv…), KVM/libvirt, optional AI agent (`--agents`) |
+| Dev | Tools from the **selection screen**, already checked by default: gcc/make, CLI kit (rg/fd/bat/jq/delta/btop/direnv…), Rust (rustup), Node LTS via nvm, GitHub CLI, KVM/libvirt; editors and the optional AI agent (`--agents`) |
 
 ## Requirements
 
@@ -114,14 +114,17 @@ Every document has a Portuguese version without the `.en.md` suffix (for example
 in Portuguese and English, published by GitHub Pages on every push to `main`.
 
 The [`web/`](web/) folder is the site's source; it is **generated** from the Markdown in
-`docs/`, which stays the source of the text — no CDN, no external dependencies:
+`docs/` (which stays the source of the text) and from [`web/landing.toml`](web/landing.toml),
+which holds the landing page copy — the app catalog is read from `lib/common.sh`. No CDN, no
+external dependencies:
 
 ```bash
 python3 web/build.py       # regenerate the pages in web/
 ```
 
-Open `web/index.html` in a browser. Edit the `.md` files (or `web/assets/css/site.css` for the
-visuals) and run the build again; do not hand-edit the generated `.html`.
+Open `web/index.html` in a browser. Edit the `.md` files (or `web/landing.toml` for the landing
+page, and `web/assets/css/site.css` for the visuals) and run the build again; do not hand-edit
+the generated `.html`.
 
 ## License
 

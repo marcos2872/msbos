@@ -31,15 +31,20 @@ flowchart LR
 install.sh              # orquestrador: flags, sudo, ordem das etapas, estado
 bootstrap.sh            # baixa o repositório (.tar.gz) e chama o install.sh
 lib/common.sh           # logs, dry-run, backups, usuário-alvo, helpers de arquivo
+scripts/00-migrate-names.sh # migração de instalação antiga (no-op em instalação nova)
 scripts/10-gpu.sh       # detecção de GPU + drivers
 scripts/20-stack.sh     # pacotes do stack, apps GNOME, terminal ghostty
 scripts/25-devtools.sh  # gcc, Rust, Node/nvm, pnpm/yarn, virtualização
 scripts/30-services.sh  # greetd, daemons, tuned/oomd, podman rootless, SELinux
 scripts/40-tuning.sh    # zram, sysctl, btrfs, governor, oomd
 scripts/50-configs.sh   # niri, Noctalia, tema dark, greetd, wallpapers, Zed, zsh
+scripts/55-niri-zoom.sh # opt-in: compila o fork do niri com zoom por output
 scripts/60-agent-skill.sh # helper privilegiado (polkit), listas de root e skill de agentes
+scripts/99-cleanup-legacy.sh # remove artefatos das gerações anteriores (no-op em instalação nova)
 assets/                 # arquivos instalados (configs, helpers, units, wallpapers)
-.github/workflows/ci.yml# bash -n, shellcheck e dry-run no Fedora 44
+tests/                  # regressões da base mínima, rename-guard, pacotes, agent-skill
+kickstart/              # exemplo de %post para instalação desatendida
+.github/workflows/ci.yml # sete jobs: bash -n, shellcheck, dry-run, pacotes, rebranding, skill e site
 ```
 
 ### O que cada arquivo faz
@@ -327,13 +332,15 @@ CIL instalados via `semodule`, não arquivos copiados.
 
 ## Verificação e CI
 
-Não há `package.json`, `Makefile` ou testes automatizados no repo. A verificação local é:
+Não há `package.json`, `Makefile` nem suíte de testes unitários; o que existe são scripts de
+regressão em `tests/` (base mínima, `settings.toml` do Noctalia, pacotes do dnf, rebranding e a
+skill de agentes). A verificação local é:
 
 ```bash
 # bash -n com vários arquivos só valida o PRIMEIRO (os demais viram $1, $2...).
 # Por isso o loop, e o filtro de shebang (assets/bin/msbos-seapplet é Python).
 scripts=()
-for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/* assets/niri-zoom/*.sh; do
   first="$(head -n1 "$f")"
   case "$first" in
     *bash*|*'/sh'*|*dash*|*ksh*) scripts+=("$f") ;;
@@ -342,6 +349,9 @@ done
 for f in "${scripts[@]}"; do bash -n "$f" || exit 1; done
 
 shellcheck -S warning "${scripts[@]}"
+bash tests/base-minima-regressoes.sh   # exige util-linux-script
+./tests/noctalia-settings-guard.sh
+./tests/pacotes-resolvem.sh           # consulta o dnf; lento, roda no CI
 ./install.sh --dry-run
 ```
 

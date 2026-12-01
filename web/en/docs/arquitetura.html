@@ -58,15 +58,20 @@
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span></div><pre><code>install.sh              # orchestrator: flags, sudo, step order, state
 bootstrap.sh            # downloads the repository (.tar.gz) and calls install.sh
 lib/common.sh           # logs, dry-run, backups, target user, file helpers
+scripts/00-migrate-names.sh # migrate an old install (no-op on a fresh install)
 scripts/10-gpu.sh       # GPU detection + drivers
 scripts/20-stack.sh     # stack packages, GNOME apps, ghostty terminal
 scripts/25-devtools.sh  # gcc, Rust, Node/nvm, pnpm/yarn, virtualization
 scripts/30-services.sh  # greetd, daemons, tuned/oomd, rootless podman, SELinux
 scripts/40-tuning.sh    # zram, sysctls, btrfs, governor, oomd
 scripts/50-configs.sh   # niri, Noctalia, dark theme, greetd, wallpapers, Zed, zsh
+scripts/55-niri-zoom.sh # opt-in: builds the niri fork with per-output zoom
 scripts/60-agent-skill.sh # privileged helper (polkit), root lists and agent skill
+scripts/99-cleanup-legacy.sh # removes artifacts from earlier generations (no-op on a fresh install)
 assets/                 # installed files (configs, helpers, units, wallpapers)
-.github/workflows/ci.yml# bash -n, shellcheck and dry-run on Fedora 44</code></pre></div>
+tests/                  # minimal base regressions, rename-guard, packages, agent skill
+kickstart/              # example %post for unattended installs
+.github/workflows/ci.yml # seven jobs: bash -n, shellcheck, dry-run, packages, rebranding, skill and site</code></pre></div>
 <h3 id="what-each-file-does">What each file does</h3>
 <ul><li><strong><code>install.sh</code></strong> — parses flags, exports variables, re-executes with <code>sudo</code> when needed (except in <code>--dry-run</code>), discovers the steps, runs them one by one and records success in <code>/var/lib/msbos/steps/</code>. If a step fails, it prints the exit code, the history and how to resume.</li><li><strong><code>bootstrap.sh</code></strong> — downloads the repository as a <code>.tar.gz</code>, extracts it to a temporary directory and calls <code>install.sh</code>. No <code>git</code> required; accepts <code>MSBOS_REF</code>, <code>MSBOS_REPO</code>, <code>MSBOS_URL</code> and <code>MSBOS_KEEP</code>.</li><li><strong><code>lib/common.sh</code></strong> — sourced by every step. Provides logs, <code>run_cmd</code>/<code>run_sh</code> (respect <code>DRY_RUN</code>), <code>exige_ok</code> (gate for destructive operations), <code>require_fedora</code>, <code>resolve_target_user</code>, <code>user_home</code>, <code>install_file</code>, <code>install_file_once</code> and <code>render_file</code>.</li></ul>
 <h2 id="libcommonsh"><code>lib/common.sh</code></h2>
@@ -107,11 +112,11 @@ assets/                 # installed files (configs, helpers, units, wallpapers)
 <h2 id="project-decisions">Project decisions</h2>
 <div class="table-wrap"><table><thead><tr><th>Decision</th><th>Reason</th></tr></thead><tbody><tr><td><strong>Route C</strong> (script over an existing Fedora)</td><td>No ISO, no build infrastructure; uses the already-installed base and hardware</td></tr><tr><td><strong>GNOME apps</strong></td><td>Everyday apps come from GNOME (GTK/libadwaita), which keeps the look consistent and drops Qt/KIO from the system</td></tr><tr><td><strong>GNOME dark</strong></td><td>libadwaita ignores user themes by design; what counts is <code>color-scheme</code></td></tr><tr><td><strong>Noctalia in two layers</strong></td><td>Style in <code>config.toml</code>, GUI state in <code>settings.toml</code>; GUI customization survives</td></tr><tr><td><strong>Personal configs only once</strong></td><td>Re-running the installer does not eat shortcuts, themes and user tweaks</td></tr><tr><td><strong>Nothing is stopped in the live session</strong></td><td>Avoids killing the installer and the session in the middle of a dnf transaction</td></tr><tr><td><strong>No automatic updates</strong></td><td>The user controls when to update (<code>dnf-automatic</code> is disabled)</td></tr></tbody></table></div>
 <h2 id="verification-and-ci">Verification and CI</h2>
-<p>There is no <code>package.json</code>, <code>Makefile</code> or automated test suite in the repo. Local verification is:</p>
+<p>There is no <code>package.json</code>, <code>Makefile</code> or unit test suite; what exists are regression scripts in <code>tests/</code> (minimal base, Noctalia's <code>settings.toml</code>, dnf packages, rebranding and the agent skill). Local verification is:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code># "bash -n f1 f2 f3" only validates the FIRST file (the others become $1, $2...).
 # Hence the loop and the shebang filter (assets/bin/msbos-seapplet is Python).
 scripts=()
-for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/* assets/niri-zoom/*.sh; do
   first="$(head -n1 "$f")"
   case "$first" in
     *bash*|*'/sh'*|*dash*|*ksh*) scripts+=("$f") ;;
@@ -120,6 +125,9 @@ done
 for f in "${scripts[@]}"; do bash -n "$f" || exit 1; done
 
 shellcheck -S warning "${scripts[@]}"
+bash tests/base-minima-regressoes.sh   # needs util-linux-script
+./tests/noctalia-settings-guard.sh
+./tests/pacotes-resolvem.sh           # queries dnf; slow, runs in CI
 ./install.sh --dry-run</code></pre></div>
 <p>CI in <code>.github/workflows/ci.yml</code> runs seven jobs on every push/PR — four in a <code>fedora:45</code> container, one more on <code>fedora:45</code> for the agent skill, and the rebranding and site jobs directly on the runner:</p>
 <ol><li><strong>syntax</strong> — <code>bash -n</code> on every file with a shell shebang (one file at a time).</li><li><strong>lint</strong> — <code>shellcheck -S warning</code>.</li><li><strong>dry-run</strong> — creates a <code>ci</code> user (UID 1000) and runs <code>./install.sh --dry-run --user ci</code>, also with <code>--with-niri-zoom</code> (step <code>55</code> validates the assets without network or builds).</li><li><strong>pacotes</strong> — <code>tests/pacotes-resolvem.sh</code>: the <code>20-stack.sh</code> lists (with the ghostty COPR) go through a <code>dnf install --assumeno</code>, which flags a missing name or a conflict.</li><li><strong>rebranding</strong> — <code>tests/rename-guard.sh</code>: blocks the old names outside the migration/detection scripts and the historical documentation.</li><li><strong>agent-skill</strong> — phase 1 of <code>tests/agent-skill/run.sh</code>: validates the privileged helper assets and the <code>msbos-priv</code> argument matrix, without root.</li><li><strong>site</strong> — runs <code>python3 web/build.py</code> (checks links and anchors in the generated pages) and fails if the committed <code>.html</code> in <code>web/</code> is out of date with the <code>.md</code>.</li></ol>
@@ -129,7 +137,7 @@ shellcheck -S warning "${scripts[@]}"
 # 60-foo.sh — what the step does.
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." &amp;&amp; pwd)/lib/common.sh"
-require_fedora</code></pre></div></li><li>Use <code>run_cmd</code>/<code>run_sh</code> for anything that changes the system and <code>install_file</code>/ <code>install_file_once</code>/<code>render_file</code> for files. Never <code>cp</code> directly.</li><li>Respect <code>DRY_RUN</code>, <code>YES</code>, <code>SKIP_REMOVE</code>, <code>TARGET_USER</code> and <code>GPU_PROFILE</code> when relevant.</li><li>End with <code>ok "..."</code>; essential failures use <code>err ...; exit 1</code>; optional packages use <code>|| warn ...</code>.</li><li><p>Test:</p>
+require_fedora</code></pre></div></li><li>Use <code>run_cmd</code>/<code>run_sh</code> for anything that changes the system and <code>install_file</code>/ <code>install_file_once</code>/<code>render_file</code> for files. Never <code>cp</code> directly.</li><li>Respect <code>DRY_RUN</code>, <code>YES</code>, <code>TARGET_USER</code> and <code>GPU_PROFILE</code> when relevant.</li><li>End with <code>ok "..."</code>; essential failures use <code>err ...; exit 1</code>; optional packages use <code>|| warn ...</code>.</li><li><p>Test:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>DRY_RUN=1 bash scripts/60-foo.sh
 bash -n scripts/60-foo.sh
 shellcheck -S warning scripts/60-foo.sh

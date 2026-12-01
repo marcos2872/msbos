@@ -45,7 +45,7 @@
         <span class="eyebrow">msbos · Uso diário</span>
         <h1>Uso diário</h1>
         <p>Atalhos do niri, Noctalia, tema, wallpapers e greeter.</p>
-        <div class="doc-meta"><span>11 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/uso.md" rel="noopener">Ver no GitHub</a></div>
+        <div class="doc-meta"><span>12 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/uso.md" rel="noopener">Ver no GitHub</a></div>
       </header>
       <div class="prose">
 
@@ -114,7 +114,7 @@ OS: msbos (base Fedora Linux 45) x86_64</code></pre></div>
 <div class="table-wrap"><table><thead><tr><th>Tipo</th><th>App</th></tr></thead><tbody><tr><td>Navegador (http/https)</td><td>Brave</td></tr><tr><td>Gerenciador de arquivos</td><td>Arquivos (Nautilus)</td></tr><tr><td>Editor de texto</td><td>Editor de Texto (GNOME)</td></tr><tr><td>Imagens</td><td>Loupe</td></tr><tr><td>PDF</td><td>Papers</td></tr><tr><td>Vídeo</td><td>Showtime</td></tr><tr><td>Áudio</td><td>Decibels</td></tr><tr><td>Compactados</td><td>File Roller</td></tr></tbody></table></div>
 <p>Para trocar, use <code>xdg-settings</code>/<code>xdg-mime</code>. O instalador define esses padrões e os reaplica quando você roda a etapa <code>50-configs.sh</code> (ou o <code>install.sh</code>) de novo.</p>
 <h2 id="apps-opcionais-a-tela-de-seleção">Apps opcionais: a tela de seleção</h2>
-<p>O msbos instala por padrão <strong>só o sistema</strong>: sessão (niri + Noctalia), áudio, rede, portais, tema dark, terminal (ghostty), shell e os apps GNOME que resolvem os arquivos do dia a dia — <strong>Arquivos</strong>, <strong>Editor de Texto</strong>, <strong>Papers</strong>, <strong>Loupe</strong>, <strong>File Roller</strong>, <strong>Monitor do Sistema</strong> e o <strong>Showtime</strong>. Sem eles o duplo-clique abriria "Abrir com" vazio.</p>
+<p>O msbos instala por padrão <strong>só o sistema</strong>: sessão (niri + Noctalia), áudio, rede, portais, tema dark, terminal (ghostty), shell e os apps GNOME que resolvem os arquivos do dia a dia — <strong>Arquivos</strong>, <strong>Editor de Texto</strong>, <strong>Papers</strong>, <strong>Loupe</strong>, <strong>File Roller</strong>, <strong>Showtime</strong>, <strong>Decibels</strong>, <strong>Calculadora</strong>, <strong>Monitor do Sistema</strong> e <strong>Discos</strong>, além do cofre (<strong>Senhas e Chaves</strong>) e do agente polkit. Sem eles o duplo-clique abriria "Abrir com" vazio.</p>
 <p>Todo o resto é escolhido na hora de instalar. Com terminal, o <code>install.sh</code> abre uma tela:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span></div><pre><code>── Apps opcionais ──
   Escritório, navegador e extras
@@ -129,7 +129,7 @@ OS: msbos (base Fedora Linux 45) x86_64</code></pre></div>
   a = todos · n = nenhum · Enter confirma</code></pre></div>
 <ul><li><strong>↑ / ↓</strong> movem o cursor (o <code>&gt;</code> marca a linha atual; <code>k</code>/<code>j</code> também valem);</li><li><strong>Espaço</strong> marca ou desmarca o item sob o cursor;</li><li><strong>a</strong> marca tudo, <strong>n</strong> desmarca tudo;</li><li><strong>Enter</strong> confirma o que está marcado, <strong>Ctrl+C</strong> aborta a instalação.</li></ul>
 <p>A tela é desenhada em bash puro (sem <code>dialog</code>/<code>newt</code>): funciona em SSH, serial e VT.</p>
-<p>Depois dos 28 apps a mesma tela faz duas escolhas únicas, também com <code>↑↓</code> e Espaço:</p>
+<p>Depois dos 19 apps a mesma tela faz duas escolhas únicas, também com <code>↑↓</code> e Espaço:</p>
 <ul><li><strong>Agente de IA</strong>: <code>pi</code> (Pi + <code>agents-config</code> na branch <code>pi</code>), <code>opencode</code> (CLI do OpenCode + <code>agents-config</code> na branch <code>main</code>) ou <strong>nenhum</strong> (o padrão). O escolhido é instalado na etapa <code>25-devtools.sh</code>, junto do <code>sync</code> do repositório de configurações. Se você já tem um checkout do <code>agents-config</code> registrado no pi (por exemplo <code>~/Projetos/agents-config</code>), o instalador usa esse — não cria uma segunda cópia — e só roda o <code>sync</code> se ele já estiver na branch certa: sua branch de trabalho nunca é trocada.</li><li><strong>Niri</strong>: <strong>padrão</strong> (o pacote do Fedora, já marcado) ou <strong>com zoom</strong> (o fork do msbos em <code>/usr/local/bin/niri</code>, compilado em container — ver <a href="#zoom-do-niri-opcional">zoom do niri</a>).</li></ul>
 <p>O que já vem marcado é o perfil de desenvolvedor: kit CLI, compiladores, Rust, Node, Python (com <code>uv</code>), GitHub CLI, cliente PostgreSQL (<code>psql</code>, <code>pg_dump</code>, <code>pg_restore</code>), Azure CLI, AWS CLI v2, contêineres (podman + lazydocker) e virtualização (QEMU/KVM + libvirt + virt-manager). <strong>Editores</strong> (Zed, VS Code) e <strong>DataGrip</strong> vêm desmarcados: são escolha sua.</p>
 <p>Sem terminal (CI, kickstart, <code>--yes</code>) a tela não aparece e valem esses mesmos padrões. Para escolher sem interação:</p>

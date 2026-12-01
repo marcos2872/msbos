@@ -42,10 +42,10 @@ meta numérica de RAM: o consumo varia com o kernel, os drivers, a GPU e o hardw
 | Sessão gráfica | **niri** — compositor Wayland com tiling rolável |
 | Shell | **Noctalia v5** — barra, launcher, notificações, OSD e lock screen |
 | Login | **greetd** + Noctalia Greeter |
-| Apps | Apps **GNOME** essenciais (Arquivos, Text Editor, Papers, Loupe, File Roller, Monitor) + o que você marcar na **tela de seleção** (editores, escritório, navegador, bancos, nuvem…) |
+| Apps | Apps **GNOME** essenciais (Arquivos, Editor de Texto, Papers, Loupe, File Roller, Showtime, Decibels, Calculadora, Monitor, Discos) + o que você marcar na **tela de seleção** (editores, escritório, navegador, bancos, nuvem…) |
 | Tema dos apps | **dark do GNOME** (libadwaita via dconf) |
 | Terminal | **ghostty** translúcido (COPR) + **zsh** com autocomplete + **fastfetch** enxuto |
-| Dev | Rust (rustup), Node LTS via nvm, gcc/make, GitHub CLI, kit CLI (rg/fd/bat/jq/delta/btop/direnv…), KVM/libvirt, agente de IA opcional (`--agents`) |
+| Dev | Ferramentas da **tela de seleção**, já marcadas por padrão: gcc/make, kit CLI (rg/fd/bat/jq/delta/btop/direnv…), Rust (rustup), Node LTS via nvm, GitHub CLI, KVM/libvirt; editores e agente de IA opcionais (`--agents`) |
 
 ## Requisitos
 
@@ -113,15 +113,18 @@ Toda a documentação tem versão em inglês com sufixo `.en.md` (por exemplo,
 **<https://marcos2872.github.io/msbos/>** — apresentação do projeto e documentação em HTML, em
 português e inglês, publicada pelo GitHub Pages a cada push na `main`.
 
-A pasta [`web/`](web/) é a fonte do site; ele é **gerado** a partir dos Markdown de `docs/`,
-que continuam sendo a fonte do texto, sem CDN e sem dependência externa:
+A pasta [`web/`](web/) é a fonte do site; ele é **gerado** a partir dos Markdown de `docs/`
+(que continuam sendo a fonte do texto) e de [`web/landing.toml`](web/landing.toml), que guarda
+os textos da página inicial — o catálogo de apps é lido do `lib/common.sh`. Sem CDN e sem
+dependência externa:
 
 ```bash
 python3 web/build.py       # regenera as páginas em web/
 ```
 
-Abra `web/index.html` no navegador. Edite o `.md` (ou `web/assets/css/site.css` para o visual)
-e rode o build de novo; não edite os `.html` gerados à mão.
+Abra `web/index.html` no navegador. Edite o `.md` (ou `web/landing.toml` para a página inicial,
+e `web/assets/css/site.css` para o visual) e rode o build de novo; não edite os `.html` gerados
+à mão.
 
 ## Licença
 

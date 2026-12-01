@@ -269,8 +269,9 @@ them when you run the `50-configs.sh` step (or `install.sh`) again.
 
 By default the msbos installs **only the system**: session (niri + Noctalia), audio, network,
 portals, dark theme, terminal (ghostty), shell and the GNOME apps that handle everyday files —
-**Files**, **Text Editor**, **Papers**, **Loupe**, **File Roller**, **System Monitor** and
-**Showtime**. Without them a double-click would open an empty "Open with".
+**Files**, **Text Editor**, **Papers**, **Loupe**, **File Roller**, **Showtime**, **Decibels**,
+**Calculator**, **System Monitor** and **Disks**, plus the keyring (**Passwords and Keys**) and
+the polkit agent. Without them a double-click would open an empty "Open with".
 
 Everything else is chosen at install time. With a terminal, `install.sh` opens a screen:
 
@@ -295,7 +296,7 @@ Everything else is chosen at install time. With a terminal, `install.sh` opens a
 
 The screen is drawn in plain bash (no `dialog`/`newt`): it works over SSH, serial and a VT.
 
-After the 28 apps the same screen makes two single choices, also with `↑↓` and Space:
+After the 19 apps the same screen makes two single choices, also with `↑↓` and Space:
 
 - **AI agent**: `pi` (Pi + `agents-config` from the `pi` branch), `opencode` (OpenCode CLI +
   `agents-config` from `main`) or **none** (the default). The chosen one is installed by the

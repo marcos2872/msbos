@@ -45,7 +45,7 @@
         <span class="eyebrow">msbos · Daily use</span>
         <h1>Daily use</h1>
         <p>niri shortcuts, Noctalia, theme, wallpapers and greeter.</p>
-        <div class="doc-meta"><span>10 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/uso.en.md" rel="noopener">View on GitHub</a></div>
+        <div class="doc-meta"><span>11 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/uso.en.md" rel="noopener">View on GitHub</a></div>
       </header>
       <div class="prose">
 
@@ -112,7 +112,7 @@ OS: msbos (base Fedora Linux 45) x86_64</code></pre></div>
 <div class="table-wrap"><table><thead><tr><th>Type</th><th>App</th></tr></thead><tbody><tr><td>Browser (http/https)</td><td>Brave</td></tr><tr><td>File manager</td><td>Files (Nautilus)</td></tr><tr><td>Text editor</td><td>Text Editor (GNOME)</td></tr><tr><td>Images</td><td>Loupe</td></tr><tr><td>PDF</td><td>Papers</td></tr><tr><td>Video</td><td>Showtime</td></tr><tr><td>Audio</td><td>Decibels</td></tr><tr><td>Archives</td><td>File Roller</td></tr></tbody></table></div>
 <p>To change them, use <code>xdg-settings</code>/<code>xdg-mime</code>. The installer sets these defaults and reapplies them when you run the <code>50-configs.sh</code> step (or <code>install.sh</code>) again.</p>
 <h2 id="optional-apps-the-selection-screen">Optional apps: the selection screen</h2>
-<p>By default the msbos installs <strong>only the system</strong>: session (niri + Noctalia), audio, network, portals, dark theme, terminal (ghostty), shell and the GNOME apps that handle everyday files — <strong>Files</strong>, <strong>Text Editor</strong>, <strong>Papers</strong>, <strong>Loupe</strong>, <strong>File Roller</strong>, <strong>System Monitor</strong> and <strong>Showtime</strong>. Without them a double-click would open an empty "Open with".</p>
+<p>By default the msbos installs <strong>only the system</strong>: session (niri + Noctalia), audio, network, portals, dark theme, terminal (ghostty), shell and the GNOME apps that handle everyday files — <strong>Files</strong>, <strong>Text Editor</strong>, <strong>Papers</strong>, <strong>Loupe</strong>, <strong>File Roller</strong>, <strong>Showtime</strong>, <strong>Decibels</strong>, <strong>Calculator</strong>, <strong>System Monitor</strong> and <strong>Disks</strong>, plus the keyring (<strong>Passwords and Keys</strong>) and the polkit agent. Without them a double-click would open an empty "Open with".</p>
 <p>Everything else is chosen at install time. With a terminal, <code>install.sh</code> opens a screen:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span></div><pre><code>── Apps opcionais ──
   Escritório, navegador e extras
@@ -127,7 +127,7 @@ OS: msbos (base Fedora Linux 45) x86_64</code></pre></div>
   a = todos · n = nenhum · Enter confirma</code></pre></div>
 <ul><li><strong>↑ / ↓</strong> move the cursor (the <code>&gt;</code> marks the current line; <code>k</code>/<code>j</code> work too);</li><li><strong>Space</strong> toggles the item under the cursor;</li><li><strong>a</strong> selects all, <strong>n</strong> clears all;</li><li><strong>Enter</strong> confirms whatever is checked, <strong>Ctrl+C</strong> aborts the installation.</li></ul>
 <p>The screen is drawn in plain bash (no <code>dialog</code>/<code>newt</code>): it works over SSH, serial and a VT.</p>
-<p>After the 28 apps the same screen makes two single choices, also with <code>↑↓</code> and Space:</p>
+<p>After the 19 apps the same screen makes two single choices, also with <code>↑↓</code> and Space:</p>
 <ul><li><strong>AI agent</strong>: <code>pi</code> (Pi + <code>agents-config</code> from the <code>pi</code> branch), <code>opencode</code> (OpenCode CLI + <code>agents-config</code> from <code>main</code>) or <strong>none</strong> (the default). The chosen one is installed by the <code>25-devtools.sh</code> step, together with the config repo's <code>sync</code>. If you already have an <code>agents-config</code> checkout registered in pi (say <code>~/Projetos/agents-config</code>), the installer uses that one — it does not create a second copy — and only runs <code>sync</code> when it is already on the right branch: your working branch is never switched.</li><li><strong>Niri</strong>: <strong>standard</strong> (the Fedora package, already selected) or <strong>with zoom</strong> (the msbos fork in <code>/usr/local/bin/niri</code>, built in a container — see <a href="#optional-niri-zoom">niri zoom</a>).</li></ul>
 <p>What comes checked is the developer profile: CLI kit, compilers, Rust, Node, Python (with <code>uv</code>), GitHub CLI, PostgreSQL client (<code>psql</code>, <code>pg_dump</code>, <code>pg_restore</code>), Azure CLI, AWS CLI v2, containers (podman + lazydocker) and virtualization (QEMU/KVM + libvirt + virt-manager). <strong>Editors</strong> (Zed, VS Code) and <strong>DataGrip</strong> start unchecked: they are your call.</p>
 <p>Without a terminal (CI, kickstart, <code>--yes</code>) the screen does not appear and those same defaults apply. To choose non-interactively:</p>

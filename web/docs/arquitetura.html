@@ -45,7 +45,7 @@
         <span class="eyebrow">msbos · Arquitetura</span>
         <h1>Arquitetura e etapas</h1>
         <p>Fluxo dos scripts, as etapas, lib/common.sh e assets.</p>
-        <div class="doc-meta"><span>13 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/arquitetura.md" rel="noopener">Ver no GitHub</a></div>
+        <div class="doc-meta"><span>14 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/arquitetura.md" rel="noopener">Ver no GitHub</a></div>
       </header>
       <div class="prose">
 
@@ -58,15 +58,20 @@
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">texto</span></div><pre><code>install.sh              # orquestrador: flags, sudo, ordem das etapas, estado
 bootstrap.sh            # baixa o repositório (.tar.gz) e chama o install.sh
 lib/common.sh           # logs, dry-run, backups, usuário-alvo, helpers de arquivo
+scripts/00-migrate-names.sh # migração de instalação antiga (no-op em instalação nova)
 scripts/10-gpu.sh       # detecção de GPU + drivers
 scripts/20-stack.sh     # pacotes do stack, apps GNOME, terminal ghostty
 scripts/25-devtools.sh  # gcc, Rust, Node/nvm, pnpm/yarn, virtualização
 scripts/30-services.sh  # greetd, daemons, tuned/oomd, podman rootless, SELinux
 scripts/40-tuning.sh    # zram, sysctl, btrfs, governor, oomd
 scripts/50-configs.sh   # niri, Noctalia, tema dark, greetd, wallpapers, Zed, zsh
+scripts/55-niri-zoom.sh # opt-in: compila o fork do niri com zoom por output
 scripts/60-agent-skill.sh # helper privilegiado (polkit), listas de root e skill de agentes
+scripts/99-cleanup-legacy.sh # remove artefatos das gerações anteriores (no-op em instalação nova)
 assets/                 # arquivos instalados (configs, helpers, units, wallpapers)
-.github/workflows/ci.yml# bash -n, shellcheck e dry-run no Fedora 44</code></pre></div>
+tests/                  # regressões da base mínima, rename-guard, pacotes, agent-skill
+kickstart/              # exemplo de %post para instalação desatendida
+.github/workflows/ci.yml # sete jobs: bash -n, shellcheck, dry-run, pacotes, rebranding, skill e site</code></pre></div>
 <h3 id="o-que-cada-arquivo-faz">O que cada arquivo faz</h3>
 <ul><li><strong><code>install.sh</code></strong> — parseia as flags, exporta as variáveis, reexecuta com <code>sudo</code> quando necessário (exceto em <code>--dry-run</code>), descobre as etapas, executa uma a uma e registra o sucesso em <code>/var/lib/msbos/steps/</code>. Se uma etapa falhar, mostra o código, o histórico e como retomar.</li><li><strong><code>bootstrap.sh</code></strong> — baixa o repositório como <code>.tar.gz</code>, extrai em um diretório temporário e chama o <code>install.sh</code>. Não precisa de <code>git</code>; aceita <code>MSBOS_REF</code>, <code>MSBOS_REPO</code>, <code>MSBOS_URL</code> e <code>MSBOS_KEEP</code>.</li><li><strong><code>lib/common.sh</code></strong> — carregado por todas as etapas. Define logs, <code>run_cmd</code>/<code>run_sh</code> (respeitam <code>DRY_RUN</code>), <code>exige_ok</code> (portão de operações destrutivas), <code>require_fedora</code>, <code>resolve_target_user</code>, <code>user_home</code>, <code>install_file</code>, <code>install_file_once</code> e <code>render_file</code>.</li></ul>
 <h2 id="libcommonsh"><code>lib/common.sh</code></h2>
@@ -107,11 +112,11 @@ assets/                 # arquivos instalados (configs, helpers, units, wallpape
 <h2 id="decisões-de-projeto">Decisões de projeto</h2>
 <div class="table-wrap"><table><thead><tr><th>Decisão</th><th>Motivo</th></tr></thead><tbody><tr><td><strong>Rota C</strong> (script sobre Fedora existente)</td><td>Sem ISO, sem infraestrutura de build; usa a base e o hardware já instalados</td></tr><tr><td><strong>Apps GNOME</strong></td><td>Os apps do dia a dia vêm do GNOME (GTK/libadwaita), o que mantém o visual consistente e dispensa Qt/KIO no sistema</td></tr><tr><td><strong>Dark do GNOME</strong></td><td>libadwaita ignora tema de usuário por design; o que vale é o <code>color-scheme</code></td></tr><tr><td><strong>Noctalia em duas camadas</strong></td><td>Estilo no <code>config.toml</code>, estado da GUI no <code>settings.toml</code>; personalização da GUI sobrevive</td></tr><tr><td><strong>Configs pessoais uma vez</strong></td><td>Uma reexecução do instalador não come atalhos, temas e ajustes do usuário</td></tr><tr><td><strong>Nada é parado na sessão viva</strong></td><td>Evita derrubar o instalador e a sessão no meio de uma transação dnf</td></tr><tr><td><strong>Sem atualização automática</strong></td><td>O usuário controla quando atualizar (o <code>dnf-automatic</code> é desativado)</td></tr></tbody></table></div>
 <h2 id="verificação-e-ci">Verificação e CI</h2>
-<p>Não há <code>package.json</code>, <code>Makefile</code> ou testes automatizados no repo. A verificação local é:</p>
+<p>Não há <code>package.json</code>, <code>Makefile</code> nem suíte de testes unitários; o que existe são scripts de regressão em <code>tests/</code> (base mínima, <code>settings.toml</code> do Noctalia, pacotes do dnf, rebranding e a skill de agentes). A verificação local é:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code># bash -n com vários arquivos só valida o PRIMEIRO (os demais viram $1, $2...).
 # Por isso o loop, e o filtro de shebang (assets/bin/msbos-seapplet é Python).
 scripts=()
-for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/* assets/niri-zoom/*.sh; do
   first="$(head -n1 "$f")"
   case "$first" in
     *bash*|*'/sh'*|*dash*|*ksh*) scripts+=("$f") ;;
@@ -120,6 +125,9 @@ done
 for f in "${scripts[@]}"; do bash -n "$f" || exit 1; done
 
 shellcheck -S warning "${scripts[@]}"
+bash tests/base-minima-regressoes.sh   # exige util-linux-script
+./tests/noctalia-settings-guard.sh
+./tests/pacotes-resolvem.sh           # consulta o dnf; lento, roda no CI
 ./install.sh --dry-run</code></pre></div>
 <p>O CI em <code>.github/workflows/ci.yml</code> roda sete jobs a cada push/PR — quatro em um container <code>fedora:45</code>, um também em <code>fedora:45</code> para a skill de agentes, e o do rebranding e o do site direto no runner:</p>
 <ol><li><strong>sintaxe</strong> — <code>bash -n</code> em todos os arquivos com shebang shell (um por vez).</li><li><strong>lint</strong> — <code>shellcheck -S warning</code>.</li><li><strong>dry-run</strong> — cria um usuário <code>ci</code> (UID 1000) e roda <code>./install.sh --dry-run --user ci</code>, também com <code>--with-niri-zoom</code> (a etapa <code>55</code> valida os assets sem rede nem compilação).</li><li><strong>pacotes</strong> — <code>tests/pacotes-resolvem.sh</code>: as listas do <code>20-stack.sh</code> (com o COPR do ghostty) passam por um <code>dnf install --assumeno</code>, que acusa nome inexistente ou conflito.</li><li><strong>rebranding</strong> — <code>tests/rename-guard.sh</code>: bloqueia os nomes antigos fora dos scripts de migração/detecção e da documentação histórica.</li><li><strong>agent-skill</strong> — a fase 1 de <code>tests/agent-skill/run.sh</code>: valida os assets do helper privilegiado e a matriz de argumentos do <code>msbos-priv</code>, sem root.</li><li><strong>site</strong> — roda <code>python3 web/build.py</code> (valida os links e âncoras das páginas geradas) e falha se os <code>.html</code> versionados em <code>web/</code> estiverem desatualizados em relação aos <code>.md</code>.</li></ol>
@@ -129,7 +137,7 @@ shellcheck -S warning "${scripts[@]}"
 # 60-foo.sh — o que a etapa faz.
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." &amp;&amp; pwd)/lib/common.sh"
-require_fedora</code></pre></div></li><li>Use <code>run_cmd</code>/<code>run_sh</code> para qualquer ação que altere o sistema e <code>install_file</code>/ <code>install_file_once</code>/<code>render_file</code> para arquivos. Nunca <code>cp</code> direto.</li><li>Respeite as variáveis <code>DRY_RUN</code>, <code>YES</code>, <code>SKIP_REMOVE</code>, <code>TARGET_USER</code> e <code>GPU_PROFILE</code> quando fizer sentido.</li><li>Encerre com <code>ok "..."</code>; falhas essenciais usam <code>err ...; exit 1</code>; pacotes opcionais usam <code>|| warn ...</code>.</li><li><p>Teste:</p>
+require_fedora</code></pre></div></li><li>Use <code>run_cmd</code>/<code>run_sh</code> para qualquer ação que altere o sistema e <code>install_file</code>/ <code>install_file_once</code>/<code>render_file</code> para arquivos. Nunca <code>cp</code> direto.</li><li>Respeite as variáveis <code>DRY_RUN</code>, <code>YES</code>, <code>TARGET_USER</code> e <code>GPU_PROFILE</code> quando fizer sentido.</li><li>Encerre com <code>ok "..."</code>; falhas essenciais usam <code>err ...; exit 1</code>; pacotes opcionais usam <code>|| warn ...</code>.</li><li><p>Teste:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>DRY_RUN=1 bash scripts/60-foo.sh
 bash -n scripts/60-foo.sh
 shellcheck -S warning scripts/60-foo.sh

@@ -31,15 +31,20 @@ flowchart LR
 install.sh              # orchestrator: flags, sudo, step order, state
 bootstrap.sh            # downloads the repository (.tar.gz) and calls install.sh
 lib/common.sh           # logs, dry-run, backups, target user, file helpers
+scripts/00-migrate-names.sh # migrate an old install (no-op on a fresh install)
 scripts/10-gpu.sh       # GPU detection + drivers
 scripts/20-stack.sh     # stack packages, GNOME apps, ghostty terminal
 scripts/25-devtools.sh  # gcc, Rust, Node/nvm, pnpm/yarn, virtualization
 scripts/30-services.sh  # greetd, daemons, tuned/oomd, rootless podman, SELinux
 scripts/40-tuning.sh    # zram, sysctls, btrfs, governor, oomd
 scripts/50-configs.sh   # niri, Noctalia, dark theme, greetd, wallpapers, Zed, zsh
+scripts/55-niri-zoom.sh # opt-in: builds the niri fork with per-output zoom
 scripts/60-agent-skill.sh # privileged helper (polkit), root lists and agent skill
+scripts/99-cleanup-legacy.sh # removes artifacts from earlier generations (no-op on a fresh install)
 assets/                 # installed files (configs, helpers, units, wallpapers)
-.github/workflows/ci.yml# bash -n, shellcheck and dry-run on Fedora 44
+tests/                  # minimal base regressions, rename-guard, packages, agent skill
+kickstart/              # example %post for unattended installs
+.github/workflows/ci.yml # seven jobs: bash -n, shellcheck, dry-run, packages, rebranding, skill and site
 ```
 
 ### What each file does
@@ -332,14 +337,15 @@ CIL modules installed through `semodule`, not copied files.
 
 ## Verification and CI
 
-There is no `package.json`, `Makefile` or automated test suite in the repo. Local verification
-is:
+There is no `package.json`, `Makefile` or unit test suite; what exists are regression scripts in
+`tests/` (minimal base, Noctalia's `settings.toml`, dnf packages, rebranding and the agent
+skill). Local verification is:
 
 ```bash
 # "bash -n f1 f2 f3" only validates the FIRST file (the others become $1, $2...).
 # Hence the loop and the shebang filter (assets/bin/msbos-seapplet is Python).
 scripts=()
-for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/* assets/niri-zoom/*.sh; do
   first="$(head -n1 "$f")"
   case "$first" in
     *bash*|*'/sh'*|*dash*|*ksh*) scripts+=("$f") ;;
@@ -348,6 +354,9 @@ done
 for f in "${scripts[@]}"; do bash -n "$f" || exit 1; done
 
 shellcheck -S warning "${scripts[@]}"
+bash tests/base-minima-regressoes.sh   # needs util-linux-script
+./tests/noctalia-settings-guard.sh
+./tests/pacotes-resolvem.sh           # queries dnf; slow, runs in CI
 ./install.sh --dry-run
 ```
 

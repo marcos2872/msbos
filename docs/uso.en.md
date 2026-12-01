@@ -386,7 +386,9 @@ session shell in `/etc/shells` (`pkexec` requires the shell to be listed). More 
 
 There is no account GUI: msbos does not install the system settings. Use the terminal
 (`passwd`, `chage -l`, `usermod`, `useradd`) or `sudo -e /etc/sudoers.d/…` for privileges.
-Changing the avatar is just replacing `~/.face`.
+Changing the avatar is just replacing `~/.face`. The niri key bindings live in a fragment managed
+by `msbos-atalhos`, which writes `~/.config/niri/atalhos.kdl`, validates it with `niri validate`
+and includes that fragment from `config.kdl` — the main file is never hand-edited.
 
 ## Updates
 

@@ -154,7 +154,7 @@ sudo bash scripts/50-configs.sh</code></pre></div>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>noctalia msg greeter-sync</code></pre></div>
 <p>Se o wallpaper não aparecer no login, confira <code>/var/lib/noctalia-greeter/sync.toml</code> e o shell da sessão em <code>/etc/shells</code> (o <code>pkexec</code> exige o shell listado). Mais detalhes em <a href="solucao-de-problemas.html#wallpaper-nao-aparece-na-tela-de-login">Solução de problemas</a>.</p>
 <h2 id="contas-de-usuário">Contas de usuário</h2>
-<p>Não há GUI de contas: o msbos não instala as Configurações do sistema. Use o terminal (<code>passwd</code>, <code>chage -l</code>, <code>usermod</code>, <code>useradd</code>) ou <code>sudo -e /etc/sudoers.d/…</code> para privilégios. Trocar foto/avatar é só substituir <code>~/.face</code>.</p>
+<p>Não há GUI de contas: o msbos não instala as Configurações do sistema. Use o terminal (<code>passwd</code>, <code>chage -l</code>, <code>usermod</code>, <code>useradd</code>) ou <code>sudo -e /etc/sudoers.d/…</code> para privilégios. Trocar foto/avatar é só substituir <code>~/.face</code>. Os atalhos do niri ficam num fragmento gerenciado pelo <code>msbos-atalhos</code>, que grava <code>~/.config/niri/atalhos.kdl</code>, valida com <code>niri validate</code> e inclui o fragmento no <code>config.kdl</code> — o arquivo principal não é editado à mão.</p>
 <h2 id="atualizações">Atualizações</h2>
 <p>O msbos não instala atualização automática; o <code>dnf-automatic</code> é desativado de propósito. Atualize manualmente pelo DNF:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo dnf upgrade --refresh

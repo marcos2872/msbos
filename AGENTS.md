@@ -210,6 +210,8 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   incluído pelo config, com `niri msg action load-config-file` para valer na hora e conversão das
   janelas já abertas via `toggle-window-floating --id` —,
   `msbos-cpu-governor`,
+  `msbos-atalhos` — atalhos do usuário do niri em `~/.config/niri/atalhos.kdl`, validados com
+  `niri validate` e incluídos pelo config —,
   `msbos-seapplet` — cópia do applet do setroubleshoot com patch do GLib.GError —,
   `msbos-doctor` — diagnóstico somente-leitura do sistema instalado —,
   `msbos-greeter-sync` — sync da aparência com o greeter no primeiro login —,

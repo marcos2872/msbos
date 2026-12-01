@@ -392,7 +392,9 @@ o shell listado). Mais detalhes em
 
 Não há GUI de contas: o msbos não instala as Configurações do sistema. Use o terminal
 (`passwd`, `chage -l`, `usermod`, `useradd`) ou `sudo -e /etc/sudoers.d/…` para privilégios.
-Trocar foto/avatar é só substituir `~/.face`.
+Trocar foto/avatar é só substituir `~/.face`. Os atalhos do niri ficam num fragmento gerenciado
+pelo `msbos-atalhos`, que grava `~/.config/niri/atalhos.kdl`, valida com `niri validate` e inclui
+o fragmento no `config.kdl` — o arquivo principal não é editado à mão.
 
 ## Atualizações
 

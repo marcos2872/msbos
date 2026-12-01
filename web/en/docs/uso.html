@@ -152,7 +152,7 @@ sudo bash scripts/50-configs.sh</code></pre></div>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>noctalia msg greeter-sync</code></pre></div>
 <p>If the wallpaper does not appear at login, check <code>/var/lib/noctalia-greeter/sync.toml</code> and the session shell in <code>/etc/shells</code> (<code>pkexec</code> requires the shell to be listed). More details in <a href="solucao-de-problemas.html#wallpaper-does-not-appear-on-the-login-screen">Troubleshooting</a>.</p>
 <h2 id="user-accounts">User accounts</h2>
-<p>There is no account GUI: msbos does not install the system settings. Use the terminal (<code>passwd</code>, <code>chage -l</code>, <code>usermod</code>, <code>useradd</code>) or <code>sudo -e /etc/sudoers.d/…</code> for privileges. Changing the avatar is just replacing <code>~/.face</code>.</p>
+<p>There is no account GUI: msbos does not install the system settings. Use the terminal (<code>passwd</code>, <code>chage -l</code>, <code>usermod</code>, <code>useradd</code>) or <code>sudo -e /etc/sudoers.d/…</code> for privileges. Changing the avatar is just replacing <code>~/.face</code>. The niri key bindings live in a fragment managed by <code>msbos-atalhos</code>, which writes <code>~/.config/niri/atalhos.kdl</code>, validates it with <code>niri validate</code> and includes that fragment from <code>config.kdl</code> — the main file is never hand-edited.</p>
 <h2 id="updates">Updates</h2>
 <p>msbos does not install automatic updates; <code>dnf-automatic</code> is disabled on purpose. Update manually with DNF:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo dnf upgrade --refresh

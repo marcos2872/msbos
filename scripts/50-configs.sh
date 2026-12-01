@@ -344,6 +344,10 @@ run_cmd chmod 755 /usr/local/bin/msbos-wallpaper
 # e o include desse fragmento é criado pelo próprio helper na primeira execução.
 install_file "bin/msbos-niri-float" "/usr/local/bin/msbos-niri-float"
 run_cmd chmod 755 /usr/local/bin/msbos-niri-float
+# Atalhos do usuário do niri: grava ~/.config/niri/atalhos.kdl e inclui o
+# fragmento no config.kdl na primeira execução.
+install_file "bin/msbos-atalhos" "/usr/local/bin/msbos-atalhos"
+run_cmd chmod 755 /usr/local/bin/msbos-atalhos
 # Diagnóstico somente-leitura do sistema instalado (não altera nada).
 install_file "bin/msbos-doctor" "/usr/local/bin/msbos-doctor"
 run_cmd chmod 755 /usr/local/bin/msbos-doctor

@@ -195,6 +195,9 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `ghostty/`, `zsh/`, `fastfetch/` (config.jsonc: só o que descreve o msbos — niri, zram, monitores),
   `gtk-3.0/` + `gtk-4.0/` (settings.ini com Adwaita dark), `dconf/db/local.d/00-msbos-dark`,
   `sysctl.d/`, `oomd.conf`, `zram-generator.conf`, `yum.repos.d/{terra,copr-ghostty}.repo`,
+  `tmpfiles.d/` (→ `/etc/tmpfiles.d/`; hoje só o dono do home do greeter, que o pacote
+  declara como `greetd` e o tmpfiles do boot reaplicava — sem isso o greeter não lê o
+  wallpaper sincronizado),
   `wallpapers/` (→ `/usr/share/msbos-walls/`), `plugins-local/`
   (→ `~/.local/share/noctalia/plugins/`; hoje só `niri-displays` — o plugin de agente saiu),
   `autostart/` (→ `~/.config/autostart/`),

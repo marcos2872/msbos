@@ -76,8 +76,16 @@ if command -v noctalia-greeter-session >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]];
   # O diretório de estado tem de existir e pertencer ao greeter mesmo quando o
   # usuário já existia (reinstalação, pacote anterior): o apply-appearance grava
   # o sync.toml ali e falha silenciosamente se o diretório não existir.
+  #
+  # O tmpfiles.d do pacote declara esse diretório como greetd:greetd 0750, e o
+  # systemd-tmpfiles reaplica isso a cada boot — o que tira a leitura do greeter
+  # (roda como "greeter") e deixa a tela de login sem o wallpaper sincronizado.
+  # O override instalado abaixo vence o do pacote (/etc antes de /usr/lib) e
+  # mantém o dono correto nos próximos boots.
+  install_file "tmpfiles.d/noctalia-greeter.conf" /etc/tmpfiles.d/noctalia-greeter.conf
   run_cmd mkdir -p /var/lib/noctalia-greeter
-  run_cmd chown greeter:greeter /var/lib/noctalia-greeter
+  run_cmd chown -R greeter:greeter /var/lib/noctalia-greeter
+  run_cmd chmod 0750 /var/lib/noctalia-greeter
 
   # SELinux: sem uma regra de contexto, os arquivos criados no home do greeter
   # herdam var_lib_t — e o domínio xdm_t (sessão do greeter) não pode gravar

@@ -227,16 +227,17 @@ if have noctalia-greeter; then
   fi
   if [[ ! -d /var/lib/noctalia-greeter ]]; then
     av '/var/lib/noctalia-greeter ausente — reexecute 30-services.sh (o sync não tem onde gravar)'
-  elif [[ ! -x /var/lib/noctalia-greeter ]]; then
-    # o home do greeter é 750 greeter:greeter; sem root não dá para distinguir
-    # "sync.toml ausente" de "sem permissão de leitura" — não acuse sem saber.
-    skip 'sync.toml do greeter não verificável sem root — confira com sudo'
   else
+    # o dono é verificável mesmo sem root e sem traverse; dono errado significa
+    # que o greeter não lê o wallpaper, então antes disso não há o que checar.
     dono_estado="$(stat -c '%U' /var/lib/noctalia-greeter 2>/dev/null || true)"
     if [[ ${dono_estado} != greeter ]]; then
-      av "/var/lib/noctalia-greeter pertence a '${dono_estado:-?}' (esperado greeter)"
-    fi
-    if [[ -r /var/lib/noctalia-greeter/sync.toml ]]; then
+      av "/var/lib/noctalia-greeter pertence a '${dono_estado:-?}' (esperado greeter) — reexecute 30-services.sh (o login fica sem wallpaper)"
+    elif [[ ! -x /var/lib/noctalia-greeter ]]; then
+      # o home do greeter é 750 greeter:greeter; sem root não dá para distinguir
+      # "sync.toml ausente" de "sem permissão de leitura" — não acuse sem saber.
+      skip 'sync.toml do greeter não verificável sem root — confira com sudo'
+    elif [[ -r /var/lib/noctalia-greeter/sync.toml ]]; then
       if grep -qE '^[[:space:]]*\[appearance\.wallpaper\]' /var/lib/noctalia-greeter/sync.toml; then
         ok 'wallpaper presente na tela de login (sync.toml)'
       else

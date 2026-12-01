@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://marcos2872.github.io/msbos/assets/img/msbos-logo.png">
 <meta property="og:url" content="https://marcos2872.github.io/msbos/en/docs/uso.html">
 <link rel="icon" href="../../assets/img/favicon.png" type="image/png">
-<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/site.css?v=568278a6c6">
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Skip to content</a>
@@ -78,7 +78,7 @@ msbos-niri-float status   # show the current mode</code></pre></div>
 <p>Windows that are <strong>already open</strong> switch too: the window rule only reaches the next ones, so the helper converts the existing ones one by one over IPC (on <code>off</code> they go back to tiling). It is idempotent: running <code>on</code> again changes nothing when everything is already floating.</p>
 <p>With the mode on:</p>
 <div class="table-wrap"><table><thead><tr><th>Shortcut</th><th>Action</th></tr></thead><tbody><tr><td><code>Super</code> + left button</td><td>Drag the window</td></tr><tr><td><code>Super</code> + right button</td><td>Resize</td></tr><tr><td><code>Super+M</code></td><td>Maximize to the screen edges</td></tr><tr><td><code>Super+V</code></td><td>Send the focused window back to tiling (just that one)</td></tr><tr><td><code>Super+Shift+V</code></td><td>Switch focus between floating and tiling</td></tr></tbody></table></div>
-<p>What you lose: there is no half-screen snap shortcut (as in KDE) — two apps side by side become manual mouse work. Workspaces, <code>Alt+Tab</code>, the <code>Super+P</code> display manager, the bar and the lock screen stay the same.</p>
+<p>What you lose: there is no half-screen snap shortcut (as in traditional desktops) — two apps side by side become manual mouse work. Workspaces, <code>Alt+Tab</code>, the <code>Super+P</code> display manager, the bar and the lock screen stay the same.</p>
 <h2 id="noctalia-v5">Noctalia v5</h2>
 <p>Noctalia is the desktop shell: bar, launcher, notifications, OSD, control center, lock screen and wallpaper. The default look is a <strong>translucent bar at the top</strong> with Noctalia's builtin palette (<code>Noctalia</code>, the same one the shell uses unmodified): icon-less items, the System Monitor capsule at the start, the taskbar in the centre, glass panels and faster animations. The dock is off — open apps show up in the taskbar.</p>
 <h3 id="the-two-configuration-layers">The two configuration layers</h3>
@@ -180,15 +180,15 @@ sudo fwupdmgr update</code></pre></div>
           <img src="../../assets/img/msbos-logo.png" alt="" width="30" height="30">
           <span class="brand-word">msbos</span>
         </a>
-        <p>A personal Fedora-based distro with niri and Noctalia v5. Personal project · MIT license.</p>
+        <p>A personal distro on a minimal Fedora, with niri and Noctalia v5. Personal project · MIT license.</p>
       </div>
       <div class="footer-col"><h4>Documentation</h4><ul><li><a href="index.html">Documentation index</a></li><li><a href="instalacao.html">Installation</a></li><li><a href="uso.html">Daily use</a></li><li><a href="arquitetura.html">Architecture</a></li><li><a href="solucao-de-problemas.html">Troubleshooting</a></li><li><a href="../../docs/tecnico.html">Technical docs (PT)</a></li></ul></div>
       <div class="footer-col"><h4>Project</h4><ul><li><a href="https://github.com/marcos2872/msbos" rel="noopener">GitHub</a></li><li><a href="https://github.com/marcos2872/msbos/issues" rel="noopener">Issues</a></li><li><a href="https://github.com/marcos2872/msbos/blob/main/LICENSE" rel="noopener">MIT License</a></li><li><a href="creditos.html">Credits</a></li><li><a href="historico.html">Name history</a></li><li><a href="migracao-msbos.html">Migration</a></li></ul></div>
-      <div class="footer-col"><h4>Upstream</h4><ul><li><a href="https://fedoraproject.org" rel="noopener">Fedora Project</a></li><li><a href="https://kde.org" rel="noopener">KDE</a></li><li><a href="https://github.com/YaLTeR/niri" rel="noopener">niri</a></li><li><a href="https://noctalia.dev" rel="noopener">Noctalia</a></li><li><a href="https://github.com/kennylevinsen/greetd" rel="noopener">greetd</a></li></ul></div>
+      <div class="footer-col"><h4>Upstream</h4><ul><li><a href="https://fedoraproject.org" rel="noopener">Fedora Project</a></li><li><a href="https://github.com/YaLTeR/niri" rel="noopener">niri</a></li><li><a href="https://noctalia.dev" rel="noopener">Noctalia</a></li><li><a href="https://apps.gnome.org" rel="noopener">GNOME Apps</a></li><li><a href="https://ghostty.org" rel="noopener">Ghostty</a></li><li><a href="https://github.com/kennylevinsen/greetd" rel="noopener">greetd</a></li></ul></div>
     </div>
     <div class="footer-bottom">
       <span>© 2026 msbos</span>
-      <p class="disclaimer">Personal, unofficial project. Fedora, KDE, niri, Noctalia and greetd belong to their respective projects; msbos is not affiliated with, endorsed by or maintained by them.</p>
+      <p class="disclaimer">Personal, unofficial project. Fedora, niri, Noctalia, GNOME, Ghostty and greetd belong to their respective projects; msbos is not affiliated with, endorsed by or maintained by them.</p>
     </div>
   </div>
 </footer>

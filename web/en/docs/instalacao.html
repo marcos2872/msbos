@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Installation · msbos</title>
-<meta name="description" content="Base, ISOs, VM with 3D, bootstrap, options and kickstart.">
+<meta name="description" content="Minimal Fedora, VM with 3D, bootstrap, options and kickstart.">
 <meta name="color-scheme" content="dark light">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Installation · msbos">
-<meta property="og:description" content="Base, ISOs, VM with 3D, bootstrap, options and kickstart.">
+<meta property="og:description" content="Minimal Fedora, VM with 3D, bootstrap, options and kickstart.">
 <meta property="og:image" content="https://marcos2872.github.io/msbos/assets/img/msbos-logo.png">
 <meta property="og:url" content="https://marcos2872.github.io/msbos/en/docs/instalacao.html">
 <link rel="icon" href="../../assets/img/favicon.png" type="image/png">
-<link rel="stylesheet" href="../../assets/css/site.css">
+<link rel="stylesheet" href="../../assets/css/site.css?v=568278a6c6">
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Skip to content</a>
@@ -44,7 +44,7 @@
       <header class="doc-head">
         <span class="eyebrow">msbos · Installation</span>
         <h1>Installation</h1>
-        <p>Base, ISOs, VM with 3D, bootstrap, options and kickstart.</p>
+        <p>Minimal Fedora, VM with 3D, bootstrap, options and kickstart.</p>
         <div class="doc-meta"><span>7 min read</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/instalacao.en.md" rel="noopener">View on GitHub</a></div>
       </header>
       <div class="prose">
@@ -59,7 +59,7 @@
 <ul><li>Everything: <a href="https://download.fedoraproject.org/pub/fedora/linux/releases/44/Everything/x86_64/iso/" rel="noopener">https://download.fedoraproject.org/pub/fedora/linux/releases/44/Everything/x86_64/iso/</a></li></ul>
 <p>Check the checksum against the <code>-CHECKSUM</code> files and, if possible, the Fedora OpenPGP signature before installing.</p>
 <h2 id="testing-in-a-vm">Testing in a VM</h2>
-<p><strong>niri rejects software rendering</strong> (llvmpipe) by design. <strong>Enable 3D before installing</strong> — a VM without 3D is left with a text console only (there is no Plasma to fall back to). A VM needs <strong>virtio-gpu with 3D acceleration</strong> and <strong>GL on Spice</strong>; otherwise the session stays black. The <code>qxl</code> adapter, common in VMs, does not work with niri.</p>
+<p><strong>niri rejects software rendering</strong> (llvmpipe) by design. <strong>Enable 3D before installing</strong> — a VM without 3D is left with a text console only (the minimal base has no other desktop to fall back to). A VM needs <strong>virtio-gpu with 3D acceleration</strong> and <strong>GL on Spice</strong>; otherwise the session stays black. The <code>qxl</code> adapter, common in VMs, does not work with niri.</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>virt-install --name msbos --memory 4096 --vcpus 3 --disk size=25 \
   --cdrom /path/to/Fedora-Everything-netinst-x86_64-45.iso \
   --os-variant fedora-unknown \
@@ -159,15 +159,15 @@ DRY_RUN=1 bash scripts/40-tuning.sh  # simulate one step without root</code></pr
           <img src="../../assets/img/msbos-logo.png" alt="" width="30" height="30">
           <span class="brand-word">msbos</span>
         </a>
-        <p>A personal Fedora-based distro with niri and Noctalia v5. Personal project · MIT license.</p>
+        <p>A personal distro on a minimal Fedora, with niri and Noctalia v5. Personal project · MIT license.</p>
       </div>
       <div class="footer-col"><h4>Documentation</h4><ul><li><a href="index.html">Documentation index</a></li><li><a href="instalacao.html">Installation</a></li><li><a href="uso.html">Daily use</a></li><li><a href="arquitetura.html">Architecture</a></li><li><a href="solucao-de-problemas.html">Troubleshooting</a></li><li><a href="../../docs/tecnico.html">Technical docs (PT)</a></li></ul></div>
       <div class="footer-col"><h4>Project</h4><ul><li><a href="https://github.com/marcos2872/msbos" rel="noopener">GitHub</a></li><li><a href="https://github.com/marcos2872/msbos/issues" rel="noopener">Issues</a></li><li><a href="https://github.com/marcos2872/msbos/blob/main/LICENSE" rel="noopener">MIT License</a></li><li><a href="creditos.html">Credits</a></li><li><a href="historico.html">Name history</a></li><li><a href="migracao-msbos.html">Migration</a></li></ul></div>
-      <div class="footer-col"><h4>Upstream</h4><ul><li><a href="https://fedoraproject.org" rel="noopener">Fedora Project</a></li><li><a href="https://kde.org" rel="noopener">KDE</a></li><li><a href="https://github.com/YaLTeR/niri" rel="noopener">niri</a></li><li><a href="https://noctalia.dev" rel="noopener">Noctalia</a></li><li><a href="https://github.com/kennylevinsen/greetd" rel="noopener">greetd</a></li></ul></div>
+      <div class="footer-col"><h4>Upstream</h4><ul><li><a href="https://fedoraproject.org" rel="noopener">Fedora Project</a></li><li><a href="https://github.com/YaLTeR/niri" rel="noopener">niri</a></li><li><a href="https://noctalia.dev" rel="noopener">Noctalia</a></li><li><a href="https://apps.gnome.org" rel="noopener">GNOME Apps</a></li><li><a href="https://ghostty.org" rel="noopener">Ghostty</a></li><li><a href="https://github.com/kennylevinsen/greetd" rel="noopener">greetd</a></li></ul></div>
     </div>
     <div class="footer-bottom">
       <span>© 2026 msbos</span>
-      <p class="disclaimer">Personal, unofficial project. Fedora, KDE, niri, Noctalia and greetd belong to their respective projects; msbos is not affiliated with, endorsed by or maintained by them.</p>
+      <p class="disclaimer">Personal, unofficial project. Fedora, niri, Noctalia, GNOME, Ghostty and greetd belong to their respective projects; msbos is not affiliated with, endorsed by or maintained by them.</p>
     </div>
   </div>
 </footer>

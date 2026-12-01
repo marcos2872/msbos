@@ -377,7 +377,7 @@ direto no runner:
 
 2. Use `run_cmd`/`run_sh` para qualquer ação que altere o sistema e `install_file`/
    `install_file_once`/`render_file` para arquivos. Nunca `cp` direto.
-3. Respeite as variáveis `DRY_RUN`, `YES`, `SKIP_REMOVE`, `TARGET_USER` e `GPU_PROFILE` quando
+3. Respeite as variáveis `DRY_RUN`, `YES`, `TARGET_USER` e `GPU_PROFILE` quando
    fizer sentido.
 4. Encerre com `ok "..."`; falhas essenciais usam `err ...; exit 1`; pacotes opcionais usam
    `|| warn ...`.

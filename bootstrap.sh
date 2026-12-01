@@ -63,7 +63,7 @@ while (($# > 0)); do
       ARGS+=("$1")
       if [[ -n ${2:-} ]]; then ARGS+=("$2"); shift; fi
       ;;
-    *) FIRSTBOOT_INVALID="$1"; ARGS+=("$1") ;;
+    *) FIRSTBOOT_INVALID="${FIRSTBOOT_INVALID:+${FIRSTBOOT_INVALID} }$1"; ARGS+=("$1") ;;
   esac
   shift
 done

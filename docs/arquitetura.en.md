@@ -383,7 +383,7 @@ directly on the runner:
 
 2. Use `run_cmd`/`run_sh` for anything that changes the system and `install_file`/
    `install_file_once`/`render_file` for files. Never `cp` directly.
-3. Respect `DRY_RUN`, `YES`, `SKIP_REMOVE`, `TARGET_USER` and `GPU_PROFILE` when relevant.
+3. Respect `DRY_RUN`, `YES`, `TARGET_USER` and `GPU_PROFILE` when relevant.
 4. End with `ok "..."`; essential failures use `err ...; exit 1`; optional packages use
    `|| warn ...`.
 5. Test:

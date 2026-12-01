@@ -403,7 +403,9 @@ render_file "greetd/config.toml" "/etc/greetd/config.toml" "__GREETER_CMD__" "${
 # PAM do greetd: o pacote do Fedora já traz o arquivo correto (com pam_selinux —
 # sem ele o SELinux em enforcing bloqueia o systemctl --user da sessão e o niri
 # volta para a tela de login). NÃO sobrescrevemos; apenas restauramos se
-# detectarmos uma versão antiga do msbos sem pam_selinux.
+# detectarmos uma versão antiga do msbos sem pam_selinux ou sem a fiação do
+# gnome-keyring (um override antigo em /etc/pam.d pode ter a primeira e não a
+# segunda — aí o cofre pede a senha a cada sessão).
 #
 # Desde o Fedora 45 o pacote instala esta config em /usr/lib/pam.d (vendordir)
 # e deixou de criar /etc/pam.d/greetd. Um arquivo em /etc/pam.d VENCE o do
@@ -415,7 +417,13 @@ PAM_PKG=''
 for _pam in /etc/pam.d/greetd /usr/lib/pam.d/greetd; do
   [[ -f ${_pam} && -z ${PAM_PKG} ]] && PAM_PKG="${_pam}"
 done
-if [[ -n ${PAM_PKG} ]] && ! grep -q 'pam_selinux' "${PAM_PKG}"; then
+PAM_FALTA=''
+if [[ -n ${PAM_PKG} ]]; then
+  grep -q 'pam_selinux' "${PAM_PKG}" || PAM_FALTA='pam_selinux'
+  grep -q 'pam_gnome_keyring' "${PAM_PKG}" ||
+    PAM_FALTA="${PAM_FALTA:+${PAM_FALTA} e }pam_gnome_keyring"
+fi
+if [[ -n ${PAM_FALTA} ]]; then
   # Aceita o backup com o nome atual e o legado (instalações feitas antes do
   # rebranding omyfedora -> msbos).
   PAM_BAK=''
@@ -423,10 +431,10 @@ if [[ -n ${PAM_PKG} ]] && ! grep -q 'pam_selinux' "${PAM_PKG}"; then
     [[ -f ${_bak} ]] && { PAM_BAK="${_bak}"; break; }
   done
   if [[ -n ${PAM_BAK} ]]; then
-    warn "greetd: ${PAM_PKG} sem pam_selinux — restaurando backup do pacote"
+    warn "greetd: ${PAM_PKG} sem ${PAM_FALTA} — restaurando backup do pacote"
     run_cmd cp -f "${PAM_BAK}" "${PAM_PKG}"
   else
-    warn "greetd: ${PAM_PKG} sem pam_selinux — instalando versão correta do msbos"
+    warn "greetd: ${PAM_PKG} sem ${PAM_FALTA} — instalando versão correta do msbos"
     # O asset do msbos é a config do pacote do F44 (%PAM do greetd). Escrever em
     # /etc/pam.d num sistema onde o pacote usa o vendordir o tornaria um override
     # permanente e defasado: nesse caso o destino é o próprio vendordir.

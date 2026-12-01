@@ -60,8 +60,9 @@ on greetd || { err 'greetd não habilitado — abortando'; exit 1; }
 # graphical.target. O "Minimal Install" sobe em multi-user.target: sem isto o
 # boot para no console de texto e o greeter nunca aparece.
 if [[ "$(systemctl get-default 2>/dev/null)" != graphical.target ]]; then
+  alvo_anterior="$(systemctl get-default 2>/dev/null || true)"
   run_cmd systemctl set-default graphical.target
-  log "boot: alvo padrão → graphical.target (era $(systemctl get-default 2>/dev/null || echo '?'))"
+  log "boot: alvo padrão → graphical.target (era ${alvo_anterior:-?})"
 fi
 
 # ─── 2. Usuário do greeter ──────────────────────────────────────────────────

@@ -193,10 +193,17 @@ for f in /etc/pam.d/greetd /usr/lib/pam.d/greetd; do
 done
 if [[ -z ${pam_greetd} ]]; then
   er 'PAM do greetd ausente (/etc/pam.d e /usr/lib/pam.d)'
-elif grep -q 'pam_selinux' "${pam_greetd}"; then
-  ok "${pam_greetd} tem pam_selinux (evita loop de login com SELinux)"
 else
-  er "${pam_greetd} sem pam_selinux — a sessão pode voltar para o login"
+  if grep -q 'pam_selinux' "${pam_greetd}"; then
+    ok "${pam_greetd} tem pam_selinux (evita loop de login com SELinux)"
+  else
+    er "${pam_greetd} sem pam_selinux — a sessão pode voltar para o login"
+  fi
+  if grep -q 'pam_gnome_keyring' "${pam_greetd}"; then
+    ok "${pam_greetd} destranca o gnome-keyring no login"
+  else
+    av "${pam_greetd} sem pam_gnome_keyring — o cofre pede a senha a cada sessão"
+  fi
 fi
 
 if [[ -r /etc/greetd/config.toml ]]; then

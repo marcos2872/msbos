@@ -41,11 +41,23 @@ pkgs+=(bluez cups cups-filters avahi tuned-ppd foot podman-docker malcontent
   gcc gcc-c++ make pkgconf-pkg-config gh python3-ipykernel python3-matplotlib
   postgresql postgresql-contrib azure-cli qemu-kvm qemu-img virt-manager)
 
+# O ghostty é terceiro (COPR scottames) e o instalador o trata como tolerante:
+# avisa e cai no foot. Aqui sai da lista estrita e ganha checagem própria só
+# como aviso — uma queda do COPR não pode deixar a CI vermelha num PR que não
+# tem relação com o terminal.
+for i in "${!pkgs[@]}"; do
+  [[ ${pkgs[i]} == ghostty ]] && unset 'pkgs[i]'
+done
+
 if [[ ${EUID} -eq 0 ]]; then
   cp "${ROOT}/assets/yum.repos.d/copr-ghostty.repo" /etc/yum.repos.d/msbos-copr-ghostty.repo
+  if LC_ALL=C dnf install --assumeno --setopt=install_weak_deps=0 ghostty >/dev/null 2>&1; then
+    echo "ghostty (COPR): OK"
+  else
+    echo "aviso: ghostty não resolveu no COPR — a instalação cairia no foot (não falha a CI)"
+  fi
 else
-  echo "aviso: sem root — o COPR não é adicionado e o ghostty fica fora da checagem"
-  for i in "${!pkgs[@]}"; do [[ ${pkgs[i]} == ghostty ]] && unset 'pkgs[i]'; done
+  echo "aviso: sem root — o COPR do ghostty não é adicionado e a checagem dele fica de fora"
 fi
 
 echo "checando ${#pkgs[@]} pacotes: ${pkgs[*]}"

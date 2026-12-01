@@ -76,3 +76,41 @@ precmd() { vcs_info }
 zstyle ':vcs_info:git:*' formats '%F{green}(%b)%f '
 setopt PROMPT_SUBST
 PROMPT='%F{blue}%~%f ${vcs_info_msg_0_}%F{8}❯%f '
+
+# ─── Cartão de atalhos na primeira janela ───────────────────────────────────
+# Imprime uma vez por shell (cada janela/aba abre um zsh novo), antes do
+# primeiro prompt: é só texto, não intercepta teclado e rola para cima no
+# primeiro comando. Pular em painel de tmux/zellij e em janela estreita (o
+# cartão tem 84 colunas). Desligar: crie ~/.config/msbos/sem-dica (ou
+# MSBOS_DICA=0). Rever a qualquer momento: atalhos
+_atalhos_pad() { printf '%-*s' "$1" "$2"; }
+_atalhos_linha() {
+  printf '  \033[1m\033[38;5;8m%s\033[0m %s \033[38;5;8m%s\033[0m %s \033[38;5;8m%s\033[0m\n' \
+    "$(_atalhos_pad 8 "$1")" "$(_atalhos_pad 17 "$2")" "$(_atalhos_pad 16 "$3")" \
+    "$(_atalhos_pad 18 "$4")" "$5"
+}
+atalhos() {
+  printf '\n  \033[1matalhos\033[0m  \033[38;5;8m·  digite \033[0matalhos\033[38;5;8m para rever\033[0m\n\n'
+  _atalhos_linha janela  'Super+T'         terminal        'Super+Q'          'fechar janela'
+  _atalhos_linha ''      'Super+Space'     launcher        'Super+O'          overview
+  _atalhos_linha ''      'Super+S'         'control center' 'Super+Shift+F'   'tela cheia'
+  printf '\n'
+  _atalhos_linha ghostty 'ctrl+shift+t'    'nova aba'      'ctrl+shift+w'     'fecha aba'
+  _atalhos_linha ''      'ctrl+shift+o/e'  split           'ctrl+shift+x'     'fecha split'
+  _atalhos_linha ''      'ctrl+alt+setas'  foco            'ctrl+shift+enter' zoom
+  _atalhos_linha ''      'ctrl+shift+p'    palette         'ctrl+shift+space' abas
+  _atalhos_linha ''      'ctrl+shift+f'    busca
+  printf '\n'
+}
+_msbos_dica() {
+  typeset -g _msbos_dica_ok
+  [[ -n ${_msbos_dica_ok:-} ]] && return
+  _msbos_dica_ok=1
+  [[ -o interactive && -t 1 ]] || return
+  [[ -n ${TMUX:-} || -n ${ZELLIJ:-} ]] && return
+  [[ ${MSBOS_DICA:-1} == 0 ]] && return
+  (( ${COLUMNS:-84} >= 80 )) || return
+  [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/msbos/sem-dica" ]] && return
+  atalhos
+}
+precmd_functions+=(_msbos_dica)

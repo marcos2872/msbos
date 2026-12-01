@@ -24,3 +24,9 @@ foreground = #F5F5F7
 cursor-color = #F5F5F7
 selection-background = #1F1F22
 selection-foreground = #F5F5F7
+
+# Atalhos que o cartão de atalhos (~/.zshrc) anuncia: fechar o split focado
+# (o default do 1.4 é só close_tab no ctrl+shift+w, que fecha a aba com todos
+# os splits) e a visão geral de abas — dá para viver sem a barra de abas.
+keybind = ctrl+shift+x=close_surface
+keybind = ctrl+shift+space=toggle_tab_overview

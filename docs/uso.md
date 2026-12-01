@@ -139,7 +139,7 @@ Com o modo ligado:
 | `Super+V` | Devolve a janela focada ao tiling (só ela) |
 | `Super+Shift+V` | Alterna o foco entre flutuantes e tiling |
 
-O que você perde: não há snap de metade de tela por atalho (como no KDE) — dois apps lado a lado
+O que você perde: não há snap de metade de tela por atalho (como nos desktops tradicionais) — dois apps lado a lado
 viram trabalho manual com o mouse. Workspaces, `Alt+Tab`, `Super+P` dos monitores, barra e lock
 screen continuam iguais.
 

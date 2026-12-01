@@ -141,7 +141,7 @@ With the mode on:
 | `Super+V` | Send the focused window back to tiling (just that one) |
 | `Super+Shift+V` | Switch focus between floating and tiling |
 
-What you lose: there is no half-screen snap shortcut (as in KDE) — two apps side by side become
+What you lose: there is no half-screen snap shortcut (as in traditional desktops) — two apps side by side become
 manual mouse work. Workspaces, `Alt+Tab`, the `Super+P` display manager, the bar and the lock
 screen stay the same.
 

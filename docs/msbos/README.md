@@ -201,7 +201,7 @@ A etapa mais extensa (~350 linhas) e a única que altera a composição de pacot
   oficial, pulando se a versão local for maior/igual), Brave (repo RPM), ONLYOFFICE (repo RPM),
   SSH_Orchestrator (RPM da API do GitHub), LocalSend (flatpak do Flathub), lazydocker (repo do
   Fedora, senão binário verificado por sha256).
-- **Sem remoção**: a base mínima não traz shell, apps KDE nem loja — a etapa só instala.
+- **Sem remoção**: a base mínima não traz outro desktop nem loja de apps — a etapa só instala.
 - **Malcontent (condicional)**: `malcontent` é garantido apenas quando o `accounts-daemon` expõe
   `com.endlessm.ParentalControls` (checagem compile-time via `grep` no binário); sem ele todo
   `flatpak run` falharia.
@@ -217,11 +217,11 @@ pnpm/yarn. Avisa se `/dev/kvm` não existe; o grupo só vale no próximo login.
 
 Coloca o `greetd` no boot: desabilita **e mascara** `gdm`/`sddm` (se existirem), desabilita
 `avahi-daemon`, `cups` (mantendo `cups.socket`), `sssd`, `fprintd`, `dnf-automatic(.timer)`,
-`systemd-pstore`, `plasma-setup` (se existir) e `bluetooth` sem hardware; habilita
-`greetd`, `tuned` (+ `tuned-ppd` ou `power-profiles-daemon`), `podman.socket` e `systemd-oomd`.
-Cria o usuário `greeter` e `/var/lib/noctalia-greeter` com contexto `xdm_var_lib_t`, instala o
+`systemd-pstore` e `plasma-setup` (se existir), religa o `cups.socket` quando o CUPS está instalado;
+habilita `greetd` (com o boot em `graphical.target`), `bluetooth` (a unit só sobe com adaptador),
+`tuned` (+ `tuned-ppd`), `podman.socket` e `systemd-oomd`. Cria sempre o usuário `greeter` e `/var/lib/noctalia-greeter` com contexto `xdm_var_lib_t`, instala o
 módulo SELinux `msbos-loadkeys-dontaudit`, cria o symlink `/var/run/docker.sock` →
-`/run/podman/podman.sock` e habilita o socket podman do usuário. **PackageKit não é desativado.**
+`/run/podman/podman.sock` (com o `podman-docker`) e habilita o socket podman do usuário. **PackageKit não é desativado.**
 
 ### 7.6 `40-tuning.sh`
 

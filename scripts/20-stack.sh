@@ -5,7 +5,9 @@
 #
 # Métodos de instalação:
 #   niri/Noctalia/greetd/áudio   → dnf (repos oficiais do Fedora)
+#   RPM Fusion                   → repo oficial (free + nonfree), sempre habilitado
 #   ghostty                      → COPR scottames (não há pacote oficial no Fedora)
+#   LinuxToys                    → COPR psygreg (galeria de apps do sistema)
 #   noctalia-greeter             → repo comunitário Terra (--no-greeter p/ pular)
 #   Brave                        → repo oficial RPM da Brave Software
 #   ONLYOFFICE                   → repo oficial RPM da ONLYOFFICE
@@ -29,7 +31,14 @@ log "stack: usuário-alvo: ${TU} (${TU_HOME})"
 
 DNFOPT='--setopt=install_weak_deps=0'
 
-# ─── 0. Apps opcionais ───────────────────────────────────────────────────────
+# ─── 0a. Repositórios: RPM Fusion ───────────────────────────────────────────
+# Habilitado sempre (não só com GPU NVIDIA): é o repositório do sistema para
+# driver proprietário, aceleração de vídeo e pacotes nonfree. Tolerante: sem
+# ele o resto da instalação continua (só o caminho NVIDIA do 10-gpu exige).
+enable_rpmfusion \
+  || warn "RPM Fusion indisponível — seguindo sem ele (NVIDIA, VA-API nonfree e codecs ficam de fora)"
+
+# ─── 0b. Apps opcionais ─────────────────────────────────────────────────────
 # O que instalar dos apps opcionais vem da tela de seleção do install.sh
 # (MSBOS_WITH) — sem tela, valem os padrões do catálogo em lib/common.sh.
 # Aqui só instalamos o que foi marcado.
@@ -238,6 +247,14 @@ if [[ ${DRY_RUN} == 0 ]] && ! rpm -q ghostty >/dev/null 2>&1; then
   warn "ghostty ausente — instalando o foot como terminal de reserva (abra pelo launcher)"
   run_cmd dnf -y "${DNFOPT}" install foot || warn "foot: falha na instalação — sistema sem terminal gráfico"
 fi
+
+# ─── 2c. Galeria de apps: LinuxToys (COPR psygreg) ──────────────────────────
+# App GTK3 que instala software da própria curadoria (dnf, Flatpak, AppImage) e
+# puxa gtk3/vte291/zenity. O Fedora não o empacota; o repo entra como asset, no
+# mesmo padrão do ghostty, com includepkgs para o COPR não substituir o Fedora.
+install_file "yum.repos.d/copr-linuxtoys.repo" "/etc/yum.repos.d/msbos-copr-linuxtoys.repo"
+run_cmd dnf -y "${DNFOPT}" install linuxtoys \
+  || warn "LinuxToys: falha ao instalar (COPR psygreg) — instale depois com 'dnf install linuxtoys'"
 
 # ─── 3. Terminal: zsh com autocomplete + fonte ──────────────────────────────
 TERM_PKGS=(zsh zsh-autosuggestions zsh-syntax-highlighting fzf bash-completion jetbrains-mono-fonts)

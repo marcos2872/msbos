@@ -42,7 +42,7 @@ numeric RAM target: usage varies with the kernel, drivers, GPU and hardware.
 | Graphical session | **niri** — a scrollable-tiling Wayland compositor |
 | Shell | **Noctalia v5** — bar, launcher, notifications, OSD and lock screen |
 | Login | **greetd** + Noctalia Greeter |
-| Apps | Essential **GNOME** apps (Files, Text Editor, Papers, Loupe, File Roller, Showtime, Decibels, Calculator, Monitor, Disks) + whatever you pick in the installer's **selection screen** (editors, office, browser, databases, cloud…) |
+| Apps | Essential **GNOME** apps (Files, Text Editor, Papers, Loupe, File Roller, Showtime, Decibels, Calculator, Monitor, Disks) + the **LinuxToys gallery** (COPR) + whatever you pick in the installer's **selection screen** (editors, office, browser, databases, cloud…) |
 | App theme | **GNOME dark** (libadwaita via dconf) |
 | Terminal | translucent **ghostty** (COPR) + **zsh** with autocomplete + lean **fastfetch** |
 | Dev | Tools from the **selection screen**, already checked by default: gcc/make, CLI kit (rg/fd/bat/jq/delta/btop/direnv…), Rust (rustup), Node LTS via nvm, GitHub CLI, KVM/libvirt; editors and the optional AI agent (`--agents`) |

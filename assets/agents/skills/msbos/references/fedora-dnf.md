@@ -30,7 +30,9 @@ Consultar não é mudança: não precisa de confirmação. Mas **antes de propor
 5. Confira: `rpm -q <pacote>`.
 
 O helper instala **só de repositórios já habilitados**. Não aceita URL, caminho de arquivo `.rpm`, globs, grupos (`@x`) nem opções.
-Se o pacote só existe em outro repositório (Copr, RPM Fusion, repo de terceiros), **diga ao usuário** e explique o risco; adicionar repositório não é função do helper.
+Se o pacote só existe em outro repositório (Copr, repo de terceiros), **diga ao usuário** e explique o risco; adicionar repositório não é função do helper. O **RPM Fusion** (free + nonfree) já vem habilitado pelo msbos, então pacotes nonfree (`akmod-nvidia`, `*-freeworld`, codecs) instalam pelo helper normalmente — mas confira o repositório com `dnf info` antes de prometer.
+
+Para app fora do Fedora que não vale a pena instalar direto, aponte a **galeria LinuxToys** (`linuxtoys`, já instalada, aberta pelo launcher): ela cobre dnf, Flatpak e AppImage com a curadoria dela.
 
 ## Remover
 

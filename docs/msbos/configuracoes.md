@@ -38,6 +38,7 @@ Regras gerais:
 | `msbos-firstboot.service` | `/etc/systemd/system/msbos-firstboot.service` | `bootstrap.sh --firstboot` | `install -D -m 0644` + symlink em `multi-user.target.wants` |
 | `yum.repos.d/terra.repo` | `/etc/yum.repos.d/msbos-terra.repo` | `20` | `install_file` (pulado com `--no-greeter`) |
 | `yum.repos.d/copr-ghostty.repo` | `/etc/yum.repos.d/msbos-copr-ghostty.repo` | `20` | `install_file` (COPR `scottames`, `includepkgs=ghostty`) |
+| `yum.repos.d/copr-linuxtoys.repo` | `/etc/yum.repos.d/msbos-copr-linuxtoys.repo` | `20` | `install_file` (COPR `psygreg`, `includepkgs=linuxtoys`) |
 | `etc/msbos/allowed-units.list` | `/etc/msbos/allowed-units.list` | `60` | `install_file_once` + `root:root 0644` |
 | `etc/msbos/protected.list` | `/etc/msbos/protected.list` | `60` | `install_file_once` + `root:root 0644` |
 | `polkit/org.msbos.priv.policy` | `/usr/share/polkit-1/actions/org.msbos.priv.policy` | `60` | `install_file` + `root:root 0644` |
@@ -231,7 +232,8 @@ Nenhum outro asset usa `__VAR__`; os demais são instalados literalmente.
 
 | Origem | Usada para | Proteção |
 |---|---|---|
-| RPM Fusion (`free`/`nonfree` release) | `akmod-nvidia`, drivers/microcode | RPM oficial do projeto, idempotente por `rpm -q` |
+| RPM Fusion (`free`/`nonfree` release) | `akmod-nvidia`, drivers, VA-API/`freeworld`, pacotes nonfree | RPM oficial do projeto, idempotente por `rpm -q`; habilitado **sempre** pelo `20` (não só com NVIDIA) |
+| COPR `psygreg/linuxtoys` (`download.copr.fedorainfracloud.org`) | `linuxtoys` (galeria de apps) | `includepkgs=linuxtoys`, `skip_if_unavailable=1`, GPG; falha vira aviso |
 | Terra (`repos.fyralabs.com`) | `noctalia-greeter` | `includepkgs=noctalia-greeter*`, `priority=200`, `skip_if_unavailable=1`, GPG + repo_gpgcheck |
 | Brave (`brave-browser.repo`) | `brave-browser` | repo oficial assinado |
 | ONLYOFFICE (`onlyoffice-repo.noarch.rpm`) | `onlyoffice-desktopeditors` | repo oficial assinado |
@@ -239,6 +241,7 @@ Nenhum outro asset usa `__VAR__`; os demais são instalados literalmente.
 | GitHub releases (lazydocker) e `raw.githubusercontent.com` (nvm) | binário do lazydocker e instalador do nvm | lazydocker: `checksums.txt` + `sha256sum -c`; nvm: tag da release mais recente da API |
 | Flathub | `org.localsend.localsend_app` | flatpak assinado |
 | `zed.dev/install.sh`, `sh.rustup.rs`, `pi.dev/install.sh`, `opencode.ai/v2/install`, `github.com/marcos2872/agents-config` | Zed, Rust, agente de IA (opcional), config de agentes | execução de código de terceiros (fora do dry-run) |
+| O próprio `linuxtoys` (catálogo dele) | apps de sua curadoria, com root, sob demanda | decisão do usuário em runtime; o msbos só instala o app |
 | `Atan-D-RP4/niri` (commit fixado) | niri com zoom (opt-in) | commit + SHA-256 do tarball e do patch; build isolado em podman |
 
 ## 13. Propriedade: o que o msbos sobrescreve e o que o usuário controla

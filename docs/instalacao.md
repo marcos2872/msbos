@@ -129,7 +129,7 @@ O `install.sh` descobre `scripts/[0-9][0-9]-*.sh` em ordem e executa:
 | Etapa | Resumo |
 |---|---|
 | `10-gpu.sh` | Detecta Intel/AMD/NVIDIA (inclusive híbridos) e instala o driver adequado |
-| `20-stack.sh` | Instala niri, Noctalia, greetd, áudio, utilitários, apps GNOME e o terminal ghostty |
+| `20-stack.sh` | Habilita o RPM Fusion, instala niri, Noctalia, greetd, áudio, utilitários, apps GNOME, o terminal ghostty e a galeria de apps (LinuxToys) |
 | `25-devtools.sh` | gcc/make, Rust, Node via nvm, pnpm/yarn e virtualização (KVM/libvirt) |
 | `30-services.sh` | Coloca o greetd no boot, mascara outros DMs e desativa daemons dispensáveis |
 | `40-tuning.sh` | zram, sysctl de memória, compressão btrfs, governor e oomd |

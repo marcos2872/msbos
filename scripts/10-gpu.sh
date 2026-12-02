@@ -6,7 +6,8 @@
 #
 # Híbrido (iGPU + dGPU NVIDIA): instala o driver NVIDIA, habilita modeset e
 # configura offload GL via __GLX_VENDOR_LIBRARY_NAME=nvidia (por app).
-# NVIDIA: habilita o RPM Fusion (free + nonfree) e usa akmod-nvidia; verifica
+# NVIDIA: garante o RPM Fusion (free + nonfree) — a chamada fica aqui porque
+# esta etapa roda antes do 20-stack — e instala o akmod-nvidia; verifica
 # Secure Boot e compila o módulo antes de pedir o reboot.
 
 set -euo pipefail
@@ -57,26 +58,6 @@ profile_from_detection() {
   else
     echo none
   fi
-}
-
-# enable_rpmfusion — habilita o RPM Fusion free + nonfree (pré-requisito do
-# akmod-nvidia). Idempotente: só instala os pacotes de release se faltarem.
-enable_rpmfusion() {
-  local rel="${FEDORA_VERSION:-}"
-  if [[ ! ${rel} =~ ^[0-9]+$ ]]; then
-    warn "gpu: versão do Fedora desconhecida ('${rel:-?}') — não sei qual RPM Fusion usar"
-    return 1
-  fi
-  if rpm -q rpmfusion-free-release >/dev/null 2>&1 &&
-     rpm -q rpmfusion-nonfree-release >/dev/null 2>&1; then
-    ok "gpu: RPM Fusion já habilitado"
-    return 0
-  fi
-  log "gpu: habilitando o RPM Fusion (free + nonfree) para o driver NVIDIA"
-  run_cmd dnf -y install \
-    "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${rel}.noarch.rpm" \
-    "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${rel}.noarch.rpm" \
-    || { warn "gpu: falha ao habilitar o RPM Fusion"; return 1; }
 }
 
 install_nvidia_driver() {

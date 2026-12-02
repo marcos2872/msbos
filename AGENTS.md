@@ -126,13 +126,15 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     não remove arquivos e não para a sessão. É no-op em instalação nova.
   - `10-gpu.sh` — detecta GPUs (PCI: vendor `10de`/`1002`/`8086` + módulos carregados); perfis
     `auto/intel/amd/nvidia/hybrid/none`; NVIDIA (binário ou `akmod`, `nvidia-drm.modeset=1`,
-    offload GL via `/etc/profile.d/msbos-nvidia.sh`).
-  - `20-stack.sh` — núcleo (niri, Noctalia, greetd, PipeWire, portais, `gnome-keyring`, `flatpak`,
+    offload GL via `/etc/profile.d/msbos-nvidia.sh`); exige o RPM Fusion (habilitado pelo `20`).
+  - `20-stack.sh` — **RPM Fusion** (`free` + `nonfree`, sempre habilitado via `enable_rpmfusion`
+    de `lib/common.sh`; falha só avisa), núcleo (niri, Noctalia, greetd, PipeWire, portais, `gnome-keyring`, `flatpak`,
     `zram-generator`, `plymouth`), utilitários, zsh + fonte, **apps GNOME** sempre instalados
     (`nautilus`, `gnome-text-editor`, `papers`, `loupe`, `file-roller`, `gnome-calculator`,
     `baobab`, `gnome-disk-utility`, `gnome-system-monitor`, `seahorse`, `decibels`, `showtime`,
     `mate-polkit` + codecs GStreamer e thumbnailers; Wi-Fi e `upower` porque o `@core` não traz), o terminal **ghostty** (repo COPR
-    `assets/yum.repos.d/copr-ghostty.repo`) e **apps opcionais da seleção** (`MSBOS_WITH`: Brave,
+    `assets/yum.repos.d/copr-ghostty.repo`), a **galeria de apps LinuxToys** (COPR
+    `assets/yum.repos.d/copr-linuxtoys.repo`) e **apps opcionais da seleção** (`MSBOS_WITH`: Brave,
     ONLYOFFICE, SSH_Orchestrator, LocalSend, impressão/CUPS). Não há nada para remover: a base mínima não traz
     shell nem apps.
   - `25-devtools.sh` — todos os itens abaixo são **da seleção** (`gcc`, `kitcli`, `python`,
@@ -194,7 +196,7 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `niri/` (config.kdl + zoom.kdl), `greetd/`, `pam.d/` (não sobrescrever o pam_selinux do pacote!),
   `ghostty/`, `zsh/`, `fastfetch/` (config.jsonc: só o que descreve o msbos — niri, zram, monitores),
   `gtk-3.0/` + `gtk-4.0/` (settings.ini com Adwaita dark), `dconf/db/local.d/00-msbos-dark`,
-  `sysctl.d/`, `oomd.conf`, `zram-generator.conf`, `yum.repos.d/{terra,copr-ghostty}.repo`,
+  `sysctl.d/`, `oomd.conf`, `zram-generator.conf`, `yum.repos.d/{terra,copr-ghostty,copr-linuxtoys}.repo`,
   `tmpfiles.d/` (→ `/etc/tmpfiles.d/`; hoje só o dono do home do greeter, que o pacote
   declara como `greetd` e o tmpfiles do boot reaplicava — sem isso o greeter não lê o
   wallpaper sincronizado),

@@ -98,8 +98,8 @@ instalação com `--yes`.
 | Etapa | Papel | Efeitos principais |
 |---|---|---|
 | `00-migrate-names.sh` | migra instalação antiga (nomes/paths/estado) | move diretórios, desabilita units antigas, faz backup; no-op em instalação nova |
-| `10-gpu.sh` | detecta GPU e instala driver | RPM Fusion, `akmod-nvidia` + `nvidia-drm.modeset=1`, microcode, `profile.d/msbos-nvidia.sh` |
-| `20-stack.sh` | stack base, apps e terminal | núcleo niri/Noctalia/greetd/áudio/portais, apps GNOME fixos, ghostty (COPR), apps opcionais da tela de seleção (Brave/ONLYOFFICE/LocalSend/SSH_Orchestrator); sem remoção |
+| `10-gpu.sh` | detecta GPU e instala driver | `akmod-nvidia` + `nvidia-drm.modeset=1` (exige o RPM Fusion, habilitado pelo `20`), microcode, `profile.d/msbos-nvidia.sh` |
+| `20-stack.sh` | stack base, apps e terminal | RPM Fusion (free + nonfree) sempre habilitado, núcleo niri/Noctalia/greetd/áudio/portais, apps GNOME fixos, ghostty e LinuxToys (COPRs), apps opcionais da tela de seleção (Brave/ONLYOFFICE/LocalSend/SSH_Orchestrator); sem remoção |
 | `25-devtools.sh` | ferramentas de desenvolvimento | gcc/make, `gh`, ipykernel/matplotlib, Rust (rustup), Node (nvm), pnpm/yarn, `@virtualization` + libvirtd |
 | `30-services.sh` | serviços do systemd | greetd assume o boot, DMs mascarados, daemons dispensáveis desligados, `tuned`/`oomd`, socket podman, módulo SELinux |
 | `40-tuning.sh` | memória e desempenho | zram zstd, sysctl, `compress=zstd:1` no btrfs, governor `performance` (sem bateria), oomd, perfil tuned |
@@ -143,7 +143,7 @@ boot. A exceção controlada é `systemctl try-restart accounts-daemon` (etapa `
 | `GPU_PROFILE` | `install.sh` | `10` | `auto\|intel\|amd\|nvidia\|hybrid\|none` | força o perfil de GPU |
 | `WITH_NIRI_ZOOM` | `install.sh`, `bootstrap.sh`, `firstboot.conf` | `55`, `lib/common.sh`, `msbos-firstboot` | `0\|1` | habilita o niri com zoom |
 | `MSBOS_ROOT` | `install.sh`, recalculado em `lib/common.sh` | todas as etapas | path absoluto | raiz do repositório |
-| `FEDORA_VERSION` | `require_fedora` | `10` | `VERSION_ID` | monta as URLs do RPM Fusion |
+| `FEDORA_VERSION` | `require_fedora` | `10`, `20` | `VERSION_ID` | monta as URLs do RPM Fusion |
 | `SUDO_USER` | ambiente | `resolve_target_user` | usuário | fallback do usuário-alvo |
 | `NIRI_ZOOM_IMAGE` | ambiente | `55` | imagem | default `registry.fedoraproject.org/fedora:44` |
 | `TARGET_USER`, `MSBOS_REF`, `MSBOS_REPO`, `WITH_NIRI_ZOOM`, `MSBOS_WITH`, `AGENTS`, `GPU_PROFILE`, `NO_GREETER` | `bootstrap.sh --firstboot` (`/etc/msbos/firstboot.conf`) | `msbos-firstboot` | texto/`0\|1` | parametriza a instalação desatendida |
@@ -156,9 +156,9 @@ boot. A exceção controlada é `systemctl try-restart accounts-daemon` (etapa `
 | Agente de IA | `pkexec /usr/local/libexec/msbos-priv <subcomando>` — 7 ações polkit, `allow_any=no`, `allow_inactive=no`, `allow_active=auth_admin` (simulação com `auth_admin_keep`) |
 | Limites do `msbos-priv` | regex `^[A-Za-z0-9][A-Za-z0-9._+-]{0,99}$`, máx. 20 pacotes por instalação, máx. 25 remoções por chamada, `--no-autoremove`, recusa de pacotes/unidades fora das listas, `flock -n` em `/run/msbos-priv.lock`, log em `/var/log/msbos/actions.log` |
 | SELinux | helper em `/usr/local/libexec` recebe `bin_t` via `semanage fcontext` (fallback `chcon`); módulo `msbos-loadkeys-dontaudit` só suprime um AVC benigno do `loadkeys` |
-| Repositórios de terceiros | Terra com `includepkgs=noctalia-greeter*` + `priority=200`; RPM Fusion para NVIDIA; repos oficiais de Brave e ONLYOFFICE; Flathub para LocalSend |
+| Repositórios de terceiros | RPM Fusion (free + nonfree) sempre habilitado pelo `20-stack`, antes de qualquer pacote; Terra com `includepkgs=noctalia-greeter*` + `priority=200`; COPRs `scottames/ghostty` e `psygreg/linuxtoys` com `includepkgs` do próprio pacote; repos oficiais de Brave e ONLYOFFICE; Flathub para LocalSend |
 | Downloads verificados | lazydocker: `checksums.txt` da mesma release + `sha256sum -c`; niri-zoom: commit e patch fixados com SHA-256 conferido |
-| Scripts remotos | `zed.dev/install.sh`, `sh.rustup.rs`, instalador do nvm, instalador do agente de IA (`pi.dev/install.sh` ou OpenCode) e clone do `agents-config` executam código de terceiros — decisão consciente do projeto, fora do dry-run; o agente só entra com `--agents` |
+| Scripts remotos | `zed.dev/install.sh`, `sh.rustup.rs`, instalador do nvm, instalador do agente de IA (`pi.dev/install.sh` ou OpenCode) e clone do `agents-config` executam código de terceiros — decisão consciente do projeto, fora do dry-run; o agente só entra com `--agents`. O **LinuxToys** é a mesma decisão em runtime: ele instala softwares da própria curadoria com root (dnf, Flatpak, AppImage), sob demanda do usuário |
 
 ## 7. Catálogo das etapas
 
@@ -173,10 +173,11 @@ só quando o `grep` encontra referência antiga, remove `.repo`/`sysctl`/`dconf`
 ### 7.2 `10-gpu.sh`
 
 Detecta GPUs por PCI (classe `03xx`, vendors `10de`/`1002`/`8086`) e módulos carregados; resolve
-`auto|intel|amd|nvidia|hybrid|none`. Instala `akmod-nvidia` (nunca o pacote `nvidia`), adiciona
-RPM Fusion quando ausente, instala microcode (`microcode_ctl`/`amd-ucode-firmware`) e
-`mesa-dri-drivers` (que já traz o VA-API da AMD), o VA-API da Intel (`libva-intel-media-driver`),
-roda `akmods --force` e registra `nvidia-drm.modeset=1` via `grubby`.
+`auto|intel|amd|nvidia|hybrid|none`. Garante o RPM Fusion (pré-requisito fatal no caminho NVIDIA;
+normalmente já habilitado pelo `20-stack`), instala `akmod-nvidia` (nunca o pacote `nvidia`),
+microcode (`microcode_ctl`/`amd-ucode-firmware`) e `mesa-dri-drivers` (que já traz o VA-API da
+AMD), o VA-API da Intel (`libva-intel-media-driver`), roda `akmods --force` e registra
+`nvidia-drm.modeset=1` via `grubby`.
 Instala `/etc/profile.d/msbos-nvidia.sh` no perfil NVIDIA/híbrido e avisa sobre Secure Boot.
 
 ### 7.3 `20-stack.sh`
@@ -184,6 +185,10 @@ Instala `/etc/profile.d/msbos-nvidia.sh` no perfil NVIDIA/híbrido e avisa sobre
 Instala o núcleo e os aplicativos do desktop (GPU e ferramentas de desenvolvimento ficam
 nas etapas 10 e 25):
 
+- **RPM Fusion** (`free` + `nonfree`): habilitado sempre, antes de qualquer pacote, via
+  `enable_rpmfusion` de `lib/common.sh` (idempotente por `rpm -q`). É o repositório do sistema
+  para driver proprietário, VA-API/`freeworld` e pacotes nonfree; falha aqui é só aviso (só o
+  caminho NVIDIA do `10-gpu` exige o repo).
 - **Núcleo obrigatório** (`greetd niri noctalia jemalloc pipewire pipewire-pulseaudio…`, portais,
   `polkit udisks2 gvfs gvfs-mtp gvfs-smb gvfs-fuse NetworkManager NetworkManager-wifi upower tuned curl git
   xdg-utils`, fontes Noto, `breeze-cursor-theme`, `gnome-keyring` + `gnome-keyring-pam` (destranca o
@@ -206,6 +211,10 @@ nas etapas 10 e 25):
   entra o `foot` como terminal de reserva.
 - **Repo do ghostty**: `assets/yum.repos.d/copr-ghostty.repo` (COPR `scottames`, com
   `includepkgs=ghostty`) é instalado antes do pacote. Se o COPR sumir, sai aviso e o resto segue.
+- **Galeria de apps (LinuxToys)**: `assets/yum.repos.d/copr-linuxtoys.repo` (COPR `psygreg`, com
+  `includepkgs=linuxtoys`) e o pacote `linuxtoys`, sempre instalado. É um app GTK3 (puxa `gtk3`,
+  `vte291`, `zenity`, `xapp-symbolic-icons`) que instala software da própria curadoria com root;
+  falha no COPR vira aviso. Ele também registra handlers MIME para `.rpm`/`.deb`/AppImage.
 - **Apps de terceiros**: Brave (repo RPM), ONLYOFFICE (repo RPM),
   SSH_Orchestrator (RPM da API do GitHub), LocalSend (flatpak do Flathub), lazydocker (repo do
   Fedora, senão binário verificado por sha256).

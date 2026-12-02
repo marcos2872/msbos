@@ -33,7 +33,7 @@ bootstrap.sh            # downloads the repository (.tar.gz) and calls install.s
 lib/common.sh           # logs, dry-run, backups, target user, file helpers
 scripts/00-migrate-names.sh # migrate an old install (no-op on a fresh install)
 scripts/10-gpu.sh       # GPU detection + drivers
-scripts/20-stack.sh     # stack packages, GNOME apps, ghostty terminal
+scripts/20-stack.sh     # stack packages, GNOME apps, ghostty + LinuxToys
 scripts/25-devtools.sh  # gcc, Rust, Node/nvm, pnpm/yarn, virtualization
 scripts/30-services.sh  # greetd, daemons, tuned/oomd, rootless podman, SELinux
 scripts/40-tuning.sh    # zram, sysctls, btrfs, governor, oomd
@@ -116,7 +116,8 @@ installation the two migration steps are no-ops.
 - Reads `/sys/bus/pci/devices/*` (class `03xx`) and already-loaded modules (`nvidia`, `amdgpu`,
   `i915`/`xe`).
 - Profiles: `auto` (detect), `intel`, `amd`, `nvidia`, `hybrid`, `none`.
-- **NVIDIA**: enables RPM Fusion (free + nonfree, a prerequisite), installs `akmod-nvidia`
+- **NVIDIA**: requires RPM Fusion (free + nonfree, a fatal prerequisite on the NVIDIA path),
+  installs `akmod-nvidia`
   and builds the module before reboot. Adds `nvidia-drm.modeset=1` to the kernel through
   `grubby` and installs `profile.d/msbos-nvidia.sh` with GLX offload. On hybrid setups,
   keeps the iGPU on Mesa and microcode. With Secure Boot enabled, warns that the akmod key
@@ -130,6 +131,10 @@ The effective driver only applies after reboot.
 
 ### `20-stack.sh` — stack, apps and terminal
 
+- **RPM Fusion**: enables `free` + `nonfree` every time, before any package
+  (`enable_rpmfusion` in `lib/common.sh`, idempotent through `rpm -q`). It is the system repo for
+  proprietary drivers, `freeworld`/VA-API and nonfree packages; a failure here only warns — only
+  the NVIDIA path in `10-gpu` makes the repo mandatory.
 - **Core**: `greetd`, `niri`, `noctalia`, `jemalloc`, PipeWire/WirePlumber, portals
   (`xdg-desktop-portal` + `-gtk` + `-gnome`), polkit, udisks2/gvfs (+ `gvfs-smb`), NetworkManager
   (+ `-wifi`), tuned, Noto fonts, the Breeze cursor, `gnome-keyring` (+ `-pam`, which unlocks the
@@ -150,6 +155,9 @@ The effective driver only applies after reboot.
 - **Terminal**: `ghostty` (COPR `scottames`, installed as the asset
   `assets/yum.repos.d/copr-ghostty.repo`) plus zsh, autosuggestions, syntax highlighting, fzf,
   bash-completion and the JetBrains Mono font.
+- **App gallery**: `linuxtoys` (COPR `psygreg`, asset `yum.repos.d/copr-linuxtoys.repo`), always
+  installed. It is a GTK3 app that installs software from its own curation with root and registers
+  MIME handlers for `.rpm`/`.deb`/AppImage; if the COPR goes down, it only warns.
 - **Containers**: `lazydocker` (Fedora repo or release binary with verified sha256) and
   `podman-docker`.
 - **Bluetooth**: always installs `bluez`; the service only starts when an adapter exists (a
@@ -368,8 +376,8 @@ directly on the runner:
 2. **lint** — `shellcheck -S warning`.
 3. **dry-run** — creates a `ci` user (UID 1000) and runs `./install.sh --dry-run --user ci`,
    also with `--with-niri-zoom` (step `55` validates the assets without network or builds).
-4. **pacotes** — `tests/pacotes-resolvem.sh`: the `20-stack.sh` lists (with the ghostty
-   COPR) go through a `dnf install --assumeno`, which flags a missing name or a conflict.
+4. **pacotes** — `tests/pacotes-resolvem.sh`: the `20-stack.sh` lists (with the ghostty and
+   linuxtoys COPRs) go through a `dnf install --assumeno`, which flags a missing name or a conflict.
 5. **rebranding** — `tests/rename-guard.sh`: blocks the old names outside the
    migration/detection scripts and the historical documentation.
 6. **agent-skill** — phase 1 of `tests/agent-skill/run.sh`: validates the privileged helper

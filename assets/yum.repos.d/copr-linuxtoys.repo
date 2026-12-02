@@ -1,0 +1,18 @@
+# msbos — COPR do LinuxToys (psygreg), a galeria de apps do sistema
+# Usado APENAS para o pacote linuxtoys: o Fedora não o empacota. O includepkgs
+# impede que o COPR substitua qualquer outro pacote do Fedora (mesmo padrão dos
+# COPRs do ghostty e do Terra do greeter).
+# Procedência: https://copr.fedorainfracloud.org/coprs/psygreg/linuxtoys
+# Se o COPR sumir, o 20-stack só emite aviso e o resto da instalação segue — o
+# sistema fica sem a galeria (instalar depois é 'dnf install linuxtoys').
+[copr:copr.fedorainfracloud.org:psygreg:linuxtoys]
+name=Copr repo for linuxtoys owned by psygreg (msbos)
+baseurl=https://download.copr.fedorainfracloud.org/results/psygreg/linuxtoys/fedora-$releasever-$basearch/
+type=rpm-md
+enabled=1
+gpgcheck=1
+repo_gpgcheck=0
+gpgkey=https://download.copr.fedorainfracloud.org/results/psygreg/linuxtoys/pubkey.gpg
+includepkgs=linuxtoys
+skip_if_unavailable=1
+enabled_metadata=1

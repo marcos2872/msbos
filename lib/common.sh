@@ -434,6 +434,27 @@ require_fedora() {
   export FEDORA_VERSION
 }
 
+# enable_rpmfusion — habilita o RPM Fusion free + nonfree (repo do sistema, não
+# só do driver NVIDIA). Idempotente: só instala os pacotes de release se faltarem.
+# Chamado pelo 20-stack (tolerante) e pelo 10-gpu (fatal só no caminho NVIDIA).
+enable_rpmfusion() {
+  local rel="${FEDORA_VERSION:-}"
+  if [[ ! ${rel} =~ ^[0-9]+$ ]]; then
+    warn "rpmfusion: versão do Fedora desconhecida ('${rel:-?}') — não sei qual RPM Fusion usar"
+    return 1
+  fi
+  if rpm -q rpmfusion-free-release >/dev/null 2>&1 &&
+     rpm -q rpmfusion-nonfree-release >/dev/null 2>&1; then
+    ok "rpmfusion: RPM Fusion já habilitado"
+    return 0
+  fi
+  log "rpmfusion: habilitando o RPM Fusion (free + nonfree)"
+  run_cmd dnf -y install \
+    "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${rel}.noarch.rpm" \
+    "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${rel}.noarch.rpm" \
+    || { warn "rpmfusion: falha ao habilitar o RPM Fusion"; return 1; }
+}
+
 # resolve_target_user — resolve o usuário normal que receberá a configuração
 resolve_target_user() {
   local u=''

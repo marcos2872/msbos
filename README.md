@@ -42,7 +42,7 @@ meta numérica de RAM: o consumo varia com o kernel, os drivers, a GPU e o hardw
 | Sessão gráfica | **niri** — compositor Wayland com tiling rolável |
 | Shell | **Noctalia v5** — barra, launcher, notificações, OSD e lock screen |
 | Login | **greetd** + Noctalia Greeter |
-| Apps | Apps **GNOME** essenciais (Arquivos, Editor de Texto, Papers, Loupe, File Roller, Showtime, Decibels, Calculadora, Monitor, Discos) + o que você marcar na **tela de seleção** (editores, escritório, navegador, bancos, nuvem…) |
+| Apps | Apps **GNOME** essenciais (Arquivos, Editor de Texto, Papers, Loupe, File Roller, Showtime, Decibels, Calculadora, Monitor, Discos) + a **galeria LinuxToys** (COPR) + o que você marcar na **tela de seleção** (editores, escritório, navegador, bancos, nuvem…) |
 | Tema dos apps | **dark do GNOME** (libadwaita via dconf) |
 | Terminal | **ghostty** translúcido (COPR) + **zsh** com autocomplete + **fastfetch** enxuto |
 | Dev | Ferramentas da **tela de seleção**, já marcadas por padrão: gcc/make, kit CLI (rg/fd/bat/jq/delta/btop/direnv…), Rust (rustup), Node LTS via nvm, GitHub CLI, KVM/libvirt; editores e agente de IA opcionais (`--agents`) |

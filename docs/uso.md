@@ -338,6 +338,26 @@ sudo env MSBOS_WITH=zed,datagrip bash scripts/25-devtools.sh
 
 A seleção só **instala** — nunca remove nada.
 
+## Galeria de apps (LinuxToys)
+
+Além da tela de seleção, todo sistema instalado pelo msbos traz o **LinuxToys** (pacote
+`linuxtoys`, do COPR `psygreg/linuxtoys`): uma galeria de apps com interface própria que instala
+software por categoria — dnf, Flatpak, AppImage e utilitários do sistema, com descrição e
+curadoria. Abra pelo launcher do Noctalia (Super e digite "LinuxToys").
+
+- Ele pede a sua senha (`sudo`) quando precisa de root e baixa da internet: o catálogo é dele,
+  não do msbos — é software de terceiros, como o instalador do Zed.
+- Duplo-clique em `.rpm`, `.deb`, AppImage ou `.flatpakref` passa a abrir o LinuxToys.
+- Ele tem atualizador próprio; `sudo dnf upgrade` também atualiza o pacote.
+
+O **RPM Fusion** (`free` + `nonfree`) já vem habilitado desde a instalação, então os pacotes
+nonfree aparecem nas buscas: driver NVIDIA, `freeworld`/VA-API e codecs que o Fedora não
+distribui. Para tirar o repo:
+
+```bash
+sudo dnf remove rpmfusion-free-release rpmfusion-nonfree-release
+```
+
 ## Configurações pessoais
 
 Estes arquivos são instalados **somente se ainda não existirem** (`install_file_once`):

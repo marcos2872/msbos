@@ -464,8 +464,9 @@ grep -o 'nvidia-drm.modeset=1' /proc/cmdline
 ```
 
 - O driver vem do `akmod-nvidia` (não existe pacote `nvidia` no Fedora nem no RPM Fusion). O
-  `10-gpu.sh` habilita o RPM Fusion free + nonfree, compila o módulo com `akmods --force` e
-  confere com `modinfo nvidia`. Se a compilação falhar, o módulo não existe no próximo boot.
+  RPM Fusion free + nonfree é habilitado pelo `20-stack.sh`; o `10-gpu.sh` exige o repo,
+  compila o módulo com `akmods --force` e confere com `modinfo nvidia`. Se a compilação
+  falhar, o módulo não existe no próximo boot.
 - Wayland exige KMS; o `10-gpu.sh` adiciona `nvidia-drm.modeset=1` via `grubby`. O efeito vale
   após o reboot.
 - Com **Secure Boot** ativo, o módulo precisa de uma chave enrolada. Se o instalador avisou:

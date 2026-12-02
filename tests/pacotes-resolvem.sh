@@ -50,14 +50,20 @@ for i in "${!pkgs[@]}"; do
 done
 
 if [[ ${EUID} -eq 0 ]]; then
-  cp "${ROOT}/assets/yum.repos.d/copr-ghostty.repo" /etc/yum.repos.d/msbos-copr-ghostty.repo
-  if LC_ALL=C dnf install --assumeno --setopt=install_weak_deps=0 ghostty >/dev/null 2>&1; then
-    echo "ghostty (COPR): OK"
-  else
-    echo "aviso: ghostty não resolveu no COPR — a instalação cairia no foot (não falha a CI)"
-  fi
+  # Terceiros de COPR (ghostty, linuxtoys): o instalador os trata como
+  # tolerantes (avisa e segue), então aqui também só avisam.
+  for par in ghostty:copr-ghostty linuxtoys:copr-linuxtoys; do
+    pkg="${par%%:*}"
+    repo="${par##*:}"
+    cp "${ROOT}/assets/yum.repos.d/${repo}.repo" "/etc/yum.repos.d/msbos-${repo}.repo"
+    if LC_ALL=C dnf install --assumeno --setopt=install_weak_deps=0 "${pkg}" >/dev/null 2>&1; then
+      echo "${pkg} (COPR): OK"
+    else
+      echo "aviso: ${pkg} não resolveu no COPR (não falha a CI)"
+    fi
+  done
 else
-  echo "aviso: sem root — o COPR do ghostty não é adicionado e a checagem dele fica de fora"
+  echo "aviso: sem root — os COPRs (ghostty, linuxtoys) não entram e a checagem deles fica de fora"
 fi
 
 echo "checando ${#pkgs[@]} pacotes: ${pkgs[*]}"

@@ -131,7 +131,7 @@ The same options work with the bootstrap, for example
 | Step | Summary |
 |---|---|
 | `10-gpu.sh` | Detects Intel/AMD/NVIDIA (including hybrid setups) and installs the right driver |
-| `20-stack.sh` | Installs niri, Noctalia, greetd, audio, utilities, GNOME apps and the ghostty terminal |
+| `20-stack.sh` | Enables RPM Fusion, installs niri, Noctalia, greetd, audio, utilities, GNOME apps, the ghostty terminal and the app gallery (LinuxToys) |
 | `25-devtools.sh` | gcc/make, Rust, Node via nvm, pnpm/yarn and virtualization (KVM/libvirt) |
 | `30-services.sh` | Puts greetd on boot, masks other display managers and disables unnecessary daemons |
 | `40-tuning.sh` | zram, memory sysctls, btrfs compression, CPU governor and oomd |

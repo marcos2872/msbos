@@ -1,0 +1,105 @@
+# ISO de instalação
+
+O msbos também pode ser instalado a partir de uma **ISO própria**: o netinst do Fedora Everything
+com um kickstart embutido, que instala o sistema base e deixa o msbos pronto para o primeiro boot.
+Ela **não substitui** o caminho normal (`install.sh` sobre um Fedora já instalado) — é um atalho
+para quando você não quer instalar o Fedora à mão.
+
+[English](iso.en.md)
+
+## O que a ISO faz
+
+- Boota o **Anaconda do Fedora** (o netinst oficial, com shim e grub assinados — Secure Boot
+  continua funcionando), já preenchido com idioma `pt_BR.UTF-8`, teclado `br-abnt2`, fuso
+  `America/Sao_Paulo`, rede por DHCP e SELinux em enforcing.
+- Para no hub com **duas coisas pendentes, de propósito**: o **destino do disco** e a **criação
+  do usuário**. É o que evita apagar o disco errado e terminar sem senha — a senha é digitada
+  ali, nunca embutida na ISO.
+- No fim da instalação, o `%post` baixa o `bootstrap.sh` do GitHub e arma o `msbos-firstboot`:
+  a instalação de verdade (niri, Noctalia, tema, apps) acontece no **primeiro boot**, com a rede
+  e o systemd no ar — o `%post` roda em chroot, sem systemd como PID 1.
+- A seleção de apps é **fixa na ISO**: não há nenhuma pergunta no primeiro boot.
+
+## Seleção fixa
+
+| Item | Valor |
+|---|---|
+| Apps opcionais (`--with`) | `brave, office, localsend, print, sshorch, kitcli, gcc, rust, node, python, gh, postgres, azcli, containers, terraform, virt, zed, datagrip` |
+| Agente de IA (`--agents`) | `pi` |
+| Base do sistema | `@^custom-environment` (core + standard + networkmanager) — o Fedora 45 não tem mais o environment `minimal-environment` |
+| Disco | escolhido por você no Anaconda (automático + btrfs, **sem swap**: o zram cuida) |
+
+O `terraform` vem do repo oficial da HashiCorp (`assets/yum.repos.d/hashicorp.repo`, ligado só
+quando esse item está na seleção) porque o Fedora deixou de empacotá-lo.
+
+O primeiro boot leva **cerca de 40 minutos** com essa lista (dnf + downloads) e precisa de rede.
+Acompanhe com `journalctl -u msbos-firstboot -f`.
+
+## Gerar a ISO
+
+```bash
+sudo bash iso/build.sh          # baixa o netinst do Fedora 45 e gera a ISO
+bash iso/build.sh --dry-run     # renderiza e valida o kickstart, sem baixar nada
+```
+
+| Opção | Efeito |
+|---|---|
+| `--release N` | release do Fedora (padrão: 45) |
+| `--with CSV\|all\|none` | ids do catálogo fixados na ISO (padrão: a seleção acima) |
+| `--agents pi\|opencode\|none` | agente de IA fixado (padrão: `pi`) |
+| `--ref REF` | ref do msbos no GitHub (padrão: `main`; fixe uma tag para uma ISO reprodutível) |
+| `--repo OWNER/REPO` | repositório do msbos (padrão: `marcos2872/msbos`) |
+| `--iso PATH` | usa um netinst já baixado (sem conferir o sha256 oficial) |
+| `--out DIR` | destino da ISO e do `.sha256` (padrão: `iso/out`) |
+| `--work DIR` | cache do netinst e do kickstart (padrão: `iso/work`) |
+| `--dry-run` | renderiza o kickstart e valida com `ksvalidator`; não baixa e não gera a ISO |
+
+O script baixa o nome e o sha256 do arquivo no `CHECKSUM` oficial da release (o número do compose
+muda: `45-1.4`, `45-1.5`…), confere o download e só então chama o `mkksiso`, que injeta o
+kickstart e o `inst.ks=` no cmdline e roda o `implantisomd5` na saída. Requisitos: `lorax`
+(`mkksiso`), `pykickstart` (`ksvalidator`), `curl`, `sha256sum` — o próprio script lista o que
+falta.
+
+## Testar em VM
+
+```bash
+sudo virt-install --name teste-msbos --memory 4096 --vcpus 2 \
+  --disk size=24 --cdrom iso/out/msbos-45-x86_64.iso --os-variant fedora45 \
+  --graphics spice,gl=on --video virtio,accel3d=yes
+```
+
+O niri **rejeita renderização por software** (`llvmpipe`): sem `virtio-gpu` com `accel3d=yes` e
+Spice com `gl=on`, a sessão fica em tela preta (veja
+[solução de problemas](solucao-de-problemas.md)). Se aparecerem artefatos ou cursor invertido, o
+contorno são os três flags de `debug` comentados em `assets/niri/config.kdl`.
+
+## Gravar em pendrive
+
+```bash
+sudo dd if=iso/out/msbos-45-x86_64.iso of=/dev/sdX bs=8M status=progress oflag=sync
+```
+
+Confira o alvo com `lsblk` antes: o `dd` não pergunta nada. A ISO é híbrida (boota por UEFI e por
+BIOS).
+
+## Limites conhecidos
+
+- **Não é assinada por nós.** O shim, o grub e o kernel do netinst seguem assinados, então o
+  Secure Boot continua bootando — mas o kickstart embutido não é verificável. Compilar um shim
+  próprio é outro projeto.
+- **Marca do Fedora.** Uso pessoal é livre; publicar/distribuir a ISO exige seguir a política de
+  *Fedora Remix* (ou remover as marcas).
+- **Sempre online.** O netinst não guarda os pacotes: a instalação e o primeiro boot precisam de
+  rede. Uma variante offline (repo local dentro da ISO) é possível, mas pesa 4–8 GB.
+- **Envelhece.** A ISO baixa o msbos da ref `--ref` no primeiro boot: para uma ISO reprodutível,
+  fixe uma tag (`--ref v1.2.3`).
+- **O primeiro boot é longo** e não é interativo (`--yes`): se faltar rede, a unit tenta de novo
+  no próximo boot até três vezes e então se desabilita — `journalctl -u msbos-firstboot` mostra
+  onde parou.
+
+## Quando preferir o caminho normal
+
+A ISO é conveniente para máquina nova e para reinstalação rápida. O `install.sh` continua melhor
+para: instalar sobre um Fedora que você já configurou, escolher os apps na tela de seleção, mudar
+a seleção depois (`./install.sh --with ...`), e rodar em máquina onde você não quer reinstalar o
+sistema operacional.

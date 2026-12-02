@@ -76,7 +76,7 @@ sudo bash /tmp/msbos.sh             # instala</code></pre></div></li><li><h3>Rei
   <div class="container">
     <span class="eyebrow">03 / Seleção</span>
     <h2>O resto você marca</h2>
-    <p class="section-intro">Com terminal, o instalador abre uma tela em bash puro (funciona em SSH, serial e VT) com 19 itens opcionais: navegador, escritório, impressão e o kit de desenvolvimento. Setas navegam, Espaço marca, <code>a</code> marca tudo, <code>n</code> limpa e Enter confirma. Depois a mesma tela escolhe o agente de IA (pi, opencode ou nenhum) e o niri (pacote do Fedora ou fork com zoom).</p>
+    <p class="section-intro">Com terminal, o instalador abre uma tela em bash puro (funciona em SSH, serial e VT) com 20 itens opcionais: navegador, escritório, impressão e o kit de desenvolvimento. Setas navegam, Espaço marca, <code>a</code> marca tudo, <code>n</code> limpa e Enter confirma. Depois a mesma tela escolhe o agente de IA (pi, opencode ou nenhum) e o niri (pacote do Fedora ou fork com zoom).</p>
     <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">instalador</span></div><pre><code>── Apps opcionais ──
 
   Escritório, navegador e extras
@@ -87,9 +87,9 @@ sudo bash /tmp/msbos.sh             # instala</code></pre></div></li><li><h3>Rei
   Desenvolvimento
    [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
    [x] Compiladores C/C++ (gcc, g++, make)
-   … +12
+   … +13
 
-  11 de 19 marcados · ↑↓ navegam · Espaço marca ·
+  11 de 20 marcados · ↑↓ navegam · Espaço marca ·
   a = todos · n = nenhum · Enter confirma</code></pre></div><p class="section-intro">Vêm marcados 11 itens — o perfil de dev: kit CLI, gcc, Rust, Node, Python com uv, GitHub CLI, cliente PostgreSQL, Azure e AWS CLI, contêineres e virtualização. Sem terminal valem esses padrões; para escolher sem interação, use <code>--with zed,brave</code>, <code>--with all</code> ou <code>--with none</code> (só o sistema).</p>
   </div>
 </section>
@@ -117,7 +117,7 @@ sudo bash /tmp/msbos.sh             # instala</code></pre></div></li><li><h3>Rei
     <span class="eyebrow">06 / Documentação</span>
     <h2>Documentação</h2>
     
-    <ul class="docs-list"><li><a href="docs/instalacao.html">Instalação<small>Fedora mínimo, VM com 3D, bootstrap, opções e kickstart.</small></a></li><li><a href="docs/uso.html">Uso diário<small>Atalhos do niri, Noctalia, tema, wallpapers e greeter.</small></a></li><li><a href="docs/arquitetura.html">Arquitetura<small>Fluxo dos scripts, as etapas, lib/common.sh e assets.</small></a></li><li><a href="docs/solucao-de-problemas.html">Solução de problemas<small>dnf, boot no console, VM/GPU, Wi-Fi/som/firmware, cofre e recuperação.</small></a></li><li><a href="docs/migracao-msbos.html">Migração<small>Sair de uma instalação anterior sem reinstalar o Fedora.</small></a></li><li><a href="docs/historico.html">Histórico de nomes<small>As gerações anteriores do nome do projeto.</small></a></li><li><a href="docs/creditos.html">Créditos<small>Fedora, niri, Noctalia, GNOME, Ghostty, greetd e demais upstream.</small></a></li><li><a href="docs/tecnico.html">Técnico<small>Documento de implementação: orquestrador, etapas, contratos e garantias.</small></a></li><li><a href="docs/tecnico-configuracoes.html">Técnico · assets<small>Inventário do que é instalado, onde e por qual etapa.</small></a></li></ul>
+    <ul class="docs-list"><li><a href="docs/instalacao.html">Instalação<small>Fedora mínimo, VM com 3D, bootstrap, opções e kickstart.</small></a></li><li><a href="docs/iso.html">ISO<small>Gerar a ISO netinst com o kickstart do msbos, a seleção fixa e o teste em VM.</small></a></li><li><a href="docs/uso.html">Uso diário<small>Atalhos do niri, Noctalia, tema, wallpapers e greeter.</small></a></li><li><a href="docs/arquitetura.html">Arquitetura<small>Fluxo dos scripts, as etapas, lib/common.sh e assets.</small></a></li><li><a href="docs/solucao-de-problemas.html">Solução de problemas<small>dnf, boot no console, VM/GPU, Wi-Fi/som/firmware, cofre e recuperação.</small></a></li><li><a href="docs/migracao-msbos.html">Migração<small>Sair de uma instalação anterior sem reinstalar o Fedora.</small></a></li><li><a href="docs/historico.html">Histórico de nomes<small>As gerações anteriores do nome do projeto.</small></a></li><li><a href="docs/creditos.html">Créditos<small>Fedora, niri, Noctalia, GNOME, Ghostty, greetd e demais upstream.</small></a></li><li><a href="docs/tecnico.html">Técnico<small>Documento de implementação: orquestrador, etapas, contratos e garantias.</small></a></li><li><a href="docs/tecnico-configuracoes.html">Técnico · assets<small>Inventário do que é instalado, onde e por qual etapa.</small></a></li></ul>
   </div>
 </section>
 

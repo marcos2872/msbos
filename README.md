@@ -15,8 +15,8 @@
 </p>
 
 O **msbos** é minha distro pessoal baseada no Fedora: um conjunto de scripts bash
-idempotentes que transforma um **Fedora 44/45 já instalado** num desktop enxuto, sem ISO
-própria. A instalação segue a **rota C**: em vez de gerar uma ISO, um script de bootstrap
+idempotentes que transforma um **Fedora 44/45 já instalado** num desktop enxuto. A instalação
+normal segue a **rota C**: em vez de gerar uma ISO, um script de bootstrap
 instala o **niri** (compositor Wayland) e o **Noctalia v5** sobre uma instalação **mínima**,
 com os apps do dia a dia em **GTK/GNOME**, o terminal **ghostty** e os ajustes de memória e
 desempenho. O tema dos apps é o dark padrão do GNOME (libadwaita).
@@ -99,6 +99,7 @@ próximo logout/reboot (para repetir: `noctalia msg greeter-sync`). Atalhos bás
 | Documento | Conteúdo |
 |---|---|
 | [Instalação](docs/instalacao.md) | Base, ISOs, VM, bootstrap, opções, Anaconda e primeiros passos |
+| [ISO de instalação](docs/iso.md) | ISO netinst opcional com o kickstart do msbos, seleção fixa e limites |
 | [Uso diário](docs/uso.md) | Atalhos do niri/Noctalia, wallpapers, apps padrão, tema e configs pessoais |
 | [Arquitetura e etapas](docs/arquitetura.md) | Fluxo dos scripts, as 7 etapas base + migração (e o zoom opt-in), `lib/common.sh`, assets e verificação |
 | [Solução de problemas](docs/solucao-de-problemas.md) | dnf, VM/GPU, flatpak, Noctalia, greeter e recuperação |

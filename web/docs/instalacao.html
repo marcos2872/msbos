@@ -38,7 +38,7 @@
   <div class="doc-shell">
     <nav class="doc-side" aria-label="Documentação">
       <h2>Todos os documentos</h2>
-      <ul><li><a href="index.html">Índice</a></li><li><a href="instalacao.html" aria-current="page">Instalação</a></li><li><a href="uso.html">Uso diário</a></li><li><a href="arquitetura.html">Arquitetura</a></li><li><a href="solucao-de-problemas.html">Solução de problemas</a></li><li><a href="migracao-msbos.html">Migração</a></li><li><a href="historico.html">Histórico de nomes</a></li><li><a href="creditos.html">Créditos</a></li><li><a href="tecnico.html">Técnico</a></li><li><a href="tecnico-configuracoes.html">Técnico · assets</a></li></ul>
+      <ul><li><a href="index.html">Índice</a></li><li><a href="instalacao.html" aria-current="page">Instalação</a></li><li><a href="iso.html">ISO</a></li><li><a href="uso.html">Uso diário</a></li><li><a href="arquitetura.html">Arquitetura</a></li><li><a href="solucao-de-problemas.html">Solução de problemas</a></li><li><a href="migracao-msbos.html">Migração</a></li><li><a href="historico.html">Histórico de nomes</a></li><li><a href="creditos.html">Créditos</a></li><li><a href="tecnico.html">Técnico</a></li><li><a href="tecnico-configuracoes.html">Técnico · assets</a></li></ul>
     </nav>
     <article class="doc-main">
       <header class="doc-head">
@@ -49,12 +49,13 @@
       </header>
       <div class="prose">
 
-<p>O msbos é instalado <strong>sobre um Fedora já existente</strong> (rota C): não há ISO própria. O <code>install.sh</code> roda sete etapas base idempotentes (+ a etapa opt-in de zoom e duas de migração, no-op em instalação nova), instala os pacotes, configura os serviços e aplica os ajustes. A troca para o niri/Noctalia vale a partir do reboot.</p>
+<p>O msbos é instalado <strong>sobre um Fedora já existente</strong> (rota C). Existe também uma <a href="iso.html">ISO de instalação</a> opcional, que instala a base e deixa o msbos para o primeiro boot. O <code>install.sh</code> roda sete etapas base idempotentes (+ a etapa opt-in de zoom e duas de migração, no-op em instalação nova), instala os pacotes, configura os serviços e aplica os ajustes. A troca para o niri/Noctalia vale a partir do reboot.</p>
 <h2 id="antes-de-começar">Antes de começar</h2>
 <ul><li><strong>Fedora 44 ou 45</strong>, x86_64, já instalado e com a rede funcionando. No Minimal Install o Wi-Fi pode não funcionar antes do msbos (sem <code>NetworkManager-wifi</code> nem firmware Intel): use <strong>cabo</strong> ou a <strong>ancoragem USB</strong> do celular na instalação — o Wi-Fi passa a valer no reboot.</li><li>Acesso a <code>sudo</code> e o usuário que vai receber a configuração (padrão: quem chamou o sudo).</li><li>Espaço em disco e tempo proporcionais à quantidade de pacotes (a primeira instalação baixa bastante coisa; as etapas seguintes são incrementais).</li><li>Faça backup do que importa. O instalador cria backups <code>.msbos-bak</code> dos arquivos que sobrescreve, mas isso não substitui um backup seu.</li></ul>
 <p>A base recomendada é o <strong>Fedora Everything</strong> (netinstall) com <strong>“Minimal Install”</strong>: o script instala por cima o desktop completo (niri, Noctalia, apps GNOME, ghostty) e não remove nada. Uma instalação já existente também funciona — o msbos só adiciona.</p>
 <h2 id="escolha-a-base">Escolha a base</h2>
 <div class="table-wrap"><table><thead><tr><th>Imagem</th><th>Para quê</th><th>Onde baixar</th></tr></thead><tbody><tr><td><strong>Fedora Everything</strong> (netinstall)</td><td>Base recomendada — escolha <strong>“Minimal Install”</strong> no Anaconda</td><td><a href="https://fedoraproject.org/misc" rel="noopener">https://fedoraproject.org/misc</a></td></tr></tbody></table></div>
+<p>Se não quiser escolher a base à mão, gere a <a href="iso.html">ISO de instalação</a>: é esse mesmo netinst com o kickstart do msbos embutido, e o Anaconda já vem com idioma, teclado, fuso e rede preenchidos.</p>
 <p>Espelhos diretos (troque <code>44</code> pela versão desejada; a lista completa está em <a href="https://mirrors.fedoraproject.org" rel="noopener">https://mirrors.fedoraproject.org</a>):</p>
 <ul><li>Everything: <a href="https://download.fedoraproject.org/pub/fedora/linux/releases/44/Everything/x86_64/iso/" rel="noopener">https://download.fedoraproject.org/pub/fedora/linux/releases/44/Everything/x86_64/iso/</a></li></ul>
 <p>Confira o checksum com os arquivos <code>-CHECKSUM</code> e, se possível, a assinatura OpenPGP do Fedora antes de instalar.</p>
@@ -148,7 +149,7 @@ DRY_RUN=1 bash scripts/40-tuning.sh  # simular uma etapa sem root</code></pre></
 <h2 id="próximos-passos">Próximos passos</h2>
 <ul><li><a href="uso.html">Uso diário</a> — atalhos, Noctalia, tema e configs.</li><li><a href="arquitetura.html">Arquitetura e etapas</a> — como o instalador funciona por dentro.</li><li><a href="solucao-de-problemas.html">Solução de problemas</a> — se algo falhar.</li></ul>
       </div>
-      <nav class="doc-pager" aria-label="Paginação"><a href="index.html" class="prev"><span>Anterior</span>Índice</a><a href="uso.html" class="next"><span>Próximo</span>Uso diário</a></nav>
+      <nav class="doc-pager" aria-label="Paginação"><a href="index.html" class="prev"><span>Anterior</span>Índice</a><a href="iso.html" class="next"><span>Próximo</span>ISO</a></nav>
     </article>
     <aside class="toc" aria-label="Nesta página"><h2>Nesta página</h2><ul><li class="depth-2"><a href="#antes-de-começar">Antes de começar</a></li><li class="depth-2"><a href="#escolha-a-base">Escolha a base</a></li><li class="depth-2"><a href="#testar-em-uma-vm">Testar em uma VM</a></li><li class="depth-2"><a href="#instalar-sem-clonar-o-repositório">Instalar sem clonar o repositório</a></li><li class="depth-2"><a href="#instalar-com-clone-desenvolvimento">Instalar com clone (desenvolvimento)</a></li><li class="depth-2"><a href="#opções-do-installsh">Opções do install.sh</a></li><li class="depth-2"><a href="#o-que-acontece-durante-a-instalação">O que acontece durante a instalação</a></li><li class="depth-2"><a href="#zoom-do-niri-opcional">Zoom do niri (opcional)</a></li><li class="depth-2"><a href="#instalação-desatendida-kickstart--primeiro-boot">Instalação desatendida (kickstart + primeiro boot)</a></li><li class="depth-2"><a href="#depois-de-instalar">Depois de instalar</a></li><li class="depth-2"><a href="#reexecutar-ou-retomar">Reexecutar ou retomar</a></li><li class="depth-2"><a href="#próximos-passos">Próximos passos</a></li></ul></aside>
   </div>

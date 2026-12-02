@@ -2,7 +2,8 @@
 
 [Português](instalacao.md) · [English](instalacao.en.md)
 
-O msbos é instalado **sobre um Fedora já existente** (rota C): não há ISO própria. O
+O msbos é instalado **sobre um Fedora já existente** (rota C). Existe também uma
+[ISO de instalação](iso.md) opcional, que instala a base e deixa o msbos para o primeiro boot. O
 `install.sh` roda sete etapas base idempotentes (+ a etapa opt-in de zoom e duas de migração,
 no-op em instalação nova), instala os pacotes, configura os serviços e aplica os ajustes. A
 troca para o niri/Noctalia vale a partir do reboot.
@@ -27,6 +28,9 @@ Uma instalação já existente também funciona — o msbos só adiciona.
 | Imagem | Para quê | Onde baixar |
 |---|---|---|
 | **Fedora Everything** (netinstall) | Base recomendada — escolha **“Minimal Install”** no Anaconda | <https://fedoraproject.org/misc> |
+
+Se não quiser escolher a base à mão, gere a [ISO de instalação](iso.md): é esse mesmo netinst com
+o kickstart do msbos embutido, e o Anaconda já vem com idioma, teclado, fuso e rede preenchidos.
 
 Espelhos diretos (troque `44` pela versão desejada; a lista completa está em
 <https://mirrors.fedoraproject.org>):

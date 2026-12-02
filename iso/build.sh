@@ -1,0 +1,260 @@
+#!/usr/bin/env bash
+# msbos — ISO de instalação: netinst do Fedora + kickstart do msbos.
+#
+# A ISO é o netinst oficial do Fedora Everything com um kickstart embutido: o
+# mkksiso (lorax) põe o ks na raiz da ISO e acrescenta `inst.ks=` ao cmdline. O
+# Anaconda continua sendo o do Fedora — assinado, Secure Boot intacto — e para
+# no hub com idioma, teclado, fuso e rede prontos; só o destino do disco e a
+# criação do usuário ficam para quem instala. É o único jeito de ninguém apagar
+# o disco errado nem terminar sem senha.
+#
+# O msbos não é copiado para dentro da ISO: o %post do kickstart baixa o
+# bootstrap.sh do GitHub e arma o serviço de primeiro boot (mesmo caminho de
+# kickstart/msbos-firstboot.ks). A instalação de verdade (dnf, configuração)
+# roda no primeiro boot, com systemd no ar — nunca no %post, que roda em chroot
+# sem PID 1.
+#
+# Uso:
+#   sudo bash iso/build.sh              # baixa o netinst e gera a ISO
+#   bash iso/build.sh --dry-run         # renderiza e valida o ks, sem rede
+#   sudo bash iso/build.sh --iso ~/Fedora-Everything-netinst-x86_64-45-1.4.iso
+#
+# Requisitos: lorax (mkksiso), pykickstart (ksvalidator), curl, sha256sum.
+# A ISO gerada não é assinada por nós: o shim/grub do netinst seguem assinados,
+# então Secure Boot continua bootando — mas o kickstart em si não é verificável.
+
+set -euo pipefail
+# shellcheck source=../lib/common.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
+
+readonly REPO_PADRAO='marcos2872/msbos'
+readonly REF_PADRAO='main'
+readonly AGENTS_PADRAO='pi'
+# Seleção fixa da ISO (aprovada): o usuário não escolhe nada no primeiro boot.
+# Vale tanto para o boot.ks quanto para a conferência de ids em valida_with.
+readonly WITH_PADRAO='brave,office,localsend,print,sshorch,kitcli,gcc,rust,node,python,gh,postgres,azcli,containers,terraform,virt,zed,datagrip'
+
+RELEASE=45
+WITH="${WITH_PADRAO}"
+AGENTS="${AGENTS_PADRAO}"
+REF="${REF_PADRAO}"
+REPO="${REPO_PADRAO}"
+NETINST=''
+OUT="${MSBOS_ROOT}/iso/out"
+WORK="${MSBOS_ROOT}/iso/work"
+LANG_ALVO='pt_BR.UTF-8'
+KEYMAP='br-abnt2'
+XLAYOUT='br'
+TIMEZONE='America/Sao_Paulo'
+HOSTNAME_ALVO='msbos'
+
+uso() {
+  # cabeçalho do próprio script: comentários a partir da linha 2 até o primeiro
+  # código (as opções ficam num heredoc abaixo)
+  awk 'NR > 1 && /^#/ { print; next } NR > 1 { exit }' "${BASH_SOURCE[0]}" \
+    | sed 's/^#[[:space:]]*//'
+  cat <<'EOF'
+
+Opções:
+  --release N      release do Fedora (padrão: 45)
+  --with CSV|all|none   ids do catálogo a fixar (padrão: a seleção aprovada)
+  --agents X       pi|opencode|none (padrão: pi)
+  --ref REF        ref do msbos no GitHub (padrão: main)
+  --repo OWNER/R   repositório do msbos (padrão: marcos2872/msbos)
+  --iso PATH       netinst local (não baixa; sem conferência de checksum)
+  --out DIR        destino da ISO e do .sha256 (padrão: iso/out)
+  --work DIR       cache do netinst e do ks (padrão: iso/work)
+  --dry-run        renderiza e valida o kickstart; não baixa e não gera a ISO
+  -h, --help       esta ajuda
+EOF
+}
+
+while (($# > 0)); do
+  case "$1" in
+    --release) RELEASE="${2:?--release exige um valor}"; shift 2 ;;
+    --with) WITH="${2:?--with exige um valor}"; shift 2 ;;
+    --agents) AGENTS="${2:?--agents exige um valor}"; shift 2 ;;
+    --ref) REF="${2:?--ref exige um valor}"; shift 2 ;;
+    --repo) REPO="${2:?--repo exige um valor}"; shift 2 ;;
+    --iso) NETINST="${2:?--iso exige um caminho}"; shift 2 ;;
+    --out) OUT="${2:?--out exige um caminho}"; shift 2 ;;
+    --work) WORK="${2:?--work exige um caminho}"; shift 2 ;;
+    --dry-run) DRY_RUN=1; shift ;;
+    -h | --help) uso; exit 0 ;;
+    *) err "opção desconhecida: $1 (use --help)"; exit 2 ;;
+  esac
+done
+
+((RELEASE > 0)) || { err "--release precisa ser numérico: ${RELEASE}"; exit 2; }
+case "${AGENTS}" in
+  pi | opencode | none) ;;
+  *) err "--agents aceita pi|opencode|none: ${AGENTS}"; exit 2 ;;
+esac
+
+# valida_with — confere os ids contra o catálogo antes de gerar uma ISO que só
+# falharia no primeiro boot (o install.sh recusa id desconhecido).
+valida_with() {
+  local csv="$1" id linha achou
+  case "${csv}" in
+    none | all) return 0 ;;
+  esac
+  local -a ids=()
+  IFS=',' read -ra ids <<<"${csv}"
+  ((${#ids[@]} > 0)) || { err "--with vazio (use none para desligar tudo)"; return 1; }
+  for id in "${ids[@]}"; do
+    [[ -n ${id} ]] || { err "--with tem item vazio (vírgula sobrando?): ${csv}"; return 1; }
+    achou=0
+    for linha in "${MSBOS_CATALOGO[@]}"; do
+      if [[ ${linha%%|*} == "${id}" ]]; then
+        achou=1
+        break
+      fi
+    done
+    ((achou == 1)) || { err "id desconhecido em --with: ${id} (catálogo em lib/common.sh)"; return 1; }
+  done
+}
+
+# checa_ferramentas — o build precisa de mkksiso (lorax) e o dry-run de
+# ksvalidator (pykickstart); avisar cedo evita baixar 1,3 GB para nada.
+checa_ferramentas() {
+  local faltam=() cmd
+  for cmd in curl sha256sum; do
+    command -v "${cmd}" >/dev/null 2>&1 || faltam+=("${cmd}")
+  done
+  command -v ksvalidator >/dev/null 2>&1 || faltam+=("ksvalidator(pykickstart)")
+  if [[ ${DRY_RUN} == 0 ]]; then
+    command -v mkksiso >/dev/null 2>&1 || faltam+=("mkksiso(lorax)")
+  fi
+  ((${#faltam[@]} == 0)) && return 0
+  if [[ ${DRY_RUN} == 1 ]]; then
+    warn "faltam ferramentas: ${faltam[*]} — o dry-run segue com o que der"
+    return 0
+  fi
+  err "faltam ferramentas: ${faltam[*]} — dnf install lorax pykickstart"
+  return 1
+}
+
+# baixa_netinst — pega o nome e o sha256 no CHECKSUM oficial da release, baixa
+# a ISO (cache no WORK) e confere. Nada de URL montada de cabeça: o compose
+# number (45-1.4, 45-1.5…) muda entre releases e dentro da mesma release.
+baixa_netinst() {
+  local base checksum_nome destino iso_nome sha_esperado
+  base="https://download.fedoraproject.org/pub/fedora/linux/releases/${RELEASE}/Everything/x86_64/iso"
+  log "procurando o netinst do Fedora ${RELEASE} em ${base}"
+  checksum_nome="$(curl -fsSL --retry 3 --max-time 120 "${base}/" \
+    | grep -oE "Fedora-Everything-${RELEASE}-[0-9.]+-x86_64-CHECKSUM" | head -n1 || true)"
+  [[ -n ${checksum_nome} ]] || {
+    err "não achei o CHECKSUM do Fedora ${RELEASE} (release publicada?)"
+    return 1
+  }
+  destino="${WORK}/${checksum_nome}"
+  if [[ ! -s ${destino} ]]; then
+    curl -fsSL --retry 3 --max-time 120 "${base}/${checksum_nome}" -o "${destino}" || {
+      err "falha ao baixar ${base}/${checksum_nome}"
+      return 1
+    }
+  fi
+  iso_nome="$(sed -n 's/^SHA256 (\(.*\)) = .*/\1/p' "${destino}" | head -n1)"
+  sha_esperado="$(sed -n 's/^SHA256 (.*) = \([0-9a-f]\{64\}\).*/\1/p' "${destino}" | head -n1)"
+  [[ -n ${iso_nome} && -n ${sha_esperado} ]] || {
+    err "CHECKSUM ilegível: ${destino}"
+    return 1
+  }
+  NETINST="${WORK}/${iso_nome}"
+  if [[ -s ${NETINST} ]]; then
+    ok "netinst em cache: ${NETINST}"
+  else
+    log "baixando ${iso_nome} (~1,3 GB)"
+    # -C - retoma download interrompido; disco cheio ou queda deixam parcial.
+    curl -fL --retry 3 --retry-delay 3 -C - "${base}/${iso_nome}" -o "${NETINST}" || {
+      err "falha ao baixar ${base}/${iso_nome} (apague ${NETINST} e tente de novo)"
+      return 1
+    }
+  fi
+  if ! printf '%s  %s\n' "${sha_esperado}" "${NETINST}" | sha256sum -c - >/dev/null; then
+    rm -f "${NETINST}"
+    err "sha256 do netinst não confere — arquivo parcial removido, rode de novo"
+    return 1
+  fi
+  ok "netinst íntegro: ${NETINST}"
+}
+
+# render_ks — substitui os __PLACEHOLDERS__ do template. A escrita no WORK é a
+# única do script e é o que o ksvalidator lê (inclusive no --dry-run); nada
+# aqui toca o sistema.
+render_ks() {
+  local tpl="${MSBOS_ROOT}/assets/iso/msbos.ks.in" ks destino
+  [[ -r ${tpl} ]] || { err "template ausente: ${tpl}"; return 1; }
+  ks="$(<"${tpl}")"
+  ks="${ks//__RELEASE__/${RELEASE}}"
+  ks="${ks//__LANG__/${LANG_ALVO}}"
+  ks="${ks//__KEYMAP__/${KEYMAP}}"
+  ks="${ks//__XLAYOUT__/${XLAYOUT}}"
+  ks="${ks//__TIMEZONE__/${TIMEZONE}}"
+  ks="${ks//__HOSTNAME__/${HOSTNAME_ALVO}}"
+  ks="${ks//__REPO__/${REPO}}"
+  ks="${ks//__REF__/${REF}}"
+  ks="${ks//__WITH__/${WITH}}"
+  ks="${ks//__AGENTS__/${AGENTS}}"
+  destino="${WORK}/msbos.ks"
+  install -d -m 0755 "${WORK}"
+  printf '%s\n' "${ks}" >"${destino}"
+  ok "kickstart renderizado: ${destino}"
+}
+
+# valida_ks — ksvalidator é só leitura, então roda também no dry-run (e é o que
+# a CI executa): pega erro de sintaxe e opção inexistente antes de gerar a ISO.
+valida_ks() {
+  if ! command -v ksvalidator >/dev/null 2>&1; then
+    warn "ksvalidator ausente (pykickstart) — validação do kickstart pulada"
+    return 0
+  fi
+  if ksvalidator "${WORK}/msbos.ks"; then
+    ok "kickstart válido (ksvalidator)"
+  else
+    err "ksvalidator reprovou o kickstart"
+    return 1
+  fi
+}
+
+# gera_iso — mkksiso injeta o ks e o inst.ks= no cmdline, e roda implantisomd5
+# no fim. Precisa de root porque reescreve a imagem EFI embutida na ISO.
+gera_iso() {
+  local saida="${OUT}/msbos-${RELEASE}-x86_64.iso"
+  if [[ ${DRY_RUN} == 1 ]]; then
+    log "dry-run: seria executado: mkksiso --ks ${WORK}/msbos.ks --volid MSBOS-${RELEASE} ${NETINST:-<netinst>} ${saida}"
+    return 0
+  fi
+  if ((EUID != 0)); then
+    err "precisa de root: mkksiso reescreve a imagem EFI da ISO (rode com sudo)"
+    return 1
+  fi
+  install -d -m 0755 "${OUT}"
+  rm -f "${saida}"
+  mkksiso --ks "${WORK}/msbos.ks" --volid "MSBOS-${RELEASE}" "${NETINST}" "${saida}" \
+    || { err "mkksiso falhou"; return 1; }
+  (cd "${OUT}" && sha256sum "$(basename "${saida}")" >"$(basename "${saida}").sha256")
+  ok "ISO gerada: ${saida}"
+  ok "sha256:     ${saida}.sha256"
+  log "gravar em pendrive: sudo dd if=${saida} of=/dev/sdX bs=8M status=progress oflag=sync"
+  log "testar em VM:       sudo virt-install --name teste-msbos --memory 4096 --vcpus 2 \\"
+  log "                      --disk size=24 --cdrom ${saida} --os-variant fedora45"
+  warn "o primeiro boot instala o msbos inteiro (rede + ~40 min); acompanhe com 'journalctl -u msbos-firstboot -f'"
+}
+
+# ─── execução ───────────────────────────────────────────────────────────────
+valida_with "${WITH}" || exit 2
+checa_ferramentas || exit 1
+if [[ -n ${NETINST} ]]; then
+  [[ -r ${NETINST} ]] || { err "--iso aponta para arquivo ilegível: ${NETINST}"; exit 1; }
+  warn "--iso dado: usando o arquivo local, sem conferir o sha256 oficial"
+else
+  if [[ ${DRY_RUN} == 1 ]]; then
+    log "dry-run: baixaria o netinst do Fedora ${RELEASE} (não acessa a rede)"
+  else
+    baixa_netinst || exit 1
+  fi
+fi
+render_ks || exit 1
+valida_ks || exit 1
+gera_iso || exit 1

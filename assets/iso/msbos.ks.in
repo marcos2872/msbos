@@ -1,0 +1,61 @@
+# msbos — kickstart da ISO de instalação.
+#
+# Fonte: assets/iso/msbos.ks.in — iso/build.sh substitui os marcadores __NOME__
+# e grava o resultado em iso/work/msbos.ks. Edite o template, nunca a cópia.
+#
+# Desatendido só até onde não há risco: idioma, teclado, fuso, rede e SELinux
+# chegam prontos ao Anaconda; o destino do disco e a criação do usuário ficam
+# pendentes no hub, para não apagar o disco errado nem terminar sem senha (o
+# msbos é instalado na conta de alguém).
+#
+# O msbos NÃO roda aqui: o %post apenas baixa o bootstrap.sh e arma o serviço
+# de primeiro boot, porque o install.sh precisa de systemd como PID 1 (o %post
+# roda em chroot). O trabalho pesado acontece no primeiro boot.
+
+#version=__RELEASE__
+
+lang __LANG__
+keyboard --vckeymap=__KEYMAP__ --xlayouts='__XLAYOUT__'
+timezone __TIMEZONE__ --utc
+
+# DHCP na primeira interface: o %post e o primeiro boot precisam de rede.
+network --bootproto=dhcp --device=link --activate --hostname=__HOSTNAME__
+
+# root bloqueado: o msbos loga na conta do usuário (greetd), e um root sem
+# senha fecharia a porta em vez de abrir. Com root bloqueado o Anaconda passa a
+# exigir um usuário comum no hub.
+rootpw --lock
+selinux --enforcing
+# O msbos não usa firewalld (não está no stack) e o netinst não traz nada
+# escutando; ligar a firewall aqui só criaria um serviço a mais.
+firewall --disabled
+firstboot --disabled
+reboot
+
+%packages
+# O Fedora 45 não tem mais o environment "minimal-environment" no comps: o
+# equivalente (core + standard + networkmanager-submodules) é o
+# "Fedora Custom Operating System".
+@^custom-environment
+# curl/tar: o %post baixa e extrai o bootstrap.sh.
+curl
+tar
+%end
+
+%post --interpreter=/bin/bash --erroronfail --log=/root/msbos-firstboot.log
+set -euo pipefail
+
+# O usuário é criado no hub (não no kickstart), então o %post descobre o alvo:
+# o primeiro usuário comum do sistema. Sem usuário, aborta — melhor falhar a
+# instalação do que deixar a máquina sem desktop e sem ninguém para configurar.
+alvo="$(awk -F: '$3 >= 1000 && $3 < 65534 { print $1; exit }' /etc/passwd)"
+[[ -n ${alvo} ]] || { echo "crie um usuário no hub do Anaconda antes de instalar" >&2; exit 1; }
+
+curl -fsSL --retry 3 --retry-delay 2 \
+  "https://raw.githubusercontent.com/__REPO__/__REF__/bootstrap.sh" \
+  -o /tmp/msbos-bootstrap.sh
+MSBOS_REF="__REF__" MSBOS_REPO="__REPO__" \
+  bash /tmp/msbos-bootstrap.sh --firstboot --user "${alvo}" \
+    --with '__WITH__' --agents __AGENTS__
+rm -f /tmp/msbos-bootstrap.sh
+%end

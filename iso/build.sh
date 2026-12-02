@@ -139,6 +139,9 @@ checa_ferramentas() {
 # number (45-1.4, 45-1.5…) muda entre releases e dentro da mesma release.
 baixa_netinst() {
   local base checksum_nome destino iso_nome sha_esperado
+  # o CHECKSUM é gravado aqui e o ks também: o diretório precisa existir antes
+  # de qualquer download (a primeira execução real falhava com curl 23).
+  install -d -m 0755 "${WORK}"
   base="https://download.fedoraproject.org/pub/fedora/linux/releases/${RELEASE}/Everything/x86_64/iso"
   log "procurando o netinst do Fedora ${RELEASE} em ${base}"
   checksum_nome="$(curl -fsSL --retry 3 --max-time 120 "${base}/" \

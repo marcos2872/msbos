@@ -120,7 +120,11 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   Fedora com o kickstart `assets/iso/msbos.ks.in` embutido via `mkksiso`); o `%post` baixa o
   `bootstrap.sh` e arma o primeiro boot, então a ISO não carrega o msbos, só o gatilho.
   `iso/out/` e `iso/work/` ficam no `.gitignore`; a CI roda `iso/build.sh --dry-run` (renderiza +
-  `ksvalidator` + confere os ids do `--with` no catálogo).
+  `ksvalidator` + monta o `product.img` + confere os ids do `--with` no catálogo).
+  `assets/iso/product/` é a **identidade visual** do instalador (`.buildstamp` com `Product=msbos`,
+  `anaconda.conf` com `hidden_spokes = SoftwareSelectionSpoke`, o `fedora.css` e os 4 PNGs da
+  sidebar): vira `images/product.img`, que o dracut procura em `$repodir/images` — na raiz da ISO
+  ele é ignorado.
 - `lib/common.sh` — carregado (`source`) por toda etapa. Fornece: `log/ok/warn/err`,
   `run_cmd`/`run_sh` (respeitam `DRY_RUN`), `exige_ok` (portão de operações destrutivas),
   `require_fedora`, `resolve_target_user`, `user_home`, `install_file` (com backup `.msbos-bak`),

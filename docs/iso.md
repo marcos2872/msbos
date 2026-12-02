@@ -18,7 +18,11 @@ para quando você não quer instalar o Fedora à mão.
 - No fim da instalação, o `%post` baixa o `bootstrap.sh` do GitHub e arma o `msbos-firstboot`:
   a instalação de verdade (niri, Noctalia, tema, apps) acontece no **primeiro boot**, com a rede
   e o systemd no ar — o `%post` roda em chroot, sem systemd como PID 1.
-- A seleção de apps é **fixa na ISO**: não há nenhuma pergunta no primeiro boot.
+- A seleção de apps é **fixa na ISO**: não há nenhuma pergunta no primeiro boot, e o spoke
+  "Seleção de programas" fica **escondido** no Anaconda (`hidden_spokes`), porque mudá-lo ali
+  troca o conjunto de pacotes e quebra o `%post`.
+- A **conta root fica habilitada**: o spoke "Senha de root" aparece no hub e a senha é digitada
+  ali — nada de senha (nem hash) dentro da ISO.
 
 ## Seleção fixa
 
@@ -59,6 +63,23 @@ muda: `45-1.4`, `45-1.5`…), confere o download e só então chama o `mkksiso`,
 kickstart e o `inst.ks=` no cmdline e roda o `implantisomd5` na saída. Requisitos: `lorax`
 (`mkksiso`), `pykickstart` (`ksvalidator`), `curl`, `sha256sum` — o próprio script lista o que
 falta.
+
+## Identidade visual
+
+A cara do instalador vem de `assets/iso/product/`, empacotado em `images/product.img` (squashfs)
+que o Anaconda desempacota sobre o próprio runtime:
+
+| Arquivo | Efeito |
+|---|---|
+| `.buildstamp` | `Product=msbos`, `Version=45` — o topo do hub deixa de dizer "Fedora" |
+| `etc/anaconda/anaconda.conf` | cópia do arquivo do `anaconda-core` com `hidden_spokes = SoftwareSelectionSpoke` |
+| `usr/share/anaconda/pixmaps/fedora.css` | o perfil do Fedora aponta para este caminho: sobrescrever o conteúdo repinta o instalador (dark `#241f31`, accent `#3584e4`) |
+| `usr/share/anaconda/pixmaps/{sidebar-bg,sidebar-logo,topbar-bg,anaconda_header}.png` | arte da sidebar/topbar, nas dimensões originais (406x767, 150x69, 1040x132, 119x36) |
+
+O arquivo **precisa** ir em `/images/product.img`: o dracut chama
+`anaconda_auto_updates "$repodir/images"`, não olha a raiz da ISO — e passar um diretório
+`images/` ao `mkksiso --add` **mescla** com o existente (o `install.img` de 900 MB continua lá).
+Ao subir de Fedora, recopie o `anaconda.conf` do RPM novo e reaplique a linha do `hidden_spokes`.
 
 ## Testar em VM
 

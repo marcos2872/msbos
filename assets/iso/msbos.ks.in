@@ -21,10 +21,9 @@ timezone __TIMEZONE__ --utc
 # DHCP na primeira interface: o %post e o primeiro boot precisam de rede.
 network --bootproto=dhcp --device=link --activate --hostname=__HOSTNAME__
 
-# root bloqueado: o msbos loga na conta do usuário (greetd), e um root sem
-# senha fecharia a porta em vez de abrir. Com root bloqueado o Anaconda passa a
-# exigir um usuário comum no hub.
-rootpw --lock
+# root HABILITADO: o spoke "Senha de root" fica ativo no hub e a senha é
+# digitada ali (nada de senha ou hash na ISO). Sem rootpw no kickstart, o
+# Anaconda exige senha de root OU um usuário administrador antes de instalar.
 selinux --enforcing
 # O msbos não usa firewalld (não está no stack) e o netinst não traz nada
 # escutando; ligar a firewall aqui só criaria um serviço a mais.
@@ -37,13 +36,26 @@ reboot
 # equivalente (core + standard + networkmanager-submodules) é o
 # "Fedora Custom Operating System".
 @^custom-environment
-# curl/tar: o %post baixa e extrai o bootstrap.sh.
+# curl/tar: o %post baixa e extrai o bootstrap.sh; dnf5: permite ao %post
+# reparar o que faltar. Os três são explícitos porque o environment pode não
+# trazer tar (ele é mandatory em `standard`, mas um desvio no hub já custou uma
+# instalação abortada no primeiro teste real).
 curl
 tar
+dnf5
 %end
 
 %post --interpreter=/bin/bash --erroronfail --log=/root/msbos-firstboot.log
 set -euo pipefail
+
+# Rede de segurança: se o conjunto de pacotes não for o do kickstart, tar/curl
+# podem faltar e o bootstrap.sh aborta a instalação. Repara antes de chamar.
+faltam=()
+for cmd in curl tar; do command -v "${cmd}" >/dev/null 2>&1 || faltam+=("${cmd}"); done
+if ((${#faltam[@]} > 0)); then
+  echo "%post: instalando dependências ausentes: ${faltam[*]}"
+  dnf -y install "${faltam[@]}"
+fi
 
 # O usuário é criado no hub (não no kickstart), então o %post descobre o alvo:
 # o primeiro usuário comum do sistema. Sem usuário, aborta — melhor falhar a

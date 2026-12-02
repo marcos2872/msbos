@@ -19,7 +19,11 @@ when you do not want to install Fedora by hand.
   `msbos-firstboot`: the real installation (niri, Noctalia, theme, apps) happens on the **first
   boot**, with networking and systemd running — the `%post` runs in a chroot, without systemd as
   PID 1.
-- The app selection is **fixed in the ISO**: there is no question on first boot.
+- The app selection is **fixed in the ISO**: there is no question on first boot, and the
+  "Software Selection" spoke is **hidden** in Anaconda (`hidden_spokes`) — changing it there
+  swaps the package set and breaks the `%post`.
+- The **root account stays enabled**: the "Root password" spoke shows up in the hub and the
+  password is typed there — no password (not even a hash) inside the ISO.
 
 ## Fixed selection
 
@@ -60,6 +64,24 @@ number changes: `45-1.4`, `45-1.5`…), verifies the download and only then call
 injects the kickstart plus `inst.ks=` into the cmdline and runs `implantisomd5` on the output.
 Requirements: `lorax` (`mkksiso`), `pykickstart` (`ksvalidator`), `curl`, `sha256sum` — the script
 lists whatever is missing.
+
+## Visual identity
+
+The installer's look comes from `assets/iso/product/`, packed into `images/product.img` (squashfs)
+that Anaconda unpacks over its own runtime:
+
+| File | Effect |
+|---|---|
+| `.buildstamp` | `Product=msbos`, `Version=45` — the top of the hub stops saying "Fedora" |
+| `etc/anaconda/anaconda.conf` | copy of the `anaconda-core` file with `hidden_spokes = SoftwareSelectionSpoke` |
+| `usr/share/anaconda/pixmaps/fedora.css` | the Fedora profile points here: overriding the content repaints the installer (dark `#241f31`, accent `#3584e4`) |
+| `usr/share/anaconda/pixmaps/{sidebar-bg,sidebar-logo,topbar-bg,anaconda_header}.png` | sidebar/topbar art, at the original sizes (406x767, 150x69, 1040x132, 119x36) |
+
+The file **must** live at `/images/product.img`: dracut calls
+`anaconda_auto_updates "$repodir/images"` and never looks at the ISO root — and passing an
+`images/` directory to `mkksiso --add` **merges** with the existing one (the 900 MB
+`install.img` survives). When Fedora bumps, copy the new `anaconda.conf` from the RPM and
+reapply the `hidden_spokes` line.
 
 ## Testing in a virtual machine
 

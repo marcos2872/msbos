@@ -220,12 +220,42 @@ valida_ks() {
   fi
 }
 
+# gera_product_img — empacota a identidade visual (assets/iso/product) num
+# squashfs que o Anaconda desempacota sobre o runtime: `.buildstamp` (nome do
+# produto), `etc/anaconda/anaconda.conf` (spoke de seleção escondido), o CSS e
+# as imagens da sidebar.
+#
+# O caminho tem que ser `/images/product.img`: o dracut chama
+# `anaconda_auto_updates "$repodir/images"`, não olha a raiz da ISO. Passar o
+# diretório `images/` (com um único arquivo) ao mkksiso MESCLA com o `/images`
+# existente — conferido: o `install.img` de 900 MB continua na ISO.
+gera_product_img() {
+  local origem="${MSBOS_ROOT}/assets/iso/product"
+  local add="${WORK}/iso-add"
+  local saida="${add}/images/product.img"
+  [[ -d ${origem} ]] || { err "identidade visual ausente: ${origem}"; return 1; }
+  if ! command -v mksquashfs >/dev/null 2>&1; then
+    warn "mksquashfs ausente (squashfs-tools) — a ISO sai com a cara do Fedora"
+    return 0
+  fi
+  install -d -m 0755 "${add}/images"
+  rm -f "${saida}"
+  # Roda também no --dry-run de propósito: montar o product.img é o que valida a
+  # identidade (CSS, conf, PNGs) sem baixar o netinst nem gerar a ISO — a CI
+  # depende disso.
+  mksquashfs "${origem}" "${saida}" -noappend -comp xz -no-progress -quiet \
+    || { err "mksquashfs falhou ao montar ${saida}"; return 1; }
+  ok "identidade visual empacotada: ${saida}"
+}
+
 # gera_iso — mkksiso injeta o ks e o inst.ks= no cmdline, e roda implantisomd5
 # no fim. Precisa de root porque reescreve a imagem EFI embutida na ISO.
 gera_iso() {
   local saida="${OUT}/msbos-${RELEASE}-x86_64.iso"
+  local -a add=()
+  [[ -f ${WORK}/iso-add/images/product.img ]] && add=(--add "${WORK}/iso-add/images")
   if [[ ${DRY_RUN} == 1 ]]; then
-    log "dry-run: seria executado: mkksiso --ks ${WORK}/msbos.ks --volid MSBOS-${RELEASE} ${NETINST:-<netinst>} ${saida}"
+    log "dry-run: seria executado: mkksiso --ks ${WORK}/msbos.ks ${add[*]:-} --volid MSBOS-${RELEASE} ${NETINST:-<netinst>} ${saida}"
     return 0
   fi
   if ((EUID != 0)); then
@@ -234,7 +264,7 @@ gera_iso() {
   fi
   install -d -m 0755 "${OUT}"
   rm -f "${saida}"
-  mkksiso --ks "${WORK}/msbos.ks" --volid "MSBOS-${RELEASE}" "${NETINST}" "${saida}" \
+  mkksiso --ks "${WORK}/msbos.ks" "${add[@]}" --volid "MSBOS-${RELEASE}" "${NETINST}" "${saida}" \
     || { err "mkksiso falhou"; return 1; }
   (cd "${OUT}" && sha256sum "$(basename "${saida}")" >"$(basename "${saida}").sha256")
   ok "ISO gerada: ${saida}"
@@ -260,4 +290,5 @@ else
 fi
 render_ks || exit 1
 valida_ks || exit 1
+gera_product_img || exit 1
 gera_iso || exit 1

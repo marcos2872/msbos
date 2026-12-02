@@ -95,7 +95,7 @@ jobs:
       # verdade custa 1,3 GB de download e não cabe na CI.
       - name: iso/build.sh --dry-run
         run: |
-          dnf -y -q install lorax pykickstart
+          dnf -y -q install lorax pykickstart squashfs-tools
           bash iso/build.sh --dry-run
       # Tipos de commit e docs não cobrem id de catálogo: um id novo sem
       # entrada em MSBOS_CATALOGO só falharia no primeiro boot da ISO.

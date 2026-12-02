@@ -5,7 +5,8 @@
 # apareceria como aviso na máquina do usuário. Aqui extraímos as listas do
 # 20-stack.sh e pedimos ao dnf uma transação com --assumeno (resolve tudo,
 # não instala nada), com install_weak_deps=0 como na instalação real.
-# Como root, adiciona antes o COPR do ghostty; sem root, o ghostty fica de fora.
+# Como root, adiciona antes os repos de terceiro (COPRs e HashiCorp); sem root,
+# eles ficam de fora.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STACK="${ROOT}/scripts/20-stack.sh"
@@ -50,20 +51,21 @@ for i in "${!pkgs[@]}"; do
 done
 
 if [[ ${EUID} -eq 0 ]]; then
-  # Terceiros de COPR (ghostty, linuxtoys): o instalador os trata como
-  # tolerantes (avisa e segue), então aqui também só avisam.
-  for par in ghostty:copr-ghostty linuxtoys:copr-linuxtoys; do
+  # Terceiros (COPRs e HashiCorp): o instalador os trata como tolerantes (avisa
+  # e segue), então aqui também só avisam. pkg:asset — o asset casa com o nome
+  # que o instalador usa em /etc/yum.repos.d/msbos-<asset>.repo.
+  for par in ghostty:copr-ghostty linuxtoys:copr-linuxtoys terraform:hashicorp; do
     pkg="${par%%:*}"
     repo="${par##*:}"
     cp "${ROOT}/assets/yum.repos.d/${repo}.repo" "/etc/yum.repos.d/msbos-${repo}.repo"
     if LC_ALL=C dnf install --assumeno --setopt=install_weak_deps=0 "${pkg}" >/dev/null 2>&1; then
-      echo "${pkg} (COPR): OK"
+      echo "${pkg} (terceiro): OK"
     else
-      echo "aviso: ${pkg} não resolveu no COPR (não falha a CI)"
+      echo "aviso: ${pkg} não resolveu no repo de terceiro (não falha a CI)"
     fi
   done
 else
-  echo "aviso: sem root — os COPRs (ghostty, linuxtoys) não entram e a checagem deles fica de fora"
+  echo "aviso: sem root — os repos de terceiro (ghostty, linuxtoys, terraform) não entram e a checagem deles fica de fora"
 fi
 
 echo "checando ${#pkgs[@]} pacotes: ${pkgs[*]}"

@@ -1,7 +1,7 @@
 # AGENTS.md — msbos
 
 Distro pessoal baseada no **Fedora 44/45 mínimo** (Everything, "Minimal Install") que transforma
-um sistema já instalado (rota C, sem ISO própria) num desktop com **niri** (compositor Wayland) +
+um sistema já instalado (rota C; a ISO de `iso/` é opcional) num desktop com **niri** (compositor Wayland) +
 **Noctalia v5**, focada em um desktop enxuto e de baixo consumo — o consumo de RAM varia com o
 kernel, os drivers, a GPU e o hardware, então não há meta numérica. Usa **apps GNOME**
 (GTK/libadwaita), o tema dark padrão do GNOME nos aplicativos e o terminal **ghostty** (COPR
@@ -23,8 +23,8 @@ e em `docs/` (PT), com versões em inglês `*.en.md`.
 ## Comandos
 
 Não existe `package.json` nem `Makefile`. O ponto de entrada é o `install.sh`, que descobre e roda
-`scripts/NN-*.sh` em ordem; o CI em `.github/workflows/ci.yml` roda sete jobs (bash -n,
-shellcheck, dry-run, pacotes e a skill de agentes em `fedora:45`; rebranding e build do site no runner).
+`scripts/NN-*.sh` em ordem; o CI em `.github/workflows/ci.yml` roda oito jobs (bash -n,
+shellcheck, dry-run, iso, pacotes e a skill de agentes em `fedora:45`; rebranding e build do site no runner).
 Não há suíte de testes unitários — a verificação disponível é sintaxe, lint, `--dry-run`, os
 testes de `tests/` (regressões da base mínima, rename-guard, guarda do settings.toml do
 Noctalia e pacotes Fedora das etapas 10/20/25 resolvendo no dnf em F44/F45), o build do site e os
@@ -70,6 +70,7 @@ done
 for f in "${scripts[@]}"; do bash -n "$f" || exit 1; done
 shellcheck -S warning "${scripts[@]}"
 bash tests/base-minima-regressoes.sh # exige util-linux-script; permissões: contêiner root + TARGET_USER
+bash iso/build.sh --dry-run          # renderiza e valida o kickstart da ISO (sem rede, sem root)
 ./tests/noctalia-settings-guard.sh   # o reparo do settings.toml só casa com o layout antigo
 ./tests/pacotes-resolvem.sh          # pacotes Fedora das etapas 10/20/25 (dnf --assumeno)
 ./install.sh --dry-run           # simula tudo, sem alterar nada
@@ -115,6 +116,11 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `firstboot.conf`; `--firstboot --dry-run` é recusado antes de baixar ou gravar.
 - `kickstart/msbos-firstboot.ks` — exemplo de `%post` para instalação desatendida; o `%post`
   não roda o `install.sh` (chroot sem systemd como PID 1), só prepara o `--firstboot`.
+- `iso/` — não entra no fluxo do instalador: `iso/build.sh` gera uma ISO **opcional** (netinst do
+  Fedora com o kickstart `assets/iso/msbos.ks.in` embutido via `mkksiso`); o `%post` baixa o
+  `bootstrap.sh` e arma o primeiro boot, então a ISO não carrega o msbos, só o gatilho.
+  `iso/out/` e `iso/work/` ficam no `.gitignore`; a CI roda `iso/build.sh --dry-run` (renderiza +
+  `ksvalidator` + confere os ids do `--with` no catálogo).
 - `lib/common.sh` — carregado (`source`) por toda etapa. Fornece: `log/ok/warn/err`,
   `run_cmd`/`run_sh` (respeitam `DRY_RUN`), `exige_ok` (portão de operações destrutivas),
   `require_fedora`, `resolve_target_user`, `user_home`, `install_file` (com backup `.msbos-bak`),
@@ -138,7 +144,7 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     ONLYOFFICE, SSH_Orchestrator, LocalSend, impressão/CUPS). Não há nada para remover: a base mínima não traz
     shell nem apps.
   - `25-devtools.sh` — todos os itens abaixo são **da seleção** (`gcc`, `kitcli`, `python`,
-    `gh`, `rust`, `node`, `postgres`, `azcli`, `awscli`, `containers`, `virt`, `zed`, `vscode`,
+    `gh`, `rust`, `node`, `postgres`, `azcli`, `awscli`, `containers`, `terraform`, `virt`, `zed`, `vscode`,
     `datagrip`): gcc/make, **kit CLI** (ripgrep, fd, bat, jq, git-delta, btop, direnv, strace,
     hyperfine, shellcheck, tig, tmux, toolbox), o **Python** (uv + ipykernel/matplotlib), gh,
     cliente PostgreSQL (psql/pg_dump/pg_restore), Azure CLI (repo do Fedora), AWS CLI v2 (zip
@@ -196,7 +202,7 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `niri/` (config.kdl + zoom.kdl), `greetd/`, `pam.d/` (não sobrescrever o pam_selinux do pacote!),
   `ghostty/`, `zsh/`, `fastfetch/` (config.jsonc: só o que descreve o msbos — niri, zram, monitores),
   `gtk-3.0/` + `gtk-4.0/` (settings.ini com Adwaita dark), `dconf/db/local.d/00-msbos-dark`,
-  `sysctl.d/`, `oomd.conf`, `zram-generator.conf`, `yum.repos.d/{terra,copr-ghostty,copr-linuxtoys}.repo`,
+  `sysctl.d/`, `oomd.conf`, `zram-generator.conf`, `yum.repos.d/{terra,copr-ghostty,copr-linuxtoys,hashicorp}.repo`,
   `tmpfiles.d/` (→ `/etc/tmpfiles.d/`; hoje só o dono do home do greeter, que o pacote
   declara como `greetd` e o tmpfiles do boot reaplicava — sem isso o greeter não lê o
   wallpaper sincronizado),

@@ -443,6 +443,21 @@ if selecao_contem awscli; then
   fi
 fi  # awscli
 
+# ─── 9b. Terraform (HashiCorp) ──────────────────────────────────────────────
+# O Fedora parou de empacotar o terraform quando a licença virou BUSL (o fork
+# aberto, opentofu, está no Fedora — mas não é o mesmo binário). O pacote vive
+# só no repo oficial da HashiCorp, declarado como asset com includepkgs, mesmo
+# padrão do Terra e dos COPRs: o repo não pode substituir pacote do Fedora.
+if selecao_contem terraform; then
+  if command -v terraform >/dev/null 2>&1; then
+    ok "Terraform já instalado — pulando"
+  else
+    install_file "yum.repos.d/hashicorp.repo" "/etc/yum.repos.d/msbos-hashicorp.repo"
+    run_cmd dnf -y "${DNFOPT}" install terraform \
+      || warn "dev: terraform indisponível no repo da HashiCorp — instale depois"
+  fi
+fi  # terraform
+
 # ─── 10. DataGrip (JetBrains) ───────────────────────────────────────────────
 # Não há pacote do Fedora nem flatpak oficial: baixamos o tarball da release
 # atual em /opt/datagrip (o updater do próprio DataGrip cuida das próximas) e

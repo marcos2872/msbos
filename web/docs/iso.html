@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISO de instalação · msbos</title>
+<meta name="description" content="Gerar a ISO netinst com o kickstart do msbos, a seleção fixa e o teste em VM.">
+<meta name="color-scheme" content="dark light">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ISO de instalação · msbos">
+<meta property="og:description" content="Gerar a ISO netinst com o kickstart do msbos, a seleção fixa e o teste em VM.">
+<meta property="og:image" content="https://marcos2872.github.io/msbos/assets/img/msbos-logo.png">
+<meta property="og:url" content="https://marcos2872.github.io/msbos/docs/iso.html">
+<link rel="icon" href="../assets/img/favicon.png" type="image/png">
+<link rel="stylesheet" href="../assets/css/site.css?v=568278a6c6">
+</head>
+<body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+<header class="site-header">
+  <div class="container">
+    <div class="header-inner">
+      <a class="brand" href="../index.html">
+        <img src="../assets/img/msbos-logo.png" alt="" width="24" height="24">
+        <span class="brand-word">msbos<small>niri + Noctalia</small></span>
+      </a>
+      <nav class="nav" aria-label="Navegação principal">
+        <a href="../index.html">Início</a><a href="instalacao.html">Instalação</a><a href="uso.html">Uso</a><a href="arquitetura.html">Arquitetura</a><a href="solucao-de-problemas.html">Problemas</a><a href="tecnico.html">Técnico</a>
+      </nav>
+      <div class="header-tools">
+        <span class="lang-switch" role="group" aria-label="Idioma"><span aria-current="true">PT</span><a href="../en/docs/iso.html" hreflang="en" lang="en">EN</a></span>
+        <a class="icon-link" href="https://github.com/marcos2872/msbos" rel="noopener" aria-label="Repositório no GitHub" title="Repositório no GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+      </div>
+    </div>
+  </div>
+</header>
+<main id="conteudo">
+<div class="container">
+  <div class="doc-shell">
+    <nav class="doc-side" aria-label="Documentação">
+      <h2>Todos os documentos</h2>
+      <ul><li><a href="index.html">Índice</a></li><li><a href="instalacao.html">Instalação</a></li><li><a href="iso.html" aria-current="page">ISO</a></li><li><a href="uso.html">Uso diário</a></li><li><a href="arquitetura.html">Arquitetura</a></li><li><a href="solucao-de-problemas.html">Solução de problemas</a></li><li><a href="migracao-msbos.html">Migração</a></li><li><a href="historico.html">Histórico de nomes</a></li><li><a href="creditos.html">Créditos</a></li><li><a href="tecnico.html">Técnico</a></li><li><a href="tecnico-configuracoes.html">Técnico · assets</a></li></ul>
+    </nav>
+    <article class="doc-main">
+      <header class="doc-head">
+        <span class="eyebrow">msbos · ISO</span>
+        <h1>ISO de instalação</h1>
+        <p>Gerar a ISO netinst com o kickstart do msbos, a seleção fixa e o teste em VM.</p>
+        <div class="doc-meta"><span>4 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/iso.md" rel="noopener">Ver no GitHub</a></div>
+      </header>
+      <div class="prose">
+
+<p>O msbos também pode ser instalado a partir de uma <strong>ISO própria</strong>: o netinst do Fedora Everything com um kickstart embutido, que instala o sistema base e deixa o msbos pronto para o primeiro boot. Ela <strong>não substitui</strong> o caminho normal (<code>install.sh</code> sobre um Fedora já instalado) — é um atalho para quando você não quer instalar o Fedora à mão.</p>
+<p><a href="iso.html">English</a></p>
+<h2 id="o-que-a-iso-faz">O que a ISO faz</h2>
+<ul><li>Boota o <strong>Anaconda do Fedora</strong> (o netinst oficial, com shim e grub assinados — Secure Boot continua funcionando), já preenchido com idioma <code>pt_BR.UTF-8</code>, teclado <code>br-abnt2</code>, fuso <code>America/Sao_Paulo</code>, rede por DHCP e SELinux em enforcing.</li><li>Para no hub com <strong>duas coisas pendentes, de propósito</strong>: o <strong>destino do disco</strong> e a <strong>criação do usuário</strong>. É o que evita apagar o disco errado e terminar sem senha — a senha é digitada ali, nunca embutida na ISO.</li><li>No fim da instalação, o <code>%post</code> baixa o <code>bootstrap.sh</code> do GitHub e arma o <code>msbos-firstboot</code>: a instalação de verdade (niri, Noctalia, tema, apps) acontece no <strong>primeiro boot</strong>, com a rede e o systemd no ar — o <code>%post</code> roda em chroot, sem systemd como PID 1.</li><li>A seleção de apps é <strong>fixa na ISO</strong>: não há nenhuma pergunta no primeiro boot.</li></ul>
+<h2 id="seleção-fixa">Seleção fixa</h2>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Valor</th></tr></thead><tbody><tr><td>Apps opcionais (<code>--with</code>)</td><td><code>brave, office, localsend, print, sshorch, kitcli, gcc, rust, node, python, gh, postgres, azcli, containers, terraform, virt, zed, datagrip</code></td></tr><tr><td>Agente de IA (<code>--agents</code>)</td><td><code>pi</code></td></tr><tr><td>Base do sistema</td><td><code>@^custom-environment</code> (core + standard + networkmanager) — o Fedora 45 não tem mais o environment <code>minimal-environment</code></td></tr><tr><td>Disco</td><td>escolhido por você no Anaconda (automático + btrfs, <strong>sem swap</strong>: o zram cuida)</td></tr></tbody></table></div>
+<p>O <code>terraform</code> vem do repo oficial da HashiCorp (<code>assets/yum.repos.d/hashicorp.repo</code>, ligado só quando esse item está na seleção) porque o Fedora deixou de empacotá-lo.</p>
+<p>O primeiro boot leva <strong>cerca de 40 minutos</strong> com essa lista (dnf + downloads) e precisa de rede. Acompanhe com <code>journalctl -u msbos-firstboot -f</code>.</p>
+<h2 id="gerar-a-iso">Gerar a ISO</h2>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo bash iso/build.sh          # baixa o netinst do Fedora 45 e gera a ISO
+bash iso/build.sh --dry-run     # renderiza e valida o kickstart, sem baixar nada</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th>Opção</th><th>Efeito</th></tr></thead><tbody><tr><td><code>--release N</code></td><td>release do Fedora (padrão: 45)</td></tr><tr><td><code>--with CSV|all|none</code></td><td>ids do catálogo fixados na ISO (padrão: a seleção acima)</td></tr><tr><td><code>--agents pi|opencode|none</code></td><td>agente de IA fixado (padrão: <code>pi</code>)</td></tr><tr><td><code>--ref REF</code></td><td>ref do msbos no GitHub (padrão: <code>main</code>; fixe uma tag para uma ISO reprodutível)</td></tr><tr><td><code>--repo OWNER/REPO</code></td><td>repositório do msbos (padrão: <code>marcos2872/msbos</code>)</td></tr><tr><td><code>--iso PATH</code></td><td>usa um netinst já baixado (sem conferir o sha256 oficial)</td></tr><tr><td><code>--out DIR</code></td><td>destino da ISO e do <code>.sha256</code> (padrão: <code>iso/out</code>)</td></tr><tr><td><code>--work DIR</code></td><td>cache do netinst e do kickstart (padrão: <code>iso/work</code>)</td></tr><tr><td><code>--dry-run</code></td><td>renderiza o kickstart e valida com <code>ksvalidator</code>; não baixa e não gera a ISO</td></tr></tbody></table></div>
+<p>O script baixa o nome e o sha256 do arquivo no <code>CHECKSUM</code> oficial da release (o número do compose muda: <code>45-1.4</code>, <code>45-1.5</code>…), confere o download e só então chama o <code>mkksiso</code>, que injeta o kickstart e o <code>inst.ks=</code> no cmdline e roda o <code>implantisomd5</code> na saída. Requisitos: <code>lorax</code> (<code>mkksiso</code>), <code>pykickstart</code> (<code>ksvalidator</code>), <code>curl</code>, <code>sha256sum</code> — o próprio script lista o que falta.</p>
+<h2 id="testar-em-vm">Testar em VM</h2>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo virt-install --name teste-msbos --memory 4096 --vcpus 2 \
+  --disk size=24 --cdrom iso/out/msbos-45-x86_64.iso --os-variant fedora45 \
+  --graphics spice,gl=on --video virtio,accel3d=yes</code></pre></div>
+<p>O niri <strong>rejeita renderização por software</strong> (<code>llvmpipe</code>): sem <code>virtio-gpu</code> com <code>accel3d=yes</code> e Spice com <code>gl=on</code>, a sessão fica em tela preta (veja <a href="solucao-de-problemas.html">solução de problemas</a>). Se aparecerem artefatos ou cursor invertido, o contorno são os três flags de <code>debug</code> comentados em <code>assets/niri/config.kdl</code>.</p>
+<h2 id="gravar-em-pendrive">Gravar em pendrive</h2>
+<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo dd if=iso/out/msbos-45-x86_64.iso of=/dev/sdX bs=8M status=progress oflag=sync</code></pre></div>
+<p>Confira o alvo com <code>lsblk</code> antes: o <code>dd</code> não pergunta nada. A ISO é híbrida (boota por UEFI e por BIOS).</p>
+<h2 id="limites-conhecidos">Limites conhecidos</h2>
+<ul><li><strong>Não é assinada por nós.</strong> O shim, o grub e o kernel do netinst seguem assinados, então o Secure Boot continua bootando — mas o kickstart embutido não é verificável. Compilar um shim próprio é outro projeto.</li><li><strong>Marca do Fedora.</strong> Uso pessoal é livre; publicar/distribuir a ISO exige seguir a política de <em>Fedora Remix</em> (ou remover as marcas).</li><li><strong>Sempre online.</strong> O netinst não guarda os pacotes: a instalação e o primeiro boot precisam de rede. Uma variante offline (repo local dentro da ISO) é possível, mas pesa 4–8 GB.</li><li><strong>Envelhece.</strong> A ISO baixa o msbos da ref <code>--ref</code> no primeiro boot: para uma ISO reprodutível, fixe uma tag (<code>--ref v1.2.3</code>).</li><li><strong>O primeiro boot é longo</strong> e não é interativo (<code>--yes</code>): se faltar rede, a unit tenta de novo no próximo boot até três vezes e então se desabilita — <code>journalctl -u msbos-firstboot</code> mostra onde parou.</li></ul>
+<h2 id="quando-preferir-o-caminho-normal">Quando preferir o caminho normal</h2>
+<p>A ISO é conveniente para máquina nova e para reinstalação rápida. O <code>install.sh</code> continua melhor para: instalar sobre um Fedora que você já configurou, escolher os apps na tela de seleção, mudar a seleção depois (<code>./install.sh --with ...</code>), e rodar em máquina onde você não quer reinstalar o sistema operacional.</p>
+      </div>
+      <nav class="doc-pager" aria-label="Paginação"><a href="instalacao.html" class="prev"><span>Anterior</span>Instalação</a><a href="uso.html" class="next"><span>Próximo</span>Uso diário</a></nav>
+    </article>
+    <aside class="toc" aria-label="Nesta página"><h2>Nesta página</h2><ul><li class="depth-2"><a href="#o-que-a-iso-faz">O que a ISO faz</a></li><li class="depth-2"><a href="#seleção-fixa">Seleção fixa</a></li><li class="depth-2"><a href="#gerar-a-iso">Gerar a ISO</a></li><li class="depth-2"><a href="#testar-em-vm">Testar em VM</a></li><li class="depth-2"><a href="#gravar-em-pendrive">Gravar em pendrive</a></li><li class="depth-2"><a href="#limites-conhecidos">Limites conhecidos</a></li><li class="depth-2"><a href="#quando-preferir-o-caminho-normal">Quando preferir o caminho normal</a></li></ul></aside>
+  </div>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="../index.html">
+          <img src="../assets/img/msbos-logo.png" alt="" width="30" height="30">
+          <span class="brand-word">msbos</span>
+        </a>
+        <p>Distro pessoal sobre o Fedora mínimo, com niri e Noctalia v5. Projeto pessoal · licença MIT.</p>
+      </div>
+      <div class="footer-col"><h4>Documentação</h4><ul><li><a href="index.html">Índice da documentação</a></li><li><a href="instalacao.html">Instalação</a></li><li><a href="uso.html">Uso diário</a></li><li><a href="arquitetura.html">Arquitetura</a></li><li><a href="solucao-de-problemas.html">Solução de problemas</a></li><li><a href="tecnico.html">Documentação técnica</a></li></ul></div>
+      <div class="footer-col"><h4>Projeto</h4><ul><li><a href="https://github.com/marcos2872/msbos" rel="noopener">GitHub</a></li><li><a href="https://github.com/marcos2872/msbos/issues" rel="noopener">Issues</a></li><li><a href="https://github.com/marcos2872/msbos/blob/main/LICENSE" rel="noopener">Licença MIT</a></li><li><a href="creditos.html">Créditos</a></li><li><a href="historico.html">Histórico de nomes</a></li><li><a href="migracao-msbos.html">Migração</a></li></ul></div>
+      <div class="footer-col"><h4>Upstream</h4><ul><li><a href="https://fedoraproject.org" rel="noopener">Fedora Project</a></li><li><a href="https://github.com/YaLTeR/niri" rel="noopener">niri</a></li><li><a href="https://noctalia.dev" rel="noopener">Noctalia</a></li><li><a href="https://apps.gnome.org" rel="noopener">GNOME Apps</a></li><li><a href="https://ghostty.org" rel="noopener">Ghostty</a></li><li><a href="https://github.com/kennylevinsen/greetd" rel="noopener">greetd</a></li></ul></div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 msbos</span>
+      <p class="disclaimer">Projeto pessoal e não oficial. Fedora, niri, Noctalia, GNOME, Ghostty e greetd pertencem aos seus respectivos projetos; o msbos não é afiliado, endossado ou mantido por eles.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

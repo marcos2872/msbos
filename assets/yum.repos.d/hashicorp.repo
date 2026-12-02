@@ -1,0 +1,18 @@
+# msbos — repo oficial da HashiCorp
+# Usado APENAS para o pacote terraform: o Fedora deixou de empacotá-lo quando a
+# licença mudou para BUSL (o fork aberto, opentofu, está no Fedora e não precisa
+# deste repo). O includepkgs impede que o repo substitua qualquer outro pacote
+# do sistema (mesmo padrão do Terra e dos COPRs do ghostty/LinuxToys).
+# Procedência: https://rpm.releases.hashicorp.com/fedora — confere para 45.
+# Se o repo sumir ou parar de publicar para a release em uso, o 25-devtools só
+# avisa e o resto da instalação segue.
+[msbos-hashicorp]
+name=HashiCorp (msbos — terraform)
+baseurl=https://rpm.releases.hashicorp.com/fedora/$releasever/$basearch/stable
+enabled=1
+gpgcheck=1
+repo_gpgcheck=0
+gpgkey=https://rpm.releases.hashicorp.com/gpg
+includepkgs=terraform
+skip_if_unavailable=1
+enabled_metadata=1

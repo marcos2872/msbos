@@ -15,7 +15,7 @@ desktop ou resolver problemas, veja [docs/index.md](../index.md).
 
 | Item | Valor |
 |---|---|
-| Alvo | Fedora 44/45 mínimo (Everything, "Minimal Install") já instalado (rota C, sem ISO própria) |
+| Alvo | Fedora 44/45 mínimo (Everything, "Minimal Install") já instalado (rota C; a ISO de `iso/` é opcional) |
 | Resultado | boot pelo `greetd` → sessão `niri` + shell `Noctalia v5`, apps GNOME no dark padrão e terminal `ghostty` |
 | Stack de execução | bash 5 (`set -euo pipefail`), dnf/dnf5, systemd, polkit, SELinux |
 | Código compilado | nenhum — exceto o niri com zoom (opt-in), compilado em podman e instalado em `/usr/local/bin/niri` |

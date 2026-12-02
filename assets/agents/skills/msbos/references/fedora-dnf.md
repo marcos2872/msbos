@@ -76,6 +76,19 @@ Nunca mascare, pare ou desabilite: `greetd`, `NetworkManager`, `systemd-*`, `dbu
 
 Adicionar ou remover repositórios, `dnf autoremove`, editar `/etc` (sysctl, fstab, zram), GRUB/kernel, SELinux, PAM, greetd, drivers NVIDIA. **Reiniciar ou desligar a máquina** também não: depois de um upgrade, oriente o usuário a reiniciar. Se o usuário pedir algo dessa lista, diga o comando e o risco e deixe-o executar no terminal dele.
 
+## Repositórios de terceiro
+
+Alguns itens vêm de repos que não são do Fedora, declarados como assets em `assets/yum.repos.d/` e adicionados **só quando o item está na seleção**:
+
+| Repo | Pacote | Asset |
+|---|---|---|
+| Terra (fyralabs) | `noctalia-greeter` | `terra.repo` |
+| COPR `scottames` | `ghostty` | `copr-ghostty.repo` |
+| COPR `psygreg` | `linuxtoys` | `copr-linuxtoys.repo` |
+| HashiCorp | `terraform` (o Fedora parou de empacotar; o fork aberto é o `opentofu`) | `hashicorp.repo` |
+
+Todos usam `includepkgs`: o repo não pode substituir pacote do Fedora. **Adicionar repositório novo é ação de root fora do helper** — explique o que entra, mostre o `dnf config-manager addrepo` (ou o asset) e deixe o usuário decidir.
+
 ## Aplicativos sem pacote
 
 `flatpak install --user flathub <id>` não precisa de root e é a alternativa preferida para apps que o Fedora não empacota. **Ainda assim peça confirmação.**

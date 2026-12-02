@@ -41,6 +41,7 @@ MSBOS_CATALOGO=(
   'postgres|2|1|PostgreSQL cliente (psql, pg_dump, pg_restore)'
   'azcli|2|1|Azure CLI (az)'
   'awscli|2|1|AWS CLI v2 (aws)'
+  'terraform|2|0|Terraform (HashiCorp; repo oficial, licença BUSL)'
   'containers|2|1|Contêineres (podman-docker, lazydocker)'
   'virt|2|1|Virtualização (QEMU/KVM + libvirt + virt-manager)'
   'zed|2|0|Editor Zed'

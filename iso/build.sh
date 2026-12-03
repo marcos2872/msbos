@@ -32,7 +32,25 @@ readonly REF_PADRAO='main'
 readonly AGENTS_PADRAO='pi'
 # Seleção fixa da ISO (aprovada): o usuário não escolhe nada no primeiro boot.
 # Vale tanto para o boot.ks quanto para a conferência de ids em valida_with.
-readonly WITH_PADRAO='brave,office,localsend,print,sshorch,kitcli,gcc,rust,node,python,gh,postgres,azcli,containers,terraform,virt,zed,datagrip'
+readonly WITH_PADRAO='brave,print,sshorch,kitcli,gcc,rust,node,python,gh,postgres,azcli,containers,terraform,virt,zed'
+
+# Pacotes que só existem em repo de terceiro (COPR/Terra/Brave/HashiCorp). No
+# modo offline eles vêm do repo local da ISO; no online, o Anaconda não os
+# instala e o primeiro boot cuida deles depois de habilitar os repos.
+readonly PKGS_EXTRA='ghostty linuxtoys noctalia-greeter brave-browser terraform'
+readonly REPO_BRAVE='https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo'
+
+# Pacotes da seleção fixa que existem no Fedora (os de terceiro ficam de fora
+# desta lista: sem os repos do msbos o Anaconda não os resolveria).
+readonly PKGS_SELECAO='bluez cups cups-filters avahi tuned-ppd foot podman-docker malcontent
+  iwlwifi-mvm-firmware iwlwifi-mld-firmware iwlwifi-dvm-firmware iwlbluetooth-firmware
+  mesa-dri-drivers microcode_ctl amd-ucode-firmware libva-intel-media-driver
+  gcc gcc-c++ make pkgconf-pkg-config gh python3-ipykernel python3-matplotlib
+  postgresql postgresql-contrib azure-cli qemu-kvm qemu-img virt-manager'
+
+# Nunca entram no %packages: só existem depois que o msbos habilita os repos de
+# terceiro (e o Anaconda instala antes disso).
+readonly PKGS_TERCEIROS='ghostty noctalia-greeter'
 
 RELEASE=45
 WITH="${WITH_PADRAO}"
@@ -42,6 +60,7 @@ REPO="${REPO_PADRAO}"
 NETINST=''
 OUT="${MSBOS_ROOT}/iso/out"
 WORK="${MSBOS_ROOT}/iso/work"
+OFFLINE=0
 LANG_ALVO='pt_BR.UTF-8'
 KEYMAP='br-abnt2'
 XLAYOUT='br'
@@ -64,6 +83,7 @@ Opções:
   --iso PATH       netinst local (não baixa; sem conferência de checksum)
   --out DIR        destino da ISO e do .sha256 (padrão: iso/out)
   --work DIR       cache do netinst e do ks (padrão: iso/work)
+  --offline        embute um repo local com todos os RPMs (ISO sem rede)
   --dry-run        renderiza e valida o kickstart; não baixa e não gera a ISO
   -h, --help       esta ajuda
 EOF
@@ -79,6 +99,7 @@ while (($# > 0)); do
     --iso) NETINST="${2:?--iso exige um caminho}"; shift 2 ;;
     --out) OUT="${2:?--out exige um caminho}"; shift 2 ;;
     --work) WORK="${2:?--work exige um caminho}"; shift 2 ;;
+    --offline) OFFLINE=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h | --help) uso; exit 0 ;;
     *) err "opção desconhecida: $1 (use --help)"; exit 2 ;;
@@ -182,12 +203,119 @@ baixa_netinst() {
   ok "netinst íntegro: ${NETINST}"
 }
 
+# lista_pkgs <arquivo> <array> — extrai os nomes de `NOME=( a b c )`, sem os
+# comentários (mesma lógica do tests/pacotes-resolvem.sh: uma linha por pacote).
+lista_pkgs() {
+  awk -v n="$2" '
+    $0 ~ "^" n "=\\(" { dentro = 1; sub("^" n "=\\(", "") }
+    dentro {
+      sub(/#.*/, "")
+      fim = sub(/\).*/, "")
+      printf "%s\n", $0
+      if (fim) exit
+    }' "$1"
+}
+
+# gera_lista_pkgs — o %packages do kickstart sai dos scripts, não de uma lista
+# copiada à mão: se o 20-stack ganha um pacote, a ISO ganha junto. O que é de
+# terceiro (ghostty, noctalia-greeter) sai fora, e a CI confere que todo o resto
+# resolve só com os repos do Fedora.
+gera_lista_pkgs() {
+  local a
+  {
+    printf '@^custom-environment\n'
+    for a in CORE UTILS APPS_GNOME TERM_PKGS; do
+      lista_pkgs "${MSBOS_ROOT}/scripts/20-stack.sh" "$a"
+    done
+    lista_pkgs "${MSBOS_ROOT}/scripts/25-devtools.sh" DEV_CLI
+    printf '%s\n' "${PKGS_SELECAO}"
+    # curl/tar: o %post baixa o bootstrap; dnf5: deixa o %post reparar o que
+    # faltar; systemd-resolved: sem ele o primeiro boot fica sem DNS.
+    printf 'curl\ntar\ndnf5\nsystemd-resolved\n'
+  } | tr -s '[:space:]' '\n' \
+    | grep -vE '^(|#.*)$' \
+    | grep -vxE "(${PKGS_TERCEIROS// /|})" \
+    | LC_ALL=C sort -u
+}
+
+# monta_repo_offline — baixa todos os RPMs (Fedora + terceiros) para um repo
+# local e gera os metadados. É o que torna a instalação independente de rede:
+# o Anaconda instala do repo da ISO e o primeiro boot usa a cópia em
+# /var/lib/msbos/repo.
+monta_repo_offline() {
+  local reposdir="${WORK}/repos" repo="${WORK}/msbos-repo" payload="${WORK}/msbos-payload"
+  local -a pkgs=()
+  if ! command -v createrepo_c >/dev/null 2>&1; then
+    if [[ ${DRY_RUN} == 1 ]]; then
+      warn "createrepo_c ausente (dnf install createrepo_c) — o build real precisa dele"
+      return 0
+    fi
+    err "createrepo_c ausente — dnf install createrepo_c"
+    return 1
+  fi
+  install -d -m 0755 "${reposdir}" "${repo}" "${payload}"
+  # O reposdir é uma LISTA: o diretório temporário (assets de terceiro) mais o
+  # dos repos do Fedora (que no F45 moram em /usr/share/dnf5/repos.d, não em
+  # /etc/yum.repos.d). Sem o segundo, só existiriam os repos de terceiro.
+  cp "${MSBOS_ROOT}"/assets/yum.repos.d/*.repo "${reposdir}/"
+  if [[ ! -f ${reposdir}/brave.repo ]]; then
+    curl -fsSL --retry 3 --max-time 60 "${REPO_BRAVE}" -o "${reposdir}/brave.repo" \
+      || { err "falha ao baixar ${REPO_BRAVE}"; return 1; }
+  fi
+  read -r -a pkgs <<<"$(gera_lista_pkgs | grep -vE '^@' | tr '\n' ' ')"
+  read -r -a extras <<<"${PKGS_EXTRA}"
+  if [[ ${DRY_RUN} == 1 ]]; then
+    log "dry-run: baixaria ${#pkgs[@]}+${#extras[@]} pacotes para ${repo} e rodaria createrepo_c (não acessa a rede)"
+    return 0
+  fi
+  if [[ -f ${repo}/repodata/repomd.xml ]]; then
+    ok "repo local em cache: $(du -sh "${repo}" | cut -f1) em ${repo}"
+  else
+  log "baixando $(( ${#pkgs[@]} + ${#extras[@]} )) pacotes para o repo local (Fedora + terceiros)"
+  # --installroot vazio é o ponto crítico: com o root do host, toda dependência
+  # já instalada NÃO é baixada (foi assim que o brave-keyring faltou e a
+  # instalação abortou). Resolvendo num root vazio, o repo tem a clausura toda.
+  # --exclude: os COPRs publicam SRPM (puxa dependência de build: zig) e o Terra
+  # publica aarch64 no mesmo repo — sem os excludes o resolver escolhe pacote de
+  # outra arquitetura e a transação quebra. RPM Fusion fica fora (o msbos não
+  # usa codecs; sem isso o resolver prefere os *-freeworld).
+  rm -rf "${WORK}/resolve-root"
+  # -y: importa a chave do Terra sem prompt (root vazio não tem a chave).
+  dnf -y download --resolve --installroot="${WORK}/resolve-root" --use-host-config \
+    --exclude='*.i686' --exclude='*.src' --exclude='*.aarch64' \
+    --disablerepo='rpmfusion*' --destdir "${repo}" \
+    --setopt=install_weak_deps=0 \
+    --setopt=reposdir="${reposdir},/usr/share/dnf5/repos.d" --releasever="${RELEASE}" \
+    "${pkgs[@]}" "${extras[@]}" \
+    || { err "falha no download dos pacotes do repo local"; return 1; }
+  # os COPRs publicam SRPMs e o dnf download traz junto: não servem no repo
+  find "${repo}" -maxdepth 1 -name '*.src.rpm' -delete
+  createrepo_c --quiet "${repo}" || { err "createrepo_c falhou"; return 1; }
+  ok "repo local: $(du -sh "${repo}" | cut -f1) em ${repo}"
+  confere_repo_offline "${repo}" "${pkgs[@]}" "${extras[@]}" || return 1
+  fi
+  # payload do msbos: tarball da mesma ref + o bootstrap dela, para o primeiro
+  # boot não depender do GitHub.
+  # prefixo com a barra trocada por "-": o bootstrap extrai com
+  # --strip-components=1 e uma ref tipo feat/iso-identidade aninharia diretórios.
+  git -C "${MSBOS_ROOT}" archive --format=tar.gz \
+    --prefix="msbos-${REF//\//-}/" \
+    -o "${payload}/msbos.tar.gz" "${REF}" \
+    || { err "git archive falhou para a ref ${REF}"; return 1; }
+  git -C "${MSBOS_ROOT}" show "${REF}:bootstrap.sh" >"${payload}/bootstrap.sh" \
+    || { err "não consegui extrair o bootstrap.sh da ref ${REF}"; return 1; }
+  chmod 0755 "${payload}/bootstrap.sh"
+  ok "payload do msbos: $(du -sh "${payload}" | cut -f1) (ref ${REF})"
+}
+
 # render_ks — substitui os __PLACEHOLDERS__ do template. A escrita no WORK é a
 # única do script e é o que o ksvalidator lê (inclusive no --dry-run); nada
 # aqui toca o sistema.
 render_ks() {
-  local tpl="${MSBOS_ROOT}/assets/iso/msbos.ks.in" ks destino
+  local tpl="${MSBOS_ROOT}/assets/iso/msbos.ks.in" ks destino pkgs
   [[ -r ${tpl} ]] || { err "template ausente: ${tpl}"; return 1; }
+  pkgs="$(gera_lista_pkgs)"
+  (($(printf '%s\n' "${pkgs}" | wc -l) > 20)) || { err "lista de pacotes do kickstart saiu curta demais"; return 1; }
   ks="$(<"${tpl}")"
   ks="${ks//__RELEASE__/${RELEASE}}"
   ks="${ks//__LANG__/${LANG_ALVO}}"
@@ -199,10 +327,20 @@ render_ks() {
   ks="${ks//__REF__/${REF}}"
   ks="${ks//__WITH__/${WITH}}"
   ks="${ks//__AGENTS__/${AGENTS}}"
+  ks="${ks//__PACKAGES__/${pkgs}}"
+  if [[ ${OFFLINE} == 1 ]]; then
+    ks="${ks//__REPO_LINE__/repo --name="msbos-local" --baseurl=file:\/\/\/run\/install\/repo\/msbos-repo}"
+    ks="${ks//__PKGS_EXTRAS__/${PKGS_EXTRA// /$'\n'}}"
+    ks="${ks//__MSBOS_URL__/file:\/\/\/var\/lib\/msbos\/msbos.tar.gz}"
+  else
+    ks="${ks//__REPO_LINE__/}"
+    ks="${ks//__PKGS_EXTRAS__/}"
+    ks="${ks//__MSBOS_URL__/}"
+  fi
   destino="${WORK}/msbos.ks"
   install -d -m 0755 "${WORK}"
   printf '%s\n' "${ks}" >"${destino}"
-  ok "kickstart renderizado: ${destino}"
+  ok "kickstart renderizado: ${destino} ($(printf '%s\n' "${pkgs}" | wc -l) pacotes no %packages)"
 }
 
 # valida_ks — ksvalidator é só leitura, então roda também no dry-run (e é o que
@@ -220,12 +358,74 @@ valida_ks() {
   fi
 }
 
+# confere_repo_offline — a ISO só serve se o %packages do kickstart resolver
+# USANDO APENAS o repo local, num root vazio. Foi a checagem que faltava quando
+# o brave-keyring ficou de fora e a instalação abortou no Anaconda.
+confere_repo_offline() {
+  local repo="$1"
+  shift
+  local so="${WORK}/only-local"
+  install -d -m 0755 "${so}"
+  cat >"${so}/msbos-local.repo" <<EOF
+[msbos-local]
+name=msbos local (checagem)
+baseurl=file://${repo}
+enabled=1
+gpgcheck=0
+EOF
+  rm -rf "${WORK}/check-root"
+  local saida
+  saida="$(dnf install --assumeno --installroot="${WORK}/check-root" \
+    --setopt=install_weak_deps=0 --setopt=reposdir="${so}" \
+    --setopt=gpgcheck=0 --releasever="${RELEASE}" "$@" 2>&1 || true)"
+  if grep -qE 'No match for argument|nada fornece|nothing provides|Problema|Problem:' <<<"${saida}"; then
+    err "o repo local não fecha a clausura do kickstart — a instalação abortaria"
+    grep -E 'nada fornece|nothing provides|No match for argument' <<<"${saida}" | head -5 >&2
+    return 1
+  fi
+  ok "repo local fecha a clausura do kickstart (resolvido só com ele)"
+}
+
+# gera_product_img — empacota a identidade visual (assets/iso/product) num
+# squashfs que o Anaconda desempacota sobre o runtime: `.buildstamp` (nome do
+# produto), `etc/anaconda/anaconda.conf` (spoke de seleção escondido), o CSS e
+# as imagens da sidebar.
+#
+# O caminho tem que ser `/images/product.img`: o dracut chama
+# `anaconda_auto_updates "$repodir/images"`, não olha a raiz da ISO. Passar o
+# diretório `images/` (com um único arquivo) ao mkksiso MESCLA com o `/images`
+# existente — conferido: o `install.img` de 900 MB continua na ISO.
+gera_product_img() {
+  local origem="${MSBOS_ROOT}/assets/iso/product"
+  local add="${WORK}/iso-add"
+  local saida="${add}/images/product.img"
+  [[ -d ${origem} ]] || { err "identidade visual ausente: ${origem}"; return 1; }
+  if ! command -v mksquashfs >/dev/null 2>&1; then
+    warn "mksquashfs ausente (squashfs-tools) — a ISO sai com a cara do Fedora"
+    return 0
+  fi
+  install -d -m 0755 "${add}/images"
+  rm -f "${saida}"
+  # Roda também no --dry-run de propósito: montar o product.img é o que valida a
+  # identidade (CSS, conf, PNGs) sem baixar o netinst nem gerar a ISO — a CI
+  # depende disso.
+  mksquashfs "${origem}" "${saida}" -noappend -comp xz -no-progress -quiet \
+    || { err "mksquashfs falhou ao montar ${saida}"; return 1; }
+  ok "identidade visual empacotada: ${saida}"
+}
+
 # gera_iso — mkksiso injeta o ks e o inst.ks= no cmdline, e roda implantisomd5
 # no fim. Precisa de root porque reescreve a imagem EFI embutida na ISO.
 gera_iso() {
   local saida="${OUT}/msbos-${RELEASE}-x86_64.iso"
+  local -a add=()
+  [[ -f ${WORK}/iso-add/images/product.img ]] && add+=(--add "${WORK}/iso-add/images")
+  if [[ ${OFFLINE} == 1 ]]; then
+    [[ -d ${WORK}/msbos-repo ]] && add+=(--add "${WORK}/msbos-repo")
+    [[ -d ${WORK}/msbos-payload ]] && add+=(--add "${WORK}/msbos-payload")
+  fi
   if [[ ${DRY_RUN} == 1 ]]; then
-    log "dry-run: seria executado: mkksiso --ks ${WORK}/msbos.ks --volid MSBOS-${RELEASE} ${NETINST:-<netinst>} ${saida}"
+    log "dry-run: seria executado: mkksiso --ks ${WORK}/msbos.ks ${add[*]:-} --volid MSBOS-${RELEASE} ${NETINST:-<netinst>} ${saida}"
     return 0
   fi
   if ((EUID != 0)); then
@@ -234,7 +434,7 @@ gera_iso() {
   fi
   install -d -m 0755 "${OUT}"
   rm -f "${saida}"
-  mkksiso --ks "${WORK}/msbos.ks" --volid "MSBOS-${RELEASE}" "${NETINST}" "${saida}" \
+  mkksiso --ks "${WORK}/msbos.ks" "${add[@]}" --volid "MSBOS-${RELEASE}" "${NETINST}" "${saida}" \
     || { err "mkksiso falhou"; return 1; }
   (cd "${OUT}" && sha256sum "$(basename "${saida}")" >"$(basename "${saida}").sha256")
   ok "ISO gerada: ${saida}"
@@ -260,4 +460,8 @@ else
 fi
 render_ks || exit 1
 valida_ks || exit 1
+gera_product_img || exit 1
+if [[ ${OFFLINE} == 1 ]]; then
+  monta_repo_offline || exit 1
+fi
 gera_iso || exit 1

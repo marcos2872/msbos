@@ -1,0 +1,76 @@
+/* Anaconda GTK style overrides for msbos.
+ *
+ * Este arquivo substitui o fedora.css do pacote fedora-logos: o perfil `fedora`
+ * do Anaconda aponta para este caminho (/usr/share/anaconda/pixmaps/fedora.css),
+ * então sobrescrever o conteúdo muda o instalador inteiro sem precisar de um
+ * perfil próprio. A paleta é a do msbos — dark Adwaita (#241f31) e o azul de
+ * destaque do GNOME (#3584e4).
+ */
+
+@define-color msbos_bg #241f31;
+@define-color msbos_accent #3584e4;
+@define-color msbos_fg #ffffff;
+
+/* sidebar: fundo, logo do produto e a barra de navegação */
+.logo-sidebar {
+    background-image: url('/usr/share/anaconda/pixmaps/sidebar-bg.png');
+    background-color: @msbos_bg;
+    background-repeat: no-repeat;
+}
+
+.logo {
+    background-image: url('/usr/share/anaconda/pixmaps/sidebar-logo.png');
+    background-position: 50% 20px;
+    background-repeat: no-repeat;
+    background-color: transparent;
+}
+
+.product-logo {
+    background-image: none;
+    background-color: transparent;
+}
+
+AnacondaSpokeWindow #nav-box {
+    background-color: @msbos_bg;
+    background-image: url('/usr/share/anaconda/pixmaps/topbar-bg.png');
+    background-repeat: repeat;
+    color: @msbos_fg;
+}
+
+/* cabeçalhos escuros, como a topbar */
+AnacondaSpokeWindow headerbar,
+AnacondaHubWindow headerbar {
+    background-image: none;
+    background-color: @msbos_bg;
+    color: @msbos_fg;
+}
+
+AnacondaSpokeWindow headerbar label,
+AnacondaHubWindow headerbar label,
+AnacondaSpokeWindow #nav-box label {
+    color: @msbos_fg;
+}
+
+/* ação principal e progresso com o azul do msbos */
+button.suggested-action {
+    background-image: linear-gradient(to bottom, shade(@msbos_accent, 1.08), @msbos_accent);
+    background-color: @msbos_accent;
+    color: white;
+    text-shadow: none;
+}
+
+button.suggested-action:hover {
+    background-image: linear-gradient(to bottom, shade(@msbos_accent, 1.18), shade(@msbos_accent, 1.06));
+}
+
+progressbar trough progress,
+levelbar block.filled {
+    background-color: @msbos_accent;
+}
+
+/* seleção e foco com o accent do msbos em vez do azul claro do Fedora */
+:selected,
+treeview.view:selected {
+    background-color: @msbos_accent;
+    color: white;
+}

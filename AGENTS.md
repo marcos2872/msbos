@@ -120,7 +120,15 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   Fedora com o kickstart `assets/iso/msbos.ks.in` embutido via `mkksiso`); o `%post` baixa o
   `bootstrap.sh` e arma o primeiro boot, então a ISO não carrega o msbos, só o gatilho.
   `iso/out/` e `iso/work/` ficam no `.gitignore`; a CI roda `iso/build.sh --dry-run` (renderiza +
-  `ksvalidator` + confere os ids do `--with` no catálogo).
+  `ksvalidator` + monta o `product.img` + confere os ids do `--with` no catálogo).
+  `--offline` embute um repo local (`msbos-repo`, com os RPMs de terceiro também) e o payload
+  (`msbos-payload`), e o `%post` copia os dois para `/var/lib/msbos/` + registra
+  `/etc/yum.repos.d/msbos-local.repo` — a ISO é desmontada depois do reboot, então o primeiro
+  boot precisa da cópia local; o helper apaga no fim (falha preserva para o retry).
+  `assets/iso/product/` é a **identidade visual** do instalador (`.buildstamp` com `Product=msbos`,
+  `anaconda.conf` com `hidden_spokes = SoftwareSelectionSpoke`, o `fedora.css` e os 4 PNGs da
+  sidebar): vira `images/product.img`, que o dracut procura em `$repodir/images` — na raiz da ISO
+  ele é ignorado.
 - `lib/common.sh` — carregado (`source`) por toda etapa. Fornece: `log/ok/warn/err`,
   `run_cmd`/`run_sh` (respeitam `DRY_RUN`), `exige_ok` (portão de operações destrutivas),
   `require_fedora`, `resolve_target_user`, `user_home`, `install_file` (com backup `.msbos-bak`),
@@ -224,8 +232,15 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `msbos-doctor` — diagnóstico somente-leitura do sistema instalado —,
   `msbos-greeter-sync` — sync da aparência com o greeter no primeiro login —,
   `msbos-firstboot` — instalação desatendida no primeiro boot, só habilitada pelo
-  `bootstrap.sh --firstboot`/kickstart —) e units systemd
+  `bootstrap.sh --firstboot`/kickstart: escreve os marcos na splash do plymouth
+  (`plymouth update --status`) e a unit roda `Before=getty@tty1.service plymouth-quit.service`,
+  então o login de texto nem aparece durante a instalação; o `%post` grava um
+  `/etc/issue` de aviso e, ao concluir, ele restaura o issue e **reinicia sozinho** (falha não
+  reinicia: troca o issue por um aviso e mantém o log na tela) —) e units systemd
   (`msbos-cpu-governor.service`, `msbos-firstboot.service`).
+  O `%packages` da ISO é **gerado** por `iso/build.sh` a partir das listas das etapas
+  (`CORE`/`UTILS`/`APPS_GNOME`/`TERM_PKGS`/`DEV_CLI`), então o primeiro boot cuida só do que é de
+  terceiro + configuração.
   `assets/selinux/` não é copiado: contém módulos CIL instalados via `semodule` (ex.:
   `msbos-loadkeys-dontaudit`, que suprime o AVC benigno do `loadkeys` no VT da sessão).
 - Segurança de sessão: nada é parado durante a instalação e **nada é removido** — a base mínima

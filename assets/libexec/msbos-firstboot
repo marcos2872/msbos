@@ -31,8 +31,57 @@ readonly UNIT=msbos-firstboot.service
 readonly MAX_TENTATIVAS=3
 readonly LIMITE_SEGUNDOS=7200 # 2 h: instalação longa é possível; travamento não
 
-log() { printf '[msbos-firstboot] %s\n' "$*"; }
-die() { printf '[msbos-firstboot] erro: %s\n' "$*" >&2; exit 1; }
+# ply — atalho: sem plymouth instalado/ativo, tudo isto é no-op silencioso.
+ply() { plymouth "$@" >/dev/null 2>&1 || true; }
+
+# O Fedora usa o modo "updates" do plymouth para a atualização offline: barra de
+# progresso gráfica com texto, sem console. É a mesma tela aqui — o usuário vê
+# "instalando (3 de 8 etapas)" em vez de um prompt de login.
+progresso_etapas() {
+  local total=8 n pct
+  while :; do
+    n=$(find "${ESTADO}/steps" -maxdepth 1 -type f 2>/dev/null | wc -l)
+    ((n > total)) && n=${total}
+    pct=$((n * 100 / total))
+    ply system-update --progress="${pct}"
+    ply update --status="msbos: instalando o desktop (${n} de ${total} etapas)"
+    sleep 5
+  done
+}
+
+log() {
+  printf '[msbos-firstboot] %s\n' "$*"
+  # A tela do primeiro boot é a splash do plymouth (a unit roda antes do
+  # plymouth-quit): actualiza o texto dela com o marco actual.
+  plymouth update --status="msbos: $*" >/dev/null 2>&1 || true
+  printf '[msbos] %s\n' "$*" >/dev/tty1 2>/dev/null || true
+}
+die() {
+  printf '[msbos-firstboot] erro: %s\n' "$*" >&2
+  plymouth update --status="msbos: falhou — veja journalctl -u msbos-firstboot" >/dev/null 2>&1 || true
+  # Liberta a splash: sem isso o erro ficaria escondido atrás do logo.
+  plymouth --quit >/dev/null 2>&1 || true
+  printf '[msbos] erro: %s\n' "$*" >/dev/tty1 2>/dev/null || true
+  marca_issue_falha
+  exit 1
+}
+
+# O %post grava /etc/issue avisando da instalação e guarda o original;
+# restauramos no sucesso e trocamos por um aviso de falha (sem reboot em loop).
+restaura_issue() {
+  if [[ -f /etc/issue.msbos-bak ]]; then
+    mv -f /etc/issue.msbos-bak /etc/issue
+  else
+    rm -f /etc/issue
+  fi
+}
+marca_issue_falha() {
+  cat >/etc/issue 2>/dev/null <<'FALHA' || true
+msbos: a instalação NÃO terminou. O sistema está em modo texto.
+Veja o motivo com: journalctl -u msbos-firstboot -b --no-pager
+Para tentar de novo: systemctl start msbos-firstboot
+FALHA
+}
 
 [[ ${EUID} -eq 0 ]] || die "precisa de root (a unit roda como root)"
 if [[ -f ${DONE} ]]; then
@@ -66,6 +115,7 @@ MSBOS_WITH="$(conf_get MSBOS_WITH)"
 AGENTS="$(conf_get AGENTS)"
 GPU_PROFILE="$(conf_get GPU_PROFILE)"
 NO_GREETER="$(conf_get NO_GREETER)"
+MSBOS_URL="$(conf_get MSBOS_URL)"
 AGENTS="${AGENTS:-none}"
 GPU_PROFILE="${GPU_PROFILE:-auto}"
 NO_GREETER="${NO_GREETER:-0}"
@@ -101,20 +151,35 @@ fi
 
 log "tentativa ${tentativas}/${MAX_TENTATIVAS}: instalando ${MSBOS_REPO}@${MSBOS_REF} para '${TARGET_USER}'"
 
+ply change-mode --updates
+ply system-update --progress=0
+progresso_etapas &
+VIGIA=$!
+
 tmp="$(mktemp -d)"
-cleanup() { rm -rf "${tmp}"; }
+cleanup() {
+  kill "${VIGIA:-}" 2>/dev/null || true
+  rm -rf "${tmp}"
+}
 trap cleanup EXIT
 
 url="https://raw.githubusercontent.com/${MSBOS_REPO}/${MSBOS_REF}/bootstrap.sh"
-curl -fsSL --retry 3 --retry-delay 2 "${url}" -o "${tmp}/bootstrap.sh" \
-  || die "falha ao baixar ${url} (rede? ref ou repositório errado?)"
+# ISO offline: o %post deixa o bootstrap copiado em /var/lib/msbos (a ISO é
+# desmontada depois do reboot, então não dá para contar com ela aqui).
+if [[ -f /var/lib/msbos/bootstrap.sh ]]; then
+  log "usando o bootstrap local (/var/lib/msbos/bootstrap.sh)"
+  install -m 0755 /var/lib/msbos/bootstrap.sh "${tmp}/bootstrap.sh"
+else
+  curl -fsSL --retry 3 --retry-delay 2 "${url}" -o "${tmp}/bootstrap.sh" \
+    || die "falha ao baixar ${url} (rede? ref ou repositório errado?)"
+fi
 
 rc=0
 args=(--yes --user "${TARGET_USER}" --agents "${AGENTS}" --gpu-profile "${GPU_PROFILE}")
 [[ -n ${MSBOS_WITH} ]] && args+=(--with "${MSBOS_WITH}")
 [[ ${NO_GREETER} == 1 ]] && args+=(--no-greeter)
 [[ ${WITH_NIRI_ZOOM} == 1 ]] && args+=(--with-niri-zoom)
-MSBOS_REF="${MSBOS_REF}" MSBOS_REPO="${MSBOS_REPO}" \
+MSBOS_REF="${MSBOS_REF}" MSBOS_REPO="${MSBOS_REPO}" MSBOS_URL="${MSBOS_URL}" \
   timeout "${LIMITE_SEGUNDOS}" bash "${tmp}/bootstrap.sh" "${args[@]}" || rc=$?
 
 if ((rc != 0)); then
@@ -131,4 +196,19 @@ printf '%s ref=%s user=%s\n' "$(date --iso-8601=seconds)" "${MSBOS_REF}" "${TARG
 rm -f "${ESTADO}/firstboot.attempts"
 log "instalação concluída — marcador gravado em ${DONE}"
 systemctl disable "${UNIT}" >/dev/null 2>&1 || true
-log "a configuração e o primeiro login valem no próximo boot; reinicie quando quiser"
+restaura_issue
+kill "${VIGIA:-}" 2>/dev/null || true
+ply system-update --progress=100
+ply update --status="msbos: pronto — reiniciando"
+# Modo offline: o repo local e o payload ocupam ~1,6 GB no disco e não servem
+# mais depois da instalação. Mantidos em caso de falha (retry precisa deles).
+rm -rf /var/lib/msbos/repo /var/lib/msbos/msbos.tar.gz /var/lib/msbos/bootstrap.sh \
+  /etc/yum.repos.d/msbos-local.repo
+# Reinicia sozinho: o usuário quer cair no login do Noctalia, não num prompt de
+# texto pedindo para ele reiniciar. A contagem dá tempo de ler o aviso.
+for s in 15 10 5; do
+  plymouth update --status="msbos: pronto — reiniciando em ${s}s" >/dev/null 2>&1 || true
+  printf '[msbos] instalação concluída — reiniciando em %ss (Ctrl+C cancela)\n' "$s" >/dev/tty1 2>/dev/null || true
+  sleep 5
+done
+systemctl reboot

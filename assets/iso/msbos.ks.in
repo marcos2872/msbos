@@ -25,6 +25,12 @@ network --bootproto=dhcp --device=link --activate --hostname=__HOSTNAME__
 # digitada ali (nada de senha ou hash na ISO). Sem rootpw no kickstart, o
 # Anaconda exige senha de root OU um usuário administrador antes de instalar.
 selinux --enforcing
+# O sistema instalado precisa de DNS por conta própria: no primeiro boot real a
+# rede subia (IP e ping 8.8.8.8 ok) mas `raw.githubusercontent.com` não resolvia,
+# e o msbos-firstboot morria em "Could not resolve host". O /etc/resolv.conf do
+# Fedora aponta para o stub do systemd-resolved, então os dois serviços têm de
+# estar habilitados no sistema instalado.
+services --enabled=NetworkManager,systemd-resolved
 # O msbos não usa firewalld (não está no stack) e o netinst não traz nada
 # escutando; ligar a firewall aqui só criaria um serviço a mais.
 firewall --disabled
@@ -43,6 +49,9 @@ reboot
 curl
 tar
 dnf5
+# resolv.conf do Fedora é o stub do resolved: sem o pacote/serviço, o sistema
+# instalado fica sem DNS (o erro real do primeiro boot).
+systemd-resolved
 %end
 
 %post --interpreter=/bin/bash --erroronfail --log=/root/msbos-firstboot.log

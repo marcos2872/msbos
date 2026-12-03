@@ -33,12 +33,16 @@ readonly LIMITE_SEGUNDOS=7200 # 2 h: instalação longa é possível; travamento
 
 log() {
   printf '[msbos-firstboot] %s\n' "$*"
-  # Espelha no tty1: quem está na frente do micro precisa ver que algo acontece
-  # (o prompt de login parado parecia travamento no primeiro teste real).
+  # A tela do primeiro boot é a splash do plymouth (a unit roda antes do
+  # plymouth-quit): actualiza o texto dela com o marco actual.
+  plymouth update --status="msbos: $*" >/dev/null 2>&1 || true
   printf '[msbos] %s\n' "$*" >/dev/tty1 2>/dev/null || true
 }
 die() {
   printf '[msbos-firstboot] erro: %s\n' "$*" >&2
+  plymouth update --status="msbos: falhou — veja journalctl -u msbos-firstboot" >/dev/null 2>&1 || true
+  # Liberta a splash: sem isso o erro ficaria escondido atrás do logo.
+  plymouth --quit >/dev/null 2>&1 || true
   printf '[msbos] erro: %s\n' "$*" >/dev/tty1 2>/dev/null || true
   marca_issue_falha
   exit 1
@@ -162,6 +166,7 @@ restaura_issue
 # Reinicia sozinho: o usuário quer cair no login do Noctalia, não num prompt de
 # texto pedindo para ele reiniciar. A contagem dá tempo de ler o aviso.
 for s in 15 10 5; do
+  plymouth update --status="msbos: pronto — reiniciando em ${s}s" >/dev/null 2>&1 || true
   printf '[msbos] instalação concluída — reiniciando em %ss (Ctrl+C cancela)\n' "$s" >/dev/tty1 2>/dev/null || true
   sleep 5
 done

@@ -228,7 +228,9 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `msbos-doctor` — diagnóstico somente-leitura do sistema instalado —,
   `msbos-greeter-sync` — sync da aparência com o greeter no primeiro login —,
   `msbos-firstboot` — instalação desatendida no primeiro boot, só habilitada pelo
-  `bootstrap.sh --firstboot`/kickstart: espelha os marcos em `/dev/tty1`, o `%post` grava um
+  `bootstrap.sh --firstboot`/kickstart: escreve os marcos na splash do plymouth
+  (`plymouth update --status`) e a unit roda `Before=getty@tty1.service plymouth-quit.service`,
+  então o login de texto nem aparece durante a instalação; o `%post` grava um
   `/etc/issue` de aviso e, ao concluir, ele restaura o issue e **reinicia sozinho** (falha não
   reinicia: troca o issue por um aviso e mantém o log na tela) —) e units systemd
   (`msbos-cpu-governor.service`, `msbos-firstboot.service`).

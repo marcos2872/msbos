@@ -73,7 +73,7 @@ falta.
 | Momento | O que roda | O que você vê |
 |---|---|---|
 | Instalação (Anaconda) | base + os 117 pacotes do stack, sem repo de terceiro | hub do msbos, depois a barra de progresso |
-| Primeiro boot | `msbos-firstboot`: habilita RPM Fusion/COPRs/HashiCorp, instala o que é de terceiro (brave, office, localsend, sshorch, print, rustup, nvm, zed/vscode, datagrip, terraform, lazydocker) e configura tudo (niri, Noctalia, tema, greetd/PAM, wallpapers) | **progresso no tty1** (`[msbos] …`) e o `/etc/issue` avisando; log completo em `journalctl -u msbos-firstboot` |
+| Primeiro boot | `msbos-firstboot`: habilita RPM Fusion/COPRs/HashiCorp, instala o que é de terceiro (brave, office, localsend, sshorch, print, rustup, nvm, zed/vscode, datagrip, terraform, lazydocker) e configura tudo (niri, Noctalia, tema, greetd/PAM, wallpapers) | a **splash do plymouth** mostrando `msbos: <etapa>` (o `getty` só sobe depois, então não aparece login de texto); log completo em `journalctl -u msbos-firstboot` |
 | Fim do primeiro boot | restaura o `/etc/issue` e **reinicia sozinho** (contagem de 15 s) | o greetd do Noctalia |
 | Boots seguintes | nada | login do Noctalia → sessão niri |
 

@@ -25,6 +25,10 @@ network --bootproto=dhcp --device=link --activate --hostname=__HOSTNAME__
 # digitada ali (nada de senha ou hash na ISO). Sem rootpw no kickstart, o
 # Anaconda exige senha de root OU um usuário administrador antes de instalar.
 selinux --enforcing
+# rhgb: a splash do plymouth precisa disso para desenhar (sem ele o plymouth
+# roda em modo texto e o primeiro boot mostra console). É o que permite o
+# primeiro boot mostrar "instalando…" gráfico em vez de um prompt de login.
+bootloader --append="rhgb quiet"
 # O sistema instalado precisa de DNS por conta própria: no primeiro boot real a
 # rede subia (IP e ping 8.8.8.8 ok) mas `raw.githubusercontent.com` não resolvia,
 # e o msbos-firstboot morria em "Could not resolve host". O /etc/resolv.conf do

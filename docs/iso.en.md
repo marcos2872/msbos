@@ -74,7 +74,7 @@ lists whatever is missing.
 | Moment | What runs | What you see |
 |---|---|---|
 | Installation (Anaconda) | base + the 117 stack packages, no third-party repo | the msbos hub, then the progress bar |
-| First boot | `msbos-firstboot`: enables RPM Fusion/COPRs/HashiCorp, installs the third-party bits (brave, office, localsend, sshorch, print, rustup, nvm, zed/vscode, datagrip, terraform, lazydocker) and configures everything (niri, Noctalia, theme, greetd/PAM, wallpapers) | **progress on tty1** (`[msbos] …`) plus the `/etc/issue` notice; full log in `journalctl -u msbos-firstboot` |
+| First boot | `msbos-firstboot`: enables RPM Fusion/COPRs/HashiCorp, installs the third-party bits (brave, office, localsend, sshorch, print, rustup, nvm, zed/vscode, datagrip, terraform, lazydocker) and configures everything (niri, Noctalia, theme, greetd/PAM, wallpapers) | the **plymouth splash** showing `msbos: <step>` (the `getty` only starts afterwards, so no text login shows up); full log in `journalctl -u msbos-firstboot` |
 | End of first boot | restores `/etc/issue` and **reboots by itself** (15 s countdown) | the Noctalia greeter |
 | Later boots | nothing | Noctalia login → niri session |
 

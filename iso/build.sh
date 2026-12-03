@@ -272,11 +272,19 @@ monta_repo_offline() {
     ok "repo local em cache: $(du -sh "${repo}" | cut -f1) em ${repo}"
   else
   log "baixando $(( ${#pkgs[@]} + ${#extras[@]} )) pacotes para o repo local (Fedora + terceiros)"
+  # --installroot vazio é o ponto crítico: com o root do host, toda dependência
+  # já instalada NÃO é baixada (foi assim que o brave-keyring faltou e a
+  # instalação abortou). Resolvendo num root vazio, o repo tem a clausura toda.
   # --exclude: os COPRs publicam SRPM (puxa dependência de build: zig) e o Terra
-  # publica aarch64 no mesmo repo — sem os três excludes o resolver escolhe
-  # pacote de outra arquitetura e a transação quebra.
-  dnf download --resolve --exclude='*.i686' --exclude='*.src' --exclude='*.aarch64' \
-    --destdir "${repo}" --setopt=install_weak_deps=0 \
+  # publica aarch64 no mesmo repo — sem os excludes o resolver escolhe pacote de
+  # outra arquitetura e a transação quebra. RPM Fusion fica fora (o msbos não
+  # usa codecs; sem isso o resolver prefere os *-freeworld).
+  rm -rf "${WORK}/resolve-root"
+  # -y: importa a chave do Terra sem prompt (root vazio não tem a chave).
+  dnf -y download --resolve --installroot="${WORK}/resolve-root" --use-host-config \
+    --exclude='*.i686' --exclude='*.src' --exclude='*.aarch64' \
+    --disablerepo='rpmfusion*' --destdir "${repo}" \
+    --setopt=install_weak_deps=0 \
     --setopt=reposdir="${reposdir},/usr/share/dnf5/repos.d" --releasever="${RELEASE}" \
     "${pkgs[@]}" "${extras[@]}" \
     || { err "falha no download dos pacotes do repo local"; return 1; }
@@ -284,6 +292,7 @@ monta_repo_offline() {
   find "${repo}" -maxdepth 1 -name '*.src.rpm' -delete
   createrepo_c --quiet "${repo}" || { err "createrepo_c falhou"; return 1; }
   ok "repo local: $(du -sh "${repo}" | cut -f1) em ${repo}"
+  confere_repo_offline "${repo}" "${pkgs[@]}" "${extras[@]}" || return 1
   fi
   # payload do msbos: tarball da mesma ref + o bootstrap dela, para o primeiro
   # boot não depender do GitHub.
@@ -344,6 +353,34 @@ valida_ks() {
     err "ksvalidator reprovou o kickstart"
     return 1
   fi
+}
+
+# confere_repo_offline — a ISO só serve se o %packages do kickstart resolver
+# USANDO APENAS o repo local, num root vazio. Foi a checagem que faltava quando
+# o brave-keyring ficou de fora e a instalação abortou no Anaconda.
+confere_repo_offline() {
+  local repo="$1"
+  shift
+  local so="${WORK}/only-local"
+  install -d -m 0755 "${so}"
+  cat >"${so}/msbos-local.repo" <<EOF
+[msbos-local]
+name=msbos local (checagem)
+baseurl=file://${repo}
+enabled=1
+gpgcheck=0
+EOF
+  rm -rf "${WORK}/check-root"
+  local saida
+  saida="$(dnf install --assumeno --installroot="${WORK}/check-root" \
+    --setopt=install_weak_deps=0 --setopt=reposdir="${so}" \
+    --setopt=gpgcheck=0 --releasever="${RELEASE}" "$@" 2>&1 || true)"
+  if grep -qE 'No match for argument|nada fornece|nothing provides|Problema|Problem:' <<<"${saida}"; then
+    err "o repo local não fecha a clausura do kickstart — a instalação abortaria"
+    grep -E 'nada fornece|nothing provides|No match for argument' <<<"${saida}" | head -5 >&2
+    return 1
+  fi
+  ok "repo local fecha a clausura do kickstart (resolvido só com ele)"
 }
 
 # gera_product_img — empacota a identidade visual (assets/iso/product) num

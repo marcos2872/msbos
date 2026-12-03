@@ -31,6 +31,24 @@ readonly UNIT=msbos-firstboot.service
 readonly MAX_TENTATIVAS=3
 readonly LIMITE_SEGUNDOS=7200 # 2 h: instalação longa é possível; travamento não
 
+# ply — atalho: sem plymouth instalado/ativo, tudo isto é no-op silencioso.
+ply() { plymouth "$@" >/dev/null 2>&1 || true; }
+
+# O Fedora usa o modo "updates" do plymouth para a atualização offline: barra de
+# progresso gráfica com texto, sem console. É a mesma tela aqui — o usuário vê
+# "instalando (3 de 8 etapas)" em vez de um prompt de login.
+progresso_etapas() {
+  local total=8 n pct
+  while :; do
+    n=$(find "${ESTADO}/steps" -maxdepth 1 -type f 2>/dev/null | wc -l)
+    ((n > total)) && n=${total}
+    pct=$((n * 100 / total))
+    ply system-update --progress="${pct}"
+    ply update --status="msbos: instalando o desktop (${n} de ${total} etapas)"
+    sleep 5
+  done
+}
+
 log() {
   printf '[msbos-firstboot] %s\n' "$*"
   # A tela do primeiro boot é a splash do plymouth (a unit roda antes do
@@ -133,8 +151,16 @@ fi
 
 log "tentativa ${tentativas}/${MAX_TENTATIVAS}: instalando ${MSBOS_REPO}@${MSBOS_REF} para '${TARGET_USER}'"
 
+ply change-mode --updates
+ply system-update --progress=0
+progresso_etapas &
+VIGIA=$!
+
 tmp="$(mktemp -d)"
-cleanup() { rm -rf "${tmp}"; }
+cleanup() {
+  kill "${VIGIA:-}" 2>/dev/null || true
+  rm -rf "${tmp}"
+}
 trap cleanup EXIT
 
 url="https://raw.githubusercontent.com/${MSBOS_REPO}/${MSBOS_REF}/bootstrap.sh"
@@ -171,6 +197,9 @@ rm -f "${ESTADO}/firstboot.attempts"
 log "instalação concluída — marcador gravado em ${DONE}"
 systemctl disable "${UNIT}" >/dev/null 2>&1 || true
 restaura_issue
+kill "${VIGIA:-}" 2>/dev/null || true
+ply system-update --progress=100
+ply update --status="msbos: pronto — reiniciando"
 # Modo offline: o repo local e o payload ocupam ~1,6 GB no disco e não servem
 # mais depois da instalação. Mantidos em caso de falha (retry precisa deles).
 rm -rf /var/lib/msbos/repo /var/lib/msbos/msbos.tar.gz /var/lib/msbos/bootstrap.sh \

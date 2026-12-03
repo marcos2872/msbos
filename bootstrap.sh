@@ -107,19 +107,25 @@ if [[ ! -t 0 ]]; then
   echo "aviso: stdin não é um terminal; use --yes para não depender de prompts." >&2
 fi
 
-echo "→ baixando ${REPO}@${REF}..."
-if ! curl -fsSL --retry 3 --retry-delay 2 "${URL}" -o "${TARBALL}"; then
-  echo "erro: falha ao baixar ${URL}" >&2
-  echo "      confira a ref '${REF}', o repositório '${REPO}' e a conexão." >&2
-  exit 1
-fi
+# O modo --firstboot NÃO precisa do tarball: ele só instala a unit e grava o
+# conf. Baixar antes (como era) fazia o %post da ISO offline falhar em
+# `curl: (37) Could not open file file:///var/lib/msbos/msbos.tar.gz` — o
+# arquivo só passa a existir depois, e nem é usado aqui.
+if ((FIRSTBOOT == 0)); then
+  echo "→ baixando ${REPO}@${REF}..."
+  if ! curl -fsSL --retry 3 --retry-delay 2 "${URL}" -o "${TARBALL}"; then
+    echo "erro: falha ao baixar ${URL}" >&2
+    echo "      confira a ref '${REF}', o repositório '${REPO}' e a conexão." >&2
+    exit 1
+  fi
 
-echo "→ extraindo..."
-if ! tar -xzf "${TARBALL}" -C "${TMP}" --strip-components=1; then
-  echo "erro: falha ao extrair o pacote baixado de ${URL}" >&2
-  exit 1
+  echo "→ extraindo..."
+  if ! tar -xzf "${TARBALL}" -C "${TMP}" --strip-components=1; then
+    echo "erro: falha ao extrair o pacote baixado de ${URL}" >&2
+    exit 1
+  fi
+  rm -f "${TARBALL}"
 fi
-rm -f "${TARBALL}"
 
 # ─── modo --firstboot (kickstart %post) ─────────────────────────────────────
 if ((FIRSTBOOT == 1)); then

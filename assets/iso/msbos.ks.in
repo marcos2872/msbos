@@ -85,12 +85,20 @@ Acompanhe com: journalctl -u msbos-firstboot -f
 BANNER
 
 # ─── instalação offline ─────────────────────────────────────────────────────
-# A ISO offline traz um repo local com os RPMs e o payload do msbos. Isso é
-# copiado para o sistema instalado porque a ISO é desmontada depois do reboot:
-# sem essa cópia, o primeiro boot não teria de onde instalar nem o que rodar.
-if [[ -d /run/install/repo/msbos-repo ]]; then
+# A mídia pode estar montada em /run/install/repo (ou variação): procura em vez
+# de confiar num caminho fixo. O repo e o payload vão para o sistema instalado
+# porque a ISO é desmontada depois do reboot.
+iso_root=''
+for d in /run/install/repo /mnt/install/repo /run/install/repo/*; do
+  if [[ -d ${d}/msbos-repo || -f ${d}/msbos-payload/bootstrap.sh ]]; then
+    iso_root=${d}
+    break
+  fi
+done
+install -d -m 0755 /var/lib/msbos
+if [[ -n ${iso_root} && -d ${iso_root}/msbos-repo ]]; then
   install -d -m 0755 /var/lib/msbos/repo
-  cp -a /run/install/repo/msbos-repo/. /var/lib/msbos/repo/
+  cp -a "${iso_root}/msbos-repo/." /var/lib/msbos/repo/
   cat >/etc/yum.repos.d/msbos-local.repo <<'REPO'
 [msbos-local]
 name=msbos — repo local da ISO (offline)
@@ -101,17 +109,23 @@ skip_if_unavailable=1
 REPO
   echo "%post: repo local copiado ($(du -sh /var/lib/msbos/repo | cut -f1))"
 fi
-if [[ -f /run/install/repo/msbos-payload/bootstrap.sh ]]; then
-  install -m 0755 /run/install/repo/msbos-payload/bootstrap.sh /var/lib/msbos/bootstrap.sh
-fi
-if [[ -f /run/install/repo/msbos-payload/msbos.tar.gz ]]; then
-  install -m 0644 /run/install/repo/msbos-payload/msbos.tar.gz /var/lib/msbos/msbos.tar.gz
+url_env=''
+if [[ -n ${iso_root} && -f ${iso_root}/msbos-payload/bootstrap.sh ]]; then
+  # bootstrap local: o %post não depende do GitHub (e o helper reaproveita esta
+  # cópia no primeiro boot).
+  install -m 0755 "${iso_root}/msbos-payload/bootstrap.sh" /var/lib/msbos/bootstrap.sh
+  install -m 0755 "${iso_root}/msbos-payload/bootstrap.sh" /tmp/msbos-bootstrap.sh
+  install -m 0644 "${iso_root}/msbos-payload/msbos.tar.gz" /var/lib/msbos/msbos.tar.gz
+  url_env="MSBOS_URL=file:///var/lib/msbos/msbos.tar.gz"
+  echo "%post: payload do msbos copiado da ISO"
+else
+  curl -fsSL --retry 3 --retry-delay 2 \
+    "https://raw.githubusercontent.com/__REPO__/__REF__/bootstrap.sh" \
+    -o /tmp/msbos-bootstrap.sh
+  echo "%post: payload ausente na ISO — baixando do GitHub"
 fi
 
-curl -fsSL --retry 3 --retry-delay 2 \
-  "https://raw.githubusercontent.com/__REPO__/__REF__/bootstrap.sh" \
-  -o /tmp/msbos-bootstrap.sh
-MSBOS_REF="__REF__" MSBOS_REPO="__REPO__" MSBOS_URL="__MSBOS_URL__" \
+env MSBOS_REF="__REF__" MSBOS_REPO="__REPO__" ${url_env} \
   bash /tmp/msbos-bootstrap.sh --firstboot --user "${alvo}" \
     --with '__WITH__' --agents __AGENTS__
 rm -f /tmp/msbos-bootstrap.sh

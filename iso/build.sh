@@ -296,7 +296,10 @@ monta_repo_offline() {
   fi
   # payload do msbos: tarball da mesma ref + o bootstrap dela, para o primeiro
   # boot não depender do GitHub.
-  git -C "${MSBOS_ROOT}" archive --format=tar.gz --prefix="msbos-${REF}/" \
+  # prefixo com a barra trocada por "-": o bootstrap extrai com
+  # --strip-components=1 e uma ref tipo feat/iso-identidade aninharia diretórios.
+  git -C "${MSBOS_ROOT}" archive --format=tar.gz \
+    --prefix="msbos-${REF//\//-}/" \
     -o "${payload}/msbos.tar.gz" "${REF}" \
     || { err "git archive falhou para a ref ${REF}"; return 1; }
   git -C "${MSBOS_ROOT}" show "${REF}:bootstrap.sh" >"${payload}/bootstrap.sh" \

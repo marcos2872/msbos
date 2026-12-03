@@ -97,6 +97,7 @@ MSBOS_WITH="$(conf_get MSBOS_WITH)"
 AGENTS="$(conf_get AGENTS)"
 GPU_PROFILE="$(conf_get GPU_PROFILE)"
 NO_GREETER="$(conf_get NO_GREETER)"
+MSBOS_URL="$(conf_get MSBOS_URL)"
 AGENTS="${AGENTS:-none}"
 GPU_PROFILE="${GPU_PROFILE:-auto}"
 NO_GREETER="${NO_GREETER:-0}"
@@ -137,15 +138,22 @@ cleanup() { rm -rf "${tmp}"; }
 trap cleanup EXIT
 
 url="https://raw.githubusercontent.com/${MSBOS_REPO}/${MSBOS_REF}/bootstrap.sh"
-curl -fsSL --retry 3 --retry-delay 2 "${url}" -o "${tmp}/bootstrap.sh" \
-  || die "falha ao baixar ${url} (rede? ref ou repositório errado?)"
+# ISO offline: o %post deixa o bootstrap copiado em /var/lib/msbos (a ISO é
+# desmontada depois do reboot, então não dá para contar com ela aqui).
+if [[ -f /var/lib/msbos/bootstrap.sh ]]; then
+  log "usando o bootstrap local (/var/lib/msbos/bootstrap.sh)"
+  install -m 0755 /var/lib/msbos/bootstrap.sh "${tmp}/bootstrap.sh"
+else
+  curl -fsSL --retry 3 --retry-delay 2 "${url}" -o "${tmp}/bootstrap.sh" \
+    || die "falha ao baixar ${url} (rede? ref ou repositório errado?)"
+fi
 
 rc=0
 args=(--yes --user "${TARGET_USER}" --agents "${AGENTS}" --gpu-profile "${GPU_PROFILE}")
 [[ -n ${MSBOS_WITH} ]] && args+=(--with "${MSBOS_WITH}")
 [[ ${NO_GREETER} == 1 ]] && args+=(--no-greeter)
 [[ ${WITH_NIRI_ZOOM} == 1 ]] && args+=(--with-niri-zoom)
-MSBOS_REF="${MSBOS_REF}" MSBOS_REPO="${MSBOS_REPO}" \
+MSBOS_REF="${MSBOS_REF}" MSBOS_REPO="${MSBOS_REPO}" MSBOS_URL="${MSBOS_URL}" \
   timeout "${LIMITE_SEGUNDOS}" bash "${tmp}/bootstrap.sh" "${args[@]}" || rc=$?
 
 if ((rc != 0)); then
@@ -163,6 +171,10 @@ rm -f "${ESTADO}/firstboot.attempts"
 log "instalação concluída — marcador gravado em ${DONE}"
 systemctl disable "${UNIT}" >/dev/null 2>&1 || true
 restaura_issue
+# Modo offline: o repo local e o payload ocupam ~1,6 GB no disco e não servem
+# mais depois da instalação. Mantidos em caso de falha (retry precisa deles).
+rm -rf /var/lib/msbos/repo /var/lib/msbos/msbos.tar.gz /var/lib/msbos/bootstrap.sh \
+  /etc/yum.repos.d/msbos-local.repo
 # Reinicia sozinho: o usuário quer cair no login do Noctalia, não num prompt de
 # texto pedindo para ele reiniciar. A contagem dá tempo de ler o aviso.
 for s in 15 10 5; do

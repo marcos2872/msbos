@@ -160,6 +160,8 @@ if ((FIRSTBOOT == 1)); then
       echo "# Ref e repositório de onde baixar o instalador (padrão: main e ${REPO})."
       echo "MSBOS_REF=${REF}"
       echo "MSBOS_REPO=${REPO}"
+      # ISO offline: tarball local em vez do GitHub (vazio = baixa da rede).
+      [[ -n ${MSBOS_URL:-} ]] && echo "MSBOS_URL=${MSBOS_URL}"
       echo "WITH_NIRI_ZOOM=${WITH_NIRI_ZOOM}"
       echo "MSBOS_WITH=${MSBOS_WITH}"
       echo "AGENTS=${AGENTS}"

@@ -81,6 +81,36 @@ Se o primeiro boot falhar, ele **não reinicia**: a tela mostra o erro, o `/etc/
 que a instalação não terminou, e `systemctl start msbos-firstboot` retoma (até 3 tentativas por
 boot).
 
+## ISO offline (`--offline`)
+
+Sem rede na instalação e quase nenhuma no primeiro boot:
+
+```bash
+sudo bash iso/build.sh --offline --work ~/.cache/msbos-iso
+```
+
+O script baixa **todos os RPMs** (117 do stack + `ghostty`, `linuxtoys`, `noctalia-greeter`,
+`brave-browser`, `terraform`) para `iso/work/msbos-repo` com `createrepo_c`, e o payload do msbos
+(`msbos-payload/`: `bootstrap.sh` + tarball da ref). O kickstart ganha
+`repo --name=msbos-local --baseurl=file:///run/install/repo/msbos-repo`, então o Anaconda instala
+tudo dali — inclusive os pacotes de terceiro, que no modo online ficam para o primeiro boot.
+
+| Peça | Tamanho |
+|---|---|
+| Repo local (162 RPMs) | ~656 MB |
+| Payload do msbos | ~7 MB |
+| ISO final | ~1,9 GB |
+
+O `%post` copia o repo e o payload para `/var/lib/msbos/` e registra
+`/etc/yum.repos.d/msbos-local.repo` (`file://`), porque a ISO é desmontada depois do reboot — sem
+isso o primeiro boot não teria de onde instalar. O helper apaga tudo no fim (o retry de falha
+mantém).
+
+**O que continua precisando de rede:** `rust` (rustup), `node` (nvm), `zed` e `lazydocker` baixam de
+release/script oficial no primeiro boot. Falham com aviso, sem derrubar a instalação, e ficam
+pendentes até haver rede. `office`, `localsend` e `datagrip` **saíram** da seleção fixa da ISO por
+isso.
+
 ## Identidade visual
 
 A cara do instalador vem de `assets/iso/product/`, empacotado em `images/product.img` (squashfs)

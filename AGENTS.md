@@ -121,6 +121,10 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `bootstrap.sh` e arma o primeiro boot, então a ISO não carrega o msbos, só o gatilho.
   `iso/out/` e `iso/work/` ficam no `.gitignore`; a CI roda `iso/build.sh --dry-run` (renderiza +
   `ksvalidator` + monta o `product.img` + confere os ids do `--with` no catálogo).
+  `--offline` embute um repo local (`msbos-repo`, com os RPMs de terceiro também) e o payload
+  (`msbos-payload`), e o `%post` copia os dois para `/var/lib/msbos/` + registra
+  `/etc/yum.repos.d/msbos-local.repo` — a ISO é desmontada depois do reboot, então o primeiro
+  boot precisa da cópia local; o helper apaga no fim (falha preserva para o retry).
   `assets/iso/product/` é a **identidade visual** do instalador (`.buildstamp` com `Product=msbos`,
   `anaconda.conf` com `hidden_spokes = SoftwareSelectionSpoke`, o `fedora.css` e os 4 PNGs da
   sidebar): vira `images/product.img`, que o dracut procura em `$repodir/images` — na raiz da ISO

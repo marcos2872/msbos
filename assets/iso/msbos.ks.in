@@ -14,6 +14,11 @@
 
 #version=__RELEASE__
 
+# Modo offline: repo local com os RPMs (inclusive os de terceiro) embutido na
+# ISO. Sem rede, o Anaconda instala tudo daqui; no modo online esta linha sai
+# vazia e os pacotes vêm dos repos do próprio instalador.
+__REPO_LINE__
+
 lang __LANG__
 keyboard --vckeymap=__KEYMAP__ --xlayouts='__XLAYOUT__'
 timezone __TIMEZONE__ --utc
@@ -47,6 +52,9 @@ reboot
 # da seleção fixa. O que é de terceiro (ghostty, noctalia-greeter) fica fora:
 # sem os repos do msbos o Anaconda não os resolveria.
 __PACKAGES__
+# Pacotes de terceiro que só existem em COPR/Terra/Brave/HashiCorp: no modo
+# offline eles vêm do repo local, e o repo de origem nunca é contatado aqui.
+__PKGS_EXTRAS__
 %end
 
 %post --interpreter=/bin/bash --erroronfail --log=/root/msbos-firstboot.log
@@ -76,10 +84,34 @@ msbos: instalando o desktop (niri + Noctalia) — não desligue.
 Acompanhe com: journalctl -u msbos-firstboot -f
 BANNER
 
+# ─── instalação offline ─────────────────────────────────────────────────────
+# A ISO offline traz um repo local com os RPMs e o payload do msbos. Isso é
+# copiado para o sistema instalado porque a ISO é desmontada depois do reboot:
+# sem essa cópia, o primeiro boot não teria de onde instalar nem o que rodar.
+if [[ -d /run/install/repo/msbos-repo ]]; then
+  install -d -m 0755 /var/lib/msbos/repo
+  cp -a /run/install/repo/msbos-repo/. /var/lib/msbos/repo/
+  cat >/etc/yum.repos.d/msbos-local.repo <<'REPO'
+[msbos-local]
+name=msbos — repo local da ISO (offline)
+baseurl=file:///var/lib/msbos/repo
+enabled=1
+gpgcheck=0
+skip_if_unavailable=1
+REPO
+  echo "%post: repo local copiado ($(du -sh /var/lib/msbos/repo | cut -f1))"
+fi
+if [[ -f /run/install/repo/msbos-payload/bootstrap.sh ]]; then
+  install -m 0755 /run/install/repo/msbos-payload/bootstrap.sh /var/lib/msbos/bootstrap.sh
+fi
+if [[ -f /run/install/repo/msbos-payload/msbos.tar.gz ]]; then
+  install -m 0644 /run/install/repo/msbos-payload/msbos.tar.gz /var/lib/msbos/msbos.tar.gz
+fi
+
 curl -fsSL --retry 3 --retry-delay 2 \
   "https://raw.githubusercontent.com/__REPO__/__REF__/bootstrap.sh" \
   -o /tmp/msbos-bootstrap.sh
-MSBOS_REF="__REF__" MSBOS_REPO="__REPO__" \
+MSBOS_REF="__REF__" MSBOS_REPO="__REPO__" MSBOS_URL="__MSBOS_URL__" \
   bash /tmp/msbos-bootstrap.sh --firstboot --user "${alvo}" \
     --with '__WITH__' --agents __AGENTS__
 rm -f /tmp/msbos-bootstrap.sh

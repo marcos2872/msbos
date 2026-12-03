@@ -82,6 +82,37 @@ If the first boot fails it **does not reboot**: the screen shows the error, `/et
 installation did not finish, and `systemctl start msbos-firstboot` resumes it (up to 3 attempts per
 boot).
 
+## Offline ISO (`--offline`)
+
+No network during the installation, and almost none on the first boot:
+
+```bash
+sudo bash iso/build.sh --offline --work ~/.cache/msbos-iso
+```
+
+The script downloads **every RPM** (the 117 stack packages plus `ghostty`, `linuxtoys`,
+`noctalia-greeter`, `brave-browser`, `terraform`) into `iso/work/msbos-repo` with `createrepo_c`,
+and the msbos payload (`msbos-payload/`: `bootstrap.sh` + the ref tarball). The kickstart gets
+`repo --name=msbos-local --baseurl=file:///run/install/repo/msbos-repo`, so Anaconda installs
+everything from there — including the third-party packages that the online mode leaves to the
+first boot.
+
+| Piece | Size |
+|---|---|
+| Local repo (162 RPMs) | ~656 MB |
+| msbos payload | ~7 MB |
+| Final ISO | ~1.9 GB |
+
+The `%post` copies the repo and the payload into `/var/lib/msbos/` and registers
+`/etc/yum.repos.d/msbos-local.repo` (`file://`), because the ISO is unmounted after the reboot —
+without that the first boot would have nothing to install from. The helper deletes both when it
+finishes (a failed retry keeps them).
+
+**Still needs a network:** `rust` (rustup), `node` (nvm), `zed` and `lazydocker` download from
+release pages/official scripts on the first boot. They fail with a warning, without breaking the
+installation, and stay pending until there is network. `office`, `localsend` and `datagrip` were
+**dropped** from the ISO's fixed selection for that reason.
+
 ## Visual identity
 
 The installer's look comes from `assets/iso/product/`, packed into `images/product.img` (squashfs)

@@ -107,24 +107,20 @@ if [[ ! -t 0 ]]; then
   echo "aviso: stdin não é um terminal; use --yes para não depender de prompts." >&2
 fi
 
-# O modo --firstboot NÃO precisa do tarball: ele só instala a unit e grava o
-# conf. Baixar antes (como era) fazia o %post da ISO offline falhar em
-# `curl: (37) Could not open file file:///var/lib/msbos/msbos.tar.gz` — o
-# arquivo só passa a existir depois, e nem é usado aqui.
-if ((FIRSTBOOT == 0)); then
-  echo "→ baixando ${REPO}@${REF}..."
-  if ! curl -fsSL --retry 3 --retry-delay 2 "${URL}" -o "${TARBALL}"; then
-    echo "erro: falha ao baixar ${URL}" >&2
-    echo "      confira a ref '${REF}', o repositório '${REPO}' e a conexão." >&2
-    exit 1
-  fi
-
-  echo "→ extraindo..."
-  if ! tar -xzf "${TARBALL}" -C "${TMP}" --strip-components=1; then
-    echo "erro: falha ao extrair o pacote baixado de ${URL}" >&2
-    exit 1
-  fi
+# O modo --firstboot também precisa do tarball: ele valida o catálogo com
+# lib/common.sh antes de gravar /etc/msbos/firstboot.conf. Mas ali a falha não
+# pode abortar a instalação — o install.sh revalida tudo no primeiro boot —,
+# então o download é tolerante nesse modo.
+echo "→ baixando ${REPO}@${REF}..."
+if curl -fsSL --retry 3 --retry-delay 2 "${URL}" -o "${TARBALL}" \
+   && tar -xzf "${TARBALL}" -C "${TMP}" --strip-components=1; then
   rm -f "${TARBALL}"
+elif ((FIRSTBOOT == 1)); then
+  echo "aviso: sem o tarball de ${URL} — segue sem validar o catálogo aqui" >&2
+else
+  echo "erro: falha ao baixar/extrair ${URL}" >&2
+  echo "      confira a ref '${REF}', o repositório '${REPO}' e a conexão." >&2
+  exit 1
 fi
 
 # ─── modo --firstboot (kickstart %post) ─────────────────────────────────────
@@ -141,10 +137,13 @@ if ((FIRSTBOOT == 1)); then
     echo "erro: usuário '${ALVO_USUARIO}' não existe (crie no kickstart com 'user ...')" >&2
     exit 1
   fi
-  # Valida o mesmo catálogo/contrato do install.sh antes de gravar em /etc.
-  # shellcheck disable=SC1091
-  source "${TMP}/lib/common.sh"
-  valida_opcoes || exit 1
+  # Valida o mesmo catálogo/contrato do install.sh antes de gravar em /etc —
+  # se o tarball não veio (rede/mídia), o primeiro boot revalida de qualquer forma.
+  if [[ -f ${TMP}/lib/common.sh ]]; then
+    # shellcheck disable=SC1091
+    source "${TMP}/lib/common.sh"
+    valida_opcoes || exit 1
+  fi
   for valor in "${REF}" "${REPO}"; do
     [[ ${valor} != *$'\n'* && ${valor} != *$'\r'* ]] || { err "ref/repo devem ocupar uma linha"; exit 1; }
   done

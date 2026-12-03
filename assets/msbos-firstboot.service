@@ -8,6 +8,9 @@ ConditionPathExists=/etc/msbos/firstboot.conf
 Wants=network-online.target
 After=network-online.target local-fs.target
 Before=greetd.service display-manager.service graphical.target
+# O helper escreve o progresso no tty1; sem o Conflicts o agetty briga pelo
+# mesmo terminal e o texto sai embaralhado.
+Conflicts=getty@tty1.service
 
 [Service]
 Type=oneshot
@@ -16,6 +19,9 @@ ExecStart=/usr/local/libexec/msbos-firstboot
 # helper tem um teto interno próprio (2 h).
 TimeoutStartSec=infinity
 RemainAfterExit=yes
+# Saída completa no journal (journalctl -u msbos-firstboot); o helper espelha os
+# marcos importantes em /dev/tty1 para quem está na frente do micro. Manter os
+# dois em StandardOutput=tty perderia o histórico do journal.
 StandardOutput=journal
 StandardError=journal
 

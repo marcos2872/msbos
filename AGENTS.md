@@ -228,8 +228,13 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `msbos-doctor` — diagnóstico somente-leitura do sistema instalado —,
   `msbos-greeter-sync` — sync da aparência com o greeter no primeiro login —,
   `msbos-firstboot` — instalação desatendida no primeiro boot, só habilitada pelo
-  `bootstrap.sh --firstboot`/kickstart —) e units systemd
+  `bootstrap.sh --firstboot`/kickstart: espelha os marcos em `/dev/tty1`, o `%post` grava um
+  `/etc/issue` de aviso e, ao concluir, ele restaura o issue e **reinicia sozinho** (falha não
+  reinicia: troca o issue por um aviso e mantém o log na tela) —) e units systemd
   (`msbos-cpu-governor.service`, `msbos-firstboot.service`).
+  O `%packages` da ISO é **gerado** por `iso/build.sh` a partir das listas das etapas
+  (`CORE`/`UTILS`/`APPS_GNOME`/`TERM_PKGS`/`DEV_CLI`), então o primeiro boot cuida só do que é de
+  terceiro + configuração.
   `assets/selinux/` não é copiado: contém módulos CIL instalados via `semodule` (ex.:
   `msbos-loadkeys-dontaudit`, que suprime o AVC benigno do `loadkeys` no VT da sessão).
 - Segurança de sessão: nada é parado durante a instalação e **nada é removido** — a base mínima

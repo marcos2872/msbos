@@ -38,20 +38,11 @@ firstboot --disabled
 reboot
 
 %packages
-# O Fedora 45 não tem mais o environment "minimal-environment" no comps: o
-# equivalente (core + standard + networkmanager-submodules) é o
-# "Fedora Custom Operating System".
-@^custom-environment
-# curl/tar: o %post baixa e extrai o bootstrap.sh; dnf5: permite ao %post
-# reparar o que faltar. Os três são explícitos porque o environment pode não
-# trazer tar (ele é mandatory em `standard`, mas um desvio no hub já custou uma
-# instalação abortada no primeiro teste real).
-curl
-tar
-dnf5
-# resolv.conf do Fedora é o stub do resolved: sem o pacote/serviço, o sistema
-# instalado fica sem DNS (o erro real do primeiro boot).
-systemd-resolved
+# Lista GERADA por iso/build.sh a partir de scripts/20-stack.sh (CORE, UTILS,
+# APPS_GNOME, TERM_PKGS) e 25-devtools.sh (DEV_CLI) + os pacotes Fedora-nativos
+# da seleção fixa. O que é de terceiro (ghostty, noctalia-greeter) fica fora:
+# sem os repos do msbos o Anaconda não os resolveria.
+__PACKAGES__
 %end
 
 %post --interpreter=/bin/bash --erroronfail --log=/root/msbos-firstboot.log
@@ -71,6 +62,15 @@ fi
 # instalação do que deixar a máquina sem desktop e sem ninguém para configurar.
 alvo="$(awk -F: '$3 >= 1000 && $3 < 65534 { print $1; exit }' /etc/passwd)"
 [[ -n ${alvo} ]] || { echo "crie um usuário no hub do Anaconda antes de instalar" >&2; exit 1; }
+
+# Aviso no console: o trabalho do primeiro boot roda em background, e sem isso o
+# prompt de login parece máquina travada (foi exatamente a dúvida do 1º teste).
+# O helper restaura o original (ou apaga) quando termina.
+[[ -f /etc/issue ]] && cp -a /etc/issue /etc/issue.msbos-bak
+cat >/etc/issue <<'BANNER'
+msbos: instalando o desktop (niri + Noctalia) — não desligue.
+Acompanhe com: journalctl -u msbos-firstboot -f
+BANNER
 
 curl -fsSL --retry 3 --retry-delay 2 \
   "https://raw.githubusercontent.com/__REPO__/__REF__/bootstrap.sh" \

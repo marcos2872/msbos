@@ -34,6 +34,18 @@ readonly AGENTS_PADRAO='pi'
 # Vale tanto para o boot.ks quanto para a conferência de ids em valida_with.
 readonly WITH_PADRAO='brave,office,localsend,print,sshorch,kitcli,gcc,rust,node,python,gh,postgres,azcli,containers,terraform,virt,zed,datagrip'
 
+# Pacotes da seleção fixa que existem no Fedora (os de terceiro ficam de fora
+# desta lista: sem os repos do msbos o Anaconda não os resolveria).
+readonly PKGS_SELECAO='bluez cups cups-filters avahi tuned-ppd foot podman-docker malcontent
+  iwlwifi-mvm-firmware iwlwifi-mld-firmware iwlwifi-dvm-firmware iwlbluetooth-firmware
+  mesa-dri-drivers microcode_ctl amd-ucode-firmware libva-intel-media-driver
+  gcc gcc-c++ make pkgconf-pkg-config gh python3-ipykernel python3-matplotlib
+  postgresql postgresql-contrib azure-cli qemu-kvm qemu-img virt-manager'
+
+# Nunca entram no %packages: só existem depois que o msbos habilita os repos de
+# terceiro (e o Anaconda instala antes disso).
+readonly PKGS_TERCEIROS='ghostty noctalia-greeter'
+
 RELEASE=45
 WITH="${WITH_PADRAO}"
 AGENTS="${AGENTS_PADRAO}"
@@ -182,12 +194,49 @@ baixa_netinst() {
   ok "netinst íntegro: ${NETINST}"
 }
 
+# lista_pkgs <arquivo> <array> — extrai os nomes de `NOME=( a b c )`, sem os
+# comentários (mesma lógica do tests/pacotes-resolvem.sh: uma linha por pacote).
+lista_pkgs() {
+  awk -v n="$2" '
+    $0 ~ "^" n "=\\(" { dentro = 1; sub("^" n "=\\(", "") }
+    dentro {
+      sub(/#.*/, "")
+      fim = sub(/\).*/, "")
+      printf "%s\n", $0
+      if (fim) exit
+    }' "$1"
+}
+
+# gera_lista_pkgs — o %packages do kickstart sai dos scripts, não de uma lista
+# copiada à mão: se o 20-stack ganha um pacote, a ISO ganha junto. O que é de
+# terceiro (ghostty, noctalia-greeter) sai fora, e a CI confere que todo o resto
+# resolve só com os repos do Fedora.
+gera_lista_pkgs() {
+  local a
+  {
+    printf '@^custom-environment\n'
+    for a in CORE UTILS APPS_GNOME TERM_PKGS; do
+      lista_pkgs "${MSBOS_ROOT}/scripts/20-stack.sh" "$a"
+    done
+    lista_pkgs "${MSBOS_ROOT}/scripts/25-devtools.sh" DEV_CLI
+    printf '%s\n' "${PKGS_SELECAO}"
+    # curl/tar: o %post baixa o bootstrap; dnf5: deixa o %post reparar o que
+    # faltar; systemd-resolved: sem ele o primeiro boot fica sem DNS.
+    printf 'curl\ntar\ndnf5\nsystemd-resolved\n'
+  } | tr -s '[:space:]' '\n' \
+    | grep -vE '^(|#.*)$' \
+    | grep -vxE "(${PKGS_TERCEIROS// /|})" \
+    | LC_ALL=C sort -u
+}
+
 # render_ks — substitui os __PLACEHOLDERS__ do template. A escrita no WORK é a
 # única do script e é o que o ksvalidator lê (inclusive no --dry-run); nada
 # aqui toca o sistema.
 render_ks() {
-  local tpl="${MSBOS_ROOT}/assets/iso/msbos.ks.in" ks destino
+  local tpl="${MSBOS_ROOT}/assets/iso/msbos.ks.in" ks destino pkgs
   [[ -r ${tpl} ]] || { err "template ausente: ${tpl}"; return 1; }
+  pkgs="$(gera_lista_pkgs)"
+  (($(printf '%s\n' "${pkgs}" | wc -l) > 20)) || { err "lista de pacotes do kickstart saiu curta demais"; return 1; }
   ks="$(<"${tpl}")"
   ks="${ks//__RELEASE__/${RELEASE}}"
   ks="${ks//__LANG__/${LANG_ALVO}}"
@@ -199,10 +248,11 @@ render_ks() {
   ks="${ks//__REF__/${REF}}"
   ks="${ks//__WITH__/${WITH}}"
   ks="${ks//__AGENTS__/${AGENTS}}"
+  ks="${ks//__PACKAGES__/${pkgs}}"
   destino="${WORK}/msbos.ks"
   install -d -m 0755 "${WORK}"
   printf '%s\n' "${ks}" >"${destino}"
-  ok "kickstart renderizado: ${destino}"
+  ok "kickstart renderizado: ${destino} ($(printf '%s\n' "${pkgs}" | wc -l) pacotes no %packages)"
 }
 
 # valida_ks — ksvalidator é só leitura, então roda também no dry-run (e é o que

@@ -16,8 +16,12 @@ para quando você não quer instalar o Fedora à mão.
   do usuário**. É o que evita apagar o disco errado e terminar sem senha — a senha é digitada
   ali, nunca embutida na ISO.
 - No fim da instalação, o `%post` baixa o `bootstrap.sh` do GitHub e arma o `msbos-firstboot`:
-  a instalação de verdade (niri, Noctalia, tema, apps) acontece no **primeiro boot**, com a rede
-  e o systemd no ar — o `%post` roda em chroot, sem systemd como PID 1.
+  o que falta instalar (os itens de terceiro) e toda a configuração acontecem no **primeiro boot**,
+  com a rede e o systemd no ar — o `%post` roda em chroot, sem systemd como PID 1.
+- A maior parte do stack **já vem instalada pelo Anaconda**: o `%packages` do kickstart é gerado por
+  `iso/build.sh` a partir de `scripts/20-stack.sh` (CORE, UTILS, APPS_GNOME, TERM_PKGS) e
+  `25-devtools.sh` (DEV_CLI) + os pacotes Fedora-nativos da seleção — 117 hoje, todos resolvendo
+  com os repos do Fedora. É por isso que o primeiro boot ficou curto.
 - A seleção de apps é **fixa na ISO**: não há nenhuma pergunta no primeiro boot, e o spoke
   "Seleção de programas" fica **escondido** no Anaconda (`hidden_spokes`), porque mudá-lo ali
   troca o conjunto de pacotes e quebra o `%post`.
@@ -63,6 +67,19 @@ muda: `45-1.4`, `45-1.5`…), confere o download e só então chama o `mkksiso`,
 kickstart e o `inst.ks=` no cmdline e roda o `implantisomd5` na saída. Requisitos: `lorax`
 (`mkksiso`), `pykickstart` (`ksvalidator`), `curl`, `sha256sum` — o próprio script lista o que
 falta.
+
+## O que acontece em cada boot
+
+| Momento | O que roda | O que você vê |
+|---|---|---|
+| Instalação (Anaconda) | base + os 117 pacotes do stack, sem repo de terceiro | hub do msbos, depois a barra de progresso |
+| Primeiro boot | `msbos-firstboot`: habilita RPM Fusion/COPRs/HashiCorp, instala o que é de terceiro (brave, office, localsend, sshorch, print, rustup, nvm, zed/vscode, datagrip, terraform, lazydocker) e configura tudo (niri, Noctalia, tema, greetd/PAM, wallpapers) | **progresso no tty1** (`[msbos] …`) e o `/etc/issue` avisando; log completo em `journalctl -u msbos-firstboot` |
+| Fim do primeiro boot | restaura o `/etc/issue` e **reinicia sozinho** (contagem de 15 s) | o greetd do Noctalia |
+| Boots seguintes | nada | login do Noctalia → sessão niri |
+
+Se o primeiro boot falhar, ele **não reinicia**: a tela mostra o erro, o `/etc/issue` passa a dizer
+que a instalação não terminou, e `systemctl start msbos-firstboot` retoma (até 3 tentativas por
+boot).
 
 ## Identidade visual
 

@@ -194,6 +194,8 @@ UTILS=(
   fastfetch brightnessctl playerctl ntfs-3g exfatprogs dosfstools
   google-noto-color-emoji-fonts xdg-user-dirs
   swaybg wlsunset ddcutil pipewire-alsa
+  # wl-clipboard: wl-copy/wl-paste no Wayland (o niri não tem o do X11)
+  wl-clipboard
   # áudio: firmware SOF (Intel 10ª ger.+ e alguns AMD; fica no grupo
   # hardware-support, fora do Minimal Install) e os perfis UCM (fone/HDMI)
   alsa-sof-firmware alsa-ucm

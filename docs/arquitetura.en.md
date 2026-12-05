@@ -141,7 +141,8 @@ The effective driver only applies after reboot.
   Plymouth spinner theme.
 - **Power**: `tuned-ppd`; an existing `power-profiles-daemon` is swapped out (it conflicts with tuned).
 - **Utilities**: fastfetch, brightnessctl, playerctl, ntfs-3g, exfatprogs, dosfstools, an emoji
-  font, `xdg-user-dirs`, `swaybg`, `wlsunset`, `ddcutil`, `pipewire-alsa`, `alsa-sof-firmware` and
+  font, `xdg-user-dirs`, `swaybg`, `wlsunset`, `ddcutil`, `pipewire-alsa`, `wl-clipboard`,
+  `alsa-sof-firmware` and
   `alsa-ucm` (audio on recent laptops). With an Intel driver (`iwlwifi`/`btintel`), Intel's Wi-Fi
   and Bluetooth firmware, which the "Minimal Install" leaves out.
 - **GNOME apps**: `nautilus`, `gnome-text-editor`, `papers`, `loupe`, `file-roller`,

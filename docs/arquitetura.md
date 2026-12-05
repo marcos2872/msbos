@@ -139,7 +139,8 @@ O driver efetivo só vale depois do reboot.
   Plymouth spinner.
 - **Energia**: `tuned-ppd`; um `power-profiles-daemon` já presente é trocado (conflita com o tuned).
 - **Utilitários**: fastfetch, brightnessctl, playerctl, ntfs-3g, exfatprogs, dosfstools, fonte
-  de emoji, `xdg-user-dirs`, `swaybg`, `wlsunset`, `ddcutil`, `pipewire-alsa`, `alsa-sof-firmware` e
+  de emoji, `xdg-user-dirs`, `swaybg`, `wlsunset`, `ddcutil`, `pipewire-alsa`, `wl-clipboard`,
+  `alsa-sof-firmware` e
   `alsa-ucm` (áudio de notebooks recentes). Com driver Intel (`iwlwifi`/`btintel`), o firmware de
   Wi-Fi e Bluetooth da Intel, que fica fora do "Minimal Install".
 - **Apps GNOME**: `nautilus`, `gnome-text-editor`, `papers`, `loupe`, `file-roller`,

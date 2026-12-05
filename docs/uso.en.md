@@ -312,7 +312,7 @@ GitHub CLI, PostgreSQL client (`psql`, `pg_dump`, `pg_restore`), Azure CLI, AWS 
 containers (podman + lazydocker) and virtualization (QEMU/KVM + libvirt + virt-manager).
 **Editors** (Zed, VS Code) and **DataGrip** start unchecked: they are your call.
 
-Without a terminal (CI, kickstart, `--yes`) the screen does not appear and those same defaults
+Without a terminal (CI, `--yes`) the screen does not appear and those same defaults
 apply. To choose non-interactively:
 
 ```bash

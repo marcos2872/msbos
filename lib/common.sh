@@ -69,7 +69,7 @@ selecao_contem() {
   return 1
 }
 
-# valida_opcoes — usado pelo instalador e pelo preparo do firstboot.
+# valida_opcoes — usado pelo instalador.
 valida_opcoes() {
   case "${AGENTS}" in ask|pi|opencode|none) ;; *) err "agente inválido: ${AGENTS}"; return 1 ;; esac
   case "${GPU_PROFILE}" in auto|intel|amd|nvidia|hybrid|none) ;; *) err "perfil de GPU inválido: ${GPU_PROFILE}"; return 1 ;; esac

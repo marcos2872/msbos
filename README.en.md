@@ -15,9 +15,9 @@
 </p>
 
 **msbos** is my personal Fedora-based distribution: a set of idempotent bash scripts that
-turns an **already installed Fedora 44/45** into a lean desktop. The normal installation
-follows **route C**: instead of building an ISO, a bootstrap script installs
-**niri** (a Wayland compositor) and **Noctalia v5** on top of a **minimal** Fedora install,
+turns an **already installed Fedora 44/45** into a lean desktop. The installation is
+**route C**: a bootstrap script installs **niri** (a Wayland compositor) and
+**Noctalia v5** on top of a **minimal** Fedora install,
 with everyday apps in **GTK/GNOME**, the **ghostty** terminal and the memory and performance
 tuning. Apps use GNOME's default dark theme (libadwaita).
 
@@ -86,8 +86,9 @@ niri, which has no zoom. To build the fork with per-monitor zoom, run the instal
 [installation](docs/instalacao.en.md#niri-zoom-optional).
 
 The installer stops and replaces nothing in the current session: it only installs and
-configures; the switch to greetd/niri takes effect on the **next boot**. Do **not**
-run `install.sh` from Anaconda's `%post` — see [installation](docs/instalacao.en.md).
+configures; the switch to greetd/niri takes effect on the **next boot**. Do **not** run
+`install.sh` inside an installer chroot (`%post`): it needs a booted system — see
+[installation](docs/instalacao.en.md).
 
 After rebooting, the **niri** session appears on the greetd screen. On the first login,
 msbos automatically syncs the appearance with the login screen; the wallpaper shows up on
@@ -98,8 +99,7 @@ the next logout/reboot (to repeat: `noctalia msg greeter-sync`). Basic shortcuts
 
 | Document | Contents |
 |---|---|
-| [Installation](docs/instalacao.en.md) | Base images, VM, bootstrap, options, Anaconda and first steps |
-| [Installation ISO](docs/iso.en.md) | Optional netinst ISO with the msbos kickstart, fixed selection and limits |
+| [Installation](docs/instalacao.en.md) | Base, downloads, VM, bootstrap, options and first steps |
 | [Daily use](docs/uso.en.md) | niri/Noctalia shortcuts, wallpapers, default apps, theme and personal configs |
 | [Architecture and steps](docs/arquitetura.en.md) | Script flow, the 7 base steps + migration (and the opt-in zoom), `lib/common.sh`, assets and verification |
 | [Troubleshooting](docs/solucao-de-problemas.en.md) | dnf, VM/GPU, flatpak, Noctalia, greeter and recovery |

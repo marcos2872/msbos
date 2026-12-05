@@ -1,8 +1,7 @@
 # Documentação do msbos
 
 O **msbos** é minha distro pessoal baseada no Fedora, com o compositor **niri** e o shell
-**Noctalia v5**. A instalação normal é por script sobre um Fedora mínimo; há também uma ISO
-própria, opcional. Esta pasta reúne a documentação que não cabe no
+**Noctalia v5**. A instalação é por script sobre um Fedora mínimo. Esta pasta reúne a documentação que não cabe no
 [README](../README.md): instalação detalhada, uso diário, arquitetura das etapas, solução de
 problemas e créditos.
 
@@ -13,7 +12,6 @@ problemas e créditos.
 | Se você quer… | Leia |
 |---|---|
 | Instalar o msbos | [Instalação](instalacao.md) |
-| Instalar sem escolher a base à mão | [ISO de instalação](iso.md) |
 | Usar o desktop no dia a dia | [Uso diário](uso.md) |
 | Entender como os scripts funcionam | [Arquitetura e etapas](arquitetura.md) |
 | Resolver um problema | [Solução de problemas](solucao-de-problemas.md) |
@@ -23,8 +21,7 @@ problemas e créditos.
 
 | Documento | Conteúdo |
 |---|---|
-| [Instalação](instalacao.md) | Base recomendada, downloads, VM com 3D, bootstrap, opções do `install.sh`, Anaconda e primeiros passos |
-| [ISO de instalação](iso.md) | Como gerar a ISO netinst com o kickstart do msbos, a seleção fixa, o teste em VM e os limites |
+| [Instalação](instalacao.md) | Base recomendada, downloads, VM com 3D, bootstrap, opções do `install.sh` e primeiros passos |
 | [Uso diário](uso.md) | Atalhos do niri/Noctalia, wallpapers, apps padrão, dark do GNOME, configs pessoais, greeter e atualizações |
 | [Arquitetura e etapas](arquitetura.md) | Fluxo de execução, `lib/common.sh`, as 7 etapas base + migração (e o zoom opt-in), assets, estado, verificação e desenvolvimento |
 | [Solução de problemas](solucao-de-problemas.md) | Falhas de dnf, boot no console, VM/GPU, Wi-Fi/som/firmware, cofre, flatpak, Noctalia e recuperação |
@@ -40,7 +37,6 @@ Cada documento tem uma versão em inglês com o sufixo `.en.md`:
 |---|---|
 | [README](../README.md) | [README.en](../README.en.md) |
 | [Instalação](instalacao.md) | [Installation](instalacao.en.md) |
-| [ISO de instalação](iso.md) | [Installation ISO](iso.en.md) |
 | [Uso diário](uso.md) | [Daily use](uso.en.md) |
 | [Arquitetura e etapas](arquitetura.md) | [Architecture and steps](arquitetura.en.md) |
 | [Solução de problemas](solucao-de-problemas.md) | [Troubleshooting](solucao-de-problemas.en.md) |

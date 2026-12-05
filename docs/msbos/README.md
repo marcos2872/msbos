@@ -15,11 +15,11 @@ desktop ou resolver problemas, veja [docs/index.md](../index.md).
 
 | Item | Valor |
 |---|---|
-| Alvo | Fedora 44/45 mínimo (Everything, "Minimal Install") já instalado (rota C; a ISO de `iso/` é opcional) |
+| Alvo | Fedora 44/45 mínimo (Everything, "Minimal Install") já instalado (rota C) |
 | Resultado | boot pelo `greetd` → sessão `niri` + shell `Noctalia v5`, apps GNOME no dark padrão e terminal `ghostty` |
 | Stack de execução | bash 5 (`set -euo pipefail`), dnf/dnf5, systemd, polkit, SELinux |
 | Código compilado | nenhum — exceto o niri com zoom (opt-in), compilado em podman e instalado em `/usr/local/bin/niri` |
-| Entradas | `install.sh` (local), `bootstrap.sh` (sem git), `bootstrap.sh --firstboot` (kickstart) |
+| Entradas | `install.sh` (local), `bootstrap.sh` (sem git) |
 | Ordem das etapas | `scripts/[0-9][0-9]-*.sh` em ordem lexicográfica |
 | Estado de execução | `/var/lib/msbos/steps/<etapa>` (só em modo real) |
 | Modo seguro | `--dry-run`: não escreve, não instala, não acessa rede |
@@ -72,23 +72,15 @@ dentro do diretório temporário — o `MSBOS_ROOT` efetivo passa a ser esse tem
 | `TMPDIR` | sistema | base dos temporários |
 
 Pré-checagens: `/etc/fedora-release` legível, `curl` e `tar` no PATH; avisa se `stdin` não é TTY
-(sem `--yes` as remoções de artefatos antigos são bloqueadas). As flags são repassadas, com
-tratamento especial para `--user` e `--with-niri-zoom`.
-
-### 2.3 `bootstrap.sh --firstboot` (kickstart)
-
-Não instala nada na hora: instala `/usr/local/libexec/msbos-firstboot`, a unit
-`msbos-firstboot.service`, cria `/etc/msbos/firstboot.conf` (só se não existir) e habilita a unit
-por symlink em `multi-user.target.wants` — o `%post` do Anaconda roda em chroot, sem systemd como
-PID 1. No primeiro boot, `msbos-firstboot` baixa o `bootstrap.sh` da ref configurada e roda a
-instalação com `--yes`.
+(sem `--yes` as remoções de artefatos antigos são bloqueadas). As flags são repassadas ao
+`install.sh`.
 
 ## 3. Arquitetura
 
 | Componente | Responsabilidade |
 |---|---|
 | `install.sh` | orquestrador: flags, defaults, `sudo`, descoberta/ordem, fail-fast, estado |
-| `bootstrap.sh` | entrega sem git e instalação desatendida no primeiro boot |
+| `bootstrap.sh` | entrega sem git |
 | `lib/common.sh` | logging (`log/ok/warn/err`), wrappers de dry-run (`run_cmd`/`run_sh`), portão destrutivo (`exige_ok`), cheque de base (`require_fedora`), resolução do usuário-alvo, instalação de arquivos (`install_file`/`install_file_once`/`render_file`) |
 | `scripts/NN-*.sh` | uma etapa por script, idempotente, executável isoladamente |
 | `assets/**` | **fonte da verdade** das configs; espelha os caminhos de destino |
@@ -141,12 +133,11 @@ boot. A exceção controlada é `systemctl try-restart accounts-daemon` (etapa `
 | `NO_GREETER` | `install.sh` | `20`, `50` | `0\|1` | não instala repo Terra/`noctalia-greeter`; usa o greeter padrão |
 | `TARGET_USER` | `install.sh` | `resolve_target_user` (`00`, `20`, `25`, `30`, `50`, `55`, `60`, `99`) | nome de usuário | dono da configuração; vazio → `SUDO_USER` → primeiro UID 1000–64999 |
 | `GPU_PROFILE` | `install.sh` | `10` | `auto\|intel\|amd\|nvidia\|hybrid\|none` | força o perfil de GPU |
-| `WITH_NIRI_ZOOM` | `install.sh`, `bootstrap.sh`, `firstboot.conf` | `55`, `lib/common.sh`, `msbos-firstboot` | `0\|1` | habilita o niri com zoom |
+| `WITH_NIRI_ZOOM` | `install.sh`, `bootstrap.sh` | `55`, `lib/common.sh` | `0\|1` | habilita o niri com zoom |
 | `MSBOS_ROOT` | `install.sh`, recalculado em `lib/common.sh` | todas as etapas | path absoluto | raiz do repositório |
 | `FEDORA_VERSION` | `require_fedora` | `10`, `20` | `VERSION_ID` | monta as URLs do RPM Fusion |
 | `SUDO_USER` | ambiente | `resolve_target_user` | usuário | fallback do usuário-alvo |
 | `NIRI_ZOOM_IMAGE` | ambiente | `55` | imagem | default `registry.fedoraproject.org/fedora:44` |
-| `TARGET_USER`, `MSBOS_REF`, `MSBOS_REPO`, `WITH_NIRI_ZOOM`, `MSBOS_WITH`, `AGENTS`, `GPU_PROFILE`, `NO_GREETER` | `bootstrap.sh --firstboot` (`/etc/msbos/firstboot.conf`) | `msbos-firstboot` | texto/`0\|1` | parametriza a instalação desatendida |
 
 ## 6. Privilégios e fronteiras de confiança
 
@@ -328,11 +319,10 @@ consegue removê-los pelo helper.
 
 | Unit | Tipo | Papel | Habilitada por |
 |---|---|---|---|
-| `msbos-firstboot.service` | oneshot, `RemainAfterExit` | instalação desatendida no primeiro boot (só via kickstart) | `bootstrap.sh --firstboot` |
 | `msbos-cpu-governor.service` | oneshot, `RemainAfterExit` | fixa o governor em `performance` a cada boot | `40-tuning.sh` (só sem bateria) |
 | `greetd.service` | system | tela de login (Noctalia Greeter ou padrão) | `30-services.sh` |
 
-Sequência de boot: `firstboot` (se configurado) → `greetd` → sessão niri →
+Sequência de boot: `greetd` → sessão niri →
 `spawn-at-startup` (noctalia, agente polkit do mate-polkit) → autostarts do usuário
 (`msbos-greeter-sync`, `sealertauto`).
 
@@ -341,8 +331,6 @@ Sequência de boot: `firstboot` (se configurado) → `greetd` → sessão niri �
 | Caminho | Conteúdo |
 |---|---|
 | `/var/lib/msbos/steps/<etapa>` | data/hora da última execução bem-sucedida de cada etapa |
-| `/var/lib/msbos/firstboot.done` | marcador que desliga o `msbos-firstboot` |
-| `/etc/msbos/firstboot.conf` | parâmetros da instalação desatendida |
 | `/etc/msbos/{allowed-units.list,protected.list}` | extensões locais das listas do `msbos-priv` |
 | `/var/log/msbos/` | diretório 0750 com `actions.log`: toda ação e recusa do helper privilegiado |
 | `/var/log/msbos/niri-zoom-build.log` | log da compilação do niri patchado |

@@ -12,14 +12,14 @@
 #   --gpu-profile PERFIL   Força: auto|intel|amd|nvidia|hybrid|none (padrão: auto)
 #   --with LISTA           Apps opcionais a instalar: lista separada por vírgula (ex.:
 #                          --with zed,brave,node), "all" ou "none". Sem --with e com
-#                          terminal, abre a tela de seleção; sem terminal (CI/firstboot)
+#                          terminal, abre a tela de seleção; sem terminal (CI)
 #                          valem os padrões do catálogo em lib/common.sh.
 #   --agents PERFIL        Agente de IA do usuário: ask|pi|opencode|none (padrão: ask).
 #                          Instala a CLI e o agents-config (branch pi ou main) + sync.
 #   --with-niri-zoom       Instala o niri com zoom por output (fork opt-in do PR
 #                          niri#3246; compila em podman e usa /usr/local/bin/niri).
 #                          Com terminal a tela de seleção já pergunta isso — a flag
-#                          é o caminho não interativo (CI, kickstart, --yes)
+#                          é o caminho não interativo (CI, --yes)
 #   -h, --help             Esta ajuda
 #
 # Imagem base:
@@ -78,7 +78,7 @@ export DRY_RUN YES NO_GREETER TARGET_USER GPU_PROFILE WITH_NIRI_ZOOM AGENTS
 # Valida tudo antes de executar qualquer etapa (inclusive a migração).
 valida_opcoes || exit 1
 
-# Sem --with e com terminal: tela de seleção. Sem terminal (CI, firstboot, pipe)
+# Sem --with e com terminal: tela de seleção. Sem terminal (CI, pipe)
 # ficam os padrões do catálogo — o perfil de dev, com editores de fora.
 if [[ -z ${MSBOS_WITH} && ${YES} != 1 && -t 0 ]]; then
   tela_selecao

@@ -317,7 +317,7 @@ O que já vem marcado é o perfil de desenvolvedor: kit CLI, compiladores, Rust,
 contêineres (podman + lazydocker) e virtualização (QEMU/KVM + libvirt + virt-manager).
 **Editores** (Zed, VS Code) e **DataGrip** vêm desmarcados: são escolha sua.
 
-Sem terminal (CI, kickstart, `--yes`) a tela não aparece e valem esses mesmos padrões. Para
+Sem terminal (CI, `--yes`) a tela não aparece e valem esses mesmos padrões. Para
 escolher sem interação:
 
 ```bash

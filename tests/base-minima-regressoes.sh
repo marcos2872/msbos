@@ -75,34 +75,6 @@ chmod +x "${tmp}/noctalia-greeter-session"
   [[ -z "$(eval "${bloco}")" ]] || falha cups-fora-da-selecao
 )
 
-# Bootstrap: validação incompatível com firstboot deve falhar antes da rede.
-if bash "${ROOT}/bootstrap.sh" --firstboot --dry-run --user teste >"${tmp}/bootstrap.log" 2>&1; then
-  falha firstboot-dry-run
-fi
-grep -q 'opção incompatível' "${tmp}/bootstrap.log" || falha firstboot-validacao
-
-# Usa o parser real do bootstrap e o serializador, sem download nem /etc.
-(
-  set -- --firstboot --user teste --with none --agents pi --gpu-profile intel --no-greeter --with-niri-zoom
-  eval "$(awk '/^FIRSTBOOT=0/{p=1} /^cleanup\(\)/{p=0} p' "${ROOT}/bootstrap.sh")"
-  [[ ${FIRSTBOOT} == 1 && ${MSBOS_WITH} == none && ${AGENTS} == pi &&
-     ${GPU_PROFILE} == intel && ${NO_GREETER} == 1 && ${WITH_NIRI_ZOOM} == 1 ]] || falha parser-firstboot
-  # shellcheck disable=SC2034 # usados pelo serializador extraído abaixo
-  REF=main REPO=marcos2872/msbos
-  eval "$(awk '/^      echo "# msbos — instalação/{p=1} /^    } >/{p=0} p' "${ROOT}/bootstrap.sh")" >"${tmp}/firstboot.conf"
-)
-(
-  CONF="${tmp}/firstboot.conf"
-  args=()
-  eval "$(awk '/^conf_get\(\)/{p=1} /^\[\[ -n \$\{TARGET_USER\}/{p=0} p' "${ROOT}/assets/libexec/msbos-firstboot")"
-  eval "$(awk '/^args=\(/{p=1} /^MSBOS_REF=.*MSBOS_REPO=/{p=0} p' "${ROOT}/assets/libexec/msbos-firstboot")"
-  [[ "${args[*]}" == '--yes --user teste --agents pi --gpu-profile intel --with none --no-greeter --with-niri-zoom' ]] || falha repasse-firstboot
-  # Arquivos antigos sem as novas opções continuam válidos.
-  printf 'TARGET_USER=teste\n' >"${CONF}"
-  eval "$(awk '/^conf_get\(\)/{p=1} /^\[\[ -n \$\{TARGET_USER\}/{p=0} p' "${ROOT}/assets/libexec/msbos-firstboot")"
-  [[ ${AGENTS} == none && ${GPU_PROFILE} == auto && ${NO_GREETER} == 0 && -z ${MSBOS_WITH} ]] || falha defaults-firstboot
-)
-
 (
   TU_HOME="${tmp}/dryhome"
   mkdir "${TU_HOME}"

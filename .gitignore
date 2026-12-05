@@ -1,5 +1,2 @@
 /
 teste
-# build da ISO (iso/build.sh): cache do netinst e a saída, ambos grandes
-iso/out/
-iso/work/

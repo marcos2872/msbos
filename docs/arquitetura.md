@@ -43,9 +43,7 @@ scripts/60-agent-skill.sh # helper privilegiado (polkit), listas de root e skill
 scripts/99-cleanup-legacy.sh # remove artefatos das gerações anteriores (no-op em instalação nova)
 assets/                 # arquivos instalados (configs, helpers, units, wallpapers)
 tests/                  # regressões da base mínima, rename-guard, pacotes, agent-skill
-kickstart/              # exemplo de %post para instalação desatendida
-iso/                    # build.sh: ISO netinst com kickstart (assets/iso/msbos.ks.in)
-.github/workflows/ci.yml # oito jobs: bash -n, shellcheck, dry-run, iso, pacotes, rebranding, skill e site
+.github/workflows/ci.yml # sete jobs: bash -n, shellcheck, dry-run, pacotes, rebranding, skill e site
 ```
 
 ### O que cada arquivo faz
@@ -331,8 +329,7 @@ CIL instalados via `semodule`, não arquivos copiados.
 
 | Decisão | Motivo |
 |---|---|
-| **Rota C** (script sobre Fedora existente) | É o caminho principal: usa a base e o hardware já instalados, sem infraestrutura de build |
-| **ISO opcional** (`iso/build.sh`) | Remaster do netinst com kickstart embutido: reaproveita o Anaconda do Fedora (assinado, Secure Boot intacto) em vez de manter um instalador próprio |
+| **Rota C** (script sobre Fedora existente) | Usa a base e o hardware já instalados, sem infraestrutura de build |
 | **Apps GNOME** | Os apps do dia a dia vêm do GNOME (GTK/libadwaita), o que mantém o visual consistente e dispensa Qt/KIO no sistema |
 | **Dark do GNOME** | libadwaita ignora tema de usuário por design; o que vale é o `color-scheme` |
 | **Noctalia em duas camadas** | Estilo no `config.toml`, estado da GUI no `settings.toml`; personalização da GUI sobrevive |
@@ -365,23 +362,21 @@ bash tests/base-minima-regressoes.sh   # exige util-linux-script
 ./install.sh --dry-run
 ```
 
-O CI em `.github/workflows/ci.yml` roda oito jobs a cada push/PR — cinco em um container
-`fedora:45`, um também em `fedora:45` para a skill de agentes, e o do rebranding e o do site
+O CI em `.github/workflows/ci.yml` roda sete jobs a cada push/PR — quatro em um container
+`fedora:45`, o de pacotes numa matriz `fedora:44`/`45`, e o do rebranding e o do site
 direto no runner:
 
 1. **sintaxe** — `bash -n` em todos os arquivos com shebang shell (um por vez).
 2. **lint** — `shellcheck -S warning`.
 3. **dry-run** — cria um usuário `ci` (UID 1000) e roda `./install.sh --dry-run --user ci`,
    também com `--with-niri-zoom` (a etapa `55` valida os assets sem rede nem compilação).
-4. **iso** — `bash iso/build.sh --dry-run`: renderiza o kickstart, valida com `ksvalidator` e
-   confere que os ids da seleção existem no catálogo — sem rede e sem gerar a ISO.
-5. **pacotes** — `tests/pacotes-resolvem.sh`: as listas do `20-stack.sh` (com os COPRs do
+4. **pacotes** — `tests/pacotes-resolvem.sh`: as listas do `20-stack.sh` (com os COPRs do
    ghostty e do linuxtoys) passam por um `dnf install --assumeno`, que acusa nome inexistente ou conflito.
-6. **rebranding** — `tests/rename-guard.sh`: bloqueia os nomes antigos fora dos scripts de
+5. **rebranding** — `tests/rename-guard.sh`: bloqueia os nomes antigos fora dos scripts de
    migração/detecção e da documentação histórica.
-7. **agent-skill** — a fase 1 de `tests/agent-skill/run.sh`: valida os assets do helper
+6. **agent-skill** — a fase 1 de `tests/agent-skill/run.sh`: valida os assets do helper
    privilegiado e a matriz de argumentos do `msbos-priv`, sem root.
-8. **site** — roda `python3 web/build.py` (valida os links e âncoras das páginas geradas) e
+7. **site** — roda `python3 web/build.py` (valida os links e âncoras das páginas geradas) e
    falha se os `.html` versionados em `web/` estiverem desatualizados em relação aos `.md`.
 
 ## Desenvolvimento: adicionar uma etapa

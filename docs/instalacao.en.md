@@ -2,8 +2,7 @@
 
 [Português](instalacao.md) · [English](instalacao.en.md)
 
-msbos is installed **on top of an existing Fedora** (route C). There is also an optional
-[installation ISO](iso.en.md) that installs the base and leaves msbos for the first boot.
+msbos is installed **on top of an existing Fedora** (route C).
 `install.sh` runs seven base idempotent steps (+ the opt-in zoom step and two migration steps,
 no-ops on a fresh install), installs packages, configures services and applies the tuning.
 Replacing the current session with niri/Noctalia only takes effect after a reboot.
@@ -29,10 +28,6 @@ nothing. An existing install also works — msbos only adds.
 | Image | Purpose | Download |
 |---|---|---|
 | **Fedora Everything** (netinstall) | Recommended base — choose **“Minimal Install”** in Anaconda | <https://fedoraproject.org/misc> |
-
-If you would rather not pick the base by hand, build the [installation ISO](iso.en.md): it is that
-same netinst with the msbos kickstart embedded, and Anaconda arrives with language, keyboard,
-timezone and networking already filled in.
 
 Direct mirrors (replace `44` with the desired version; the full list is at
 <https://mirrors.fedoraproject.org>):
@@ -199,59 +194,6 @@ the package's niri:
 ```bash
 sudo msbos-niri-zoom-remove
 ```
-
-## Unattended install (kickstart + first boot)
-
-**Do not run `install.sh` directly from `%post`.** `%post` runs inside the installed system's
-chroot without systemd as PID 1, and msbos needs a booted system (`systemctl daemon-reload`,
-`runuser`, dconf/gsettings). The right approach is a first-boot service that runs the bootstrap
-once the system is up — which is what the `--firstboot` mode sets up (inside `%post`, as root):
-
-```bash
-bash bootstrap.sh --firstboot --user NAME --with none --agents none
-```
-
-That command installs three files and does **not** install the desktop right away:
-
-| File | Role |
-|---|---|
-| `/usr/local/libexec/msbos-firstboot` | helper that runs the bootstrap with `--yes --user NAME` |
-| `/etc/systemd/system/msbos-firstboot.service` | oneshot enabled for the first boot |
-| `/etc/msbos/firstboot.conf` | user/ref/repo and persisted installation options (below) |
-
-Firstboot also persists these flags. Existing configuration is preserved: edit it to change
-an earlier setup. Without `--with`, the catalog defaults (development tools) still apply.
-
-| Bootstrap flag | firstboot.conf key | Default |
-|---|---|---|
-| `--with LIST` | `MSBOS_WITH` | empty: catalog; `none`: no optional apps |
-| `--agents PROFILE` | `AGENTS` | `none` |
-| `--gpu-profile PROFILE` | `GPU_PROFILE` | `auto` |
-| `--no-greeter` | `NO_GREETER` | `0`; flag sets `1` |
-| `--with-niri-zoom` | `WITH_NIRI_ZOOM` | `0`; flag sets `1` |
-
-`TARGET_USER` is required; `MSBOS_REF`/`MSBOS_REPO` select the source.
-Invalid options are rejected before preparing the service. `--firstboot --dry-run` is not
-supported and is rejected before downloading; use `install.sh --dry-run` on a booted system.
-
-
-On the first boot the unit downloads and runs `install.sh` (capped at 2 h). On success it writes
-the `/var/lib/msbos/firstboot.done` marker and disables itself — the next login is already the
-msbos desktop, ready for greetd/niri. On failure it retries on the
-following boots and gives up after 3 attempts (counter in
-`/var/lib/msbos/firstboot.attempts`). It **never reboots** the machine.
-
-Follow and inspect:
-
-```bash
-journalctl -u msbos-firstboot -b        # this attempt
-journalctl -u msbos-firstboot -b -1     # previous attempt, if the current one failed
-ls /var/lib/msbos/steps/                # steps completed by install.sh
-```
-
-`kickstart/msbos-firstboot.ks` has a ready-to-paste `%post` (adjust the user). On a normal
-install, with the system already up, do not use `--firstboot`: run the bootstrap with `--yes` as
-usual.
 
 ## After installation
 

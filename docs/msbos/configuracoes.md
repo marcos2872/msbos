@@ -35,7 +35,6 @@ Regras gerais:
 | `zram-generator.conf` | `/etc/systemd/zram-generator.conf` | `40` | `install_file` |
 | `oomd.conf` | `/etc/systemd/oomd.conf` | `40` | `install_file` (se `systemd-oomd.service` existe) |
 | `msbos-cpu-governor.service` | `/etc/systemd/system/msbos-cpu-governor.service` | `40` | `install_file` (só sem bateria) |
-| `msbos-firstboot.service` | `/etc/systemd/system/msbos-firstboot.service` | `bootstrap.sh --firstboot` | `install -D -m 0644` + symlink em `multi-user.target.wants` |
 | `yum.repos.d/terra.repo` | `/etc/yum.repos.d/msbos-terra.repo` | `20` | `install_file` (pulado com `--no-greeter`) |
 | `yum.repos.d/copr-ghostty.repo` | `/etc/yum.repos.d/msbos-copr-ghostty.repo` | `20` | `install_file` (COPR `scottames`, `includepkgs=ghostty`) |
 | `yum.repos.d/copr-linuxtoys.repo` | `/etc/yum.repos.d/msbos-copr-linuxtoys.repo` | `20` | `install_file` (COPR `psygreg`, `includepkgs=linuxtoys`) |
@@ -43,7 +42,6 @@ Regras gerais:
 | `etc/msbos/protected.list` | `/etc/msbos/protected.list` | `60` | `install_file_once` + `root:root 0644` |
 | `polkit/org.msbos.priv.policy` | `/usr/share/polkit-1/actions/org.msbos.priv.policy` | `60` | `install_file` + `root:root 0644` |
 | `libexec/msbos-priv` | `/usr/local/libexec/msbos-priv` | `60` | `install_file` + `root:root 0755` + `bin_t` |
-| `libexec/msbos-firstboot` | `/usr/local/libexec/msbos-firstboot` | `bootstrap.sh --firstboot` | `install -D -m 0755` |
 | `bin/msbos-doctor` | `/usr/local/bin/msbos-doctor` | `50` | `install_file` + `chmod 755` |
 | `bin/msbos-wallpaper` | `/usr/local/bin/msbos-wallpaper` | `50` | `install_file` + `chmod 755` |
 | `bin/msbos-cpu-governor` | `/usr/local/bin/msbos-cpu-governor` | `40` | `install_file` + `chmod 755` |
@@ -108,7 +106,6 @@ Todas são units **de sistema**, sem units de usuário em `assets/`.
 | Unit | Tipo | Dependências | Comportamento | Habilitada por |
 |---|---|---|---|---|
 | `msbos-cpu-governor.service` | `oneshot`, `RemainAfterExit=yes` | `After/Wants=multi-user.target` | `ExecStart=/usr/local/bin/msbos-cpu-governor` | `40` (`systemctl enable`), só sem bateria |
-| `msbos-firstboot.service` | `oneshot`, `RemainAfterExit=yes`, `TimeoutStartSec=infinity` | `ConditionPathExists=!/var/lib/msbos/firstboot.done` e `=/etc/msbos/firstboot.conf`; `Wants/After=network-online.target`; `Before=greetd.service display-manager.service graphical.target` | `ExecStart=/usr/local/libexec/msbos-firstboot` | `bootstrap.sh --firstboot` (symlink em `multi-user.target.wants`) |
 
 ## 5. Helpers executáveis
 
@@ -122,7 +119,6 @@ Todas são units **de sistema**, sem units de usuário em `assets/`.
 | `msbos-zoom-reset` | bash | destrava e volta o zoom do niri para 1.0 (`niri msg zoom-state`); exige `jq` | `[OUTPUT]`, `--all`, `-h` | bind `Mod+Alt+0` em `niri/zoom.kdl` |
 | `msbos-niri-zoom-remove` | bash | remove `/usr/local/bin/niri`, o marcador e o include do zoom; nunca toca `/usr/bin/niri` | `--user NOME`, `--purge`, `--force`, `-h` | `sudo msbos-niri-zoom-remove` |
 | `msbos-priv` | bash (341 linhas) | helper root via `pkexec` com listas permitidas, limites e trilha de auditoria | `--dry-run`, `dnf-install`, `dnf-simulate-remove`, `dnf-remove`, `dnf-upgrade`, `svc-enable`, `svc-disable`, `svc-restart`, `version`, `help` | skill `msbos` |
-| `msbos-firstboot` | bash | instalação desatendida no primeiro boot; valida `firstboot.conf`, baixa o `bootstrap.sh` e roda `--yes`; até 3 tentativas, teto de 2 h | lê `TARGET_USER`, `MSBOS_REF`, `MSBOS_REPO`, `WITH_NIRI_ZOOM`, `MSBOS_WITH`, `AGENTS`, `GPU_PROFILE`, `NO_GREETER` | `msbos-firstboot.service` |
 | `build-in-container.sh` | bash | build do niri patchado dentro do container (`dnf`, `patch`, `cargo build --release`) | dependências de build como argumentos | **não instalado** — lido do repo pela etapa `55` |
 
 ## 6. Polkit e `msbos-priv`

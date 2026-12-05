@@ -1,7 +1,7 @@
 # AGENTS.md — msbos
 
 Distro pessoal baseada no **Fedora 44/45 mínimo** (Everything, "Minimal Install") que transforma
-um sistema já instalado (rota C; a ISO de `iso/` é opcional) num desktop com **niri** (compositor Wayland) +
+um sistema já instalado (rota C) num desktop com **niri** (compositor Wayland) +
 **Noctalia v5**, focada em um desktop enxuto e de baixo consumo — o consumo de RAM varia com o
 kernel, os drivers, a GPU e o hardware, então não há meta numérica. Usa **apps GNOME**
 (GTK/libadwaita), o tema dark padrão do GNOME nos aplicativos e o terminal **ghostty** (COPR
@@ -23,8 +23,8 @@ e em `docs/` (PT), com versões em inglês `*.en.md`.
 ## Comandos
 
 Não existe `package.json` nem `Makefile`. O ponto de entrada é o `install.sh`, que descobre e roda
-`scripts/NN-*.sh` em ordem; o CI em `.github/workflows/ci.yml` roda oito jobs (bash -n,
-shellcheck, dry-run, iso, pacotes e a skill de agentes em `fedora:45`; rebranding e build do site no runner).
+`scripts/NN-*.sh` em ordem; o CI em `.github/workflows/ci.yml` roda sete jobs (bash -n,
+shellcheck, dry-run e a skill de agentes em `fedora:45`, pacotes em F44/F45; rebranding e build do site no runner).
 Não há suíte de testes unitários — a verificação disponível é sintaxe, lint, `--dry-run`, os
 testes de `tests/` (regressões da base mínima, rename-guard, guarda do settings.toml do
 Noctalia e pacotes Fedora das etapas 10/20/25 resolvendo no dnf em F44/F45), o build do site e os
@@ -70,7 +70,6 @@ done
 for f in "${scripts[@]}"; do bash -n "$f" || exit 1; done
 shellcheck -S warning "${scripts[@]}"
 bash tests/base-minima-regressoes.sh # exige util-linux-script; permissões: contêiner root + TARGET_USER
-bash iso/build.sh --dry-run          # renderiza e valida o kickstart da ISO (sem rede, sem root)
 ./tests/noctalia-settings-guard.sh   # o reparo do settings.toml só casa com o layout antigo
 ./tests/pacotes-resolvem.sh          # pacotes Fedora das etapas 10/20/25 (dnf --assumeno)
 ./install.sh --dry-run           # simula tudo, sem alterar nada
@@ -109,26 +108,7 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   e executa `scripts/[0-9][0-9]-*.sh` em ordem lexicográfica. Basta criar `scripts/60-foo.sh` para
   entrar no fluxo automaticamente.
 - `bootstrap.sh` — baixa o repositório como `.tar.gz`, extrai em diretório temporário e chama o
-  `install.sh` (sem `git`); aceita as mesmas flags e `MSBOS_REF`/`REPO`/`URL`/`KEEP`. Com
-  `--firstboot --user NOME` (usado no `%post` de um kickstart) não instala nada agora: instala
-  `msbos-firstboot`/unit e habilita a instalação no primeiro boot (veja `kickstart/`).
-  Persiste `--with`, `--agents`, `--gpu-profile`, `--no-greeter` e `--with-niri-zoom` no
-  `firstboot.conf`; `--firstboot --dry-run` é recusado antes de baixar ou gravar.
-- `kickstart/msbos-firstboot.ks` — exemplo de `%post` para instalação desatendida; o `%post`
-  não roda o `install.sh` (chroot sem systemd como PID 1), só prepara o `--firstboot`.
-- `iso/` — não entra no fluxo do instalador: `iso/build.sh` gera uma ISO **opcional** (netinst do
-  Fedora com o kickstart `assets/iso/msbos.ks.in` embutido via `mkksiso`); o `%post` baixa o
-  `bootstrap.sh` e arma o primeiro boot, então a ISO não carrega o msbos, só o gatilho.
-  `iso/out/` e `iso/work/` ficam no `.gitignore`; a CI roda `iso/build.sh --dry-run` (renderiza +
-  `ksvalidator` + monta o `product.img` + confere os ids do `--with` no catálogo).
-  `--offline` embute um repo local (`msbos-repo`, com os RPMs de terceiro também) e o payload
-  (`msbos-payload`), e o `%post` copia os dois para `/var/lib/msbos/` + registra
-  `/etc/yum.repos.d/msbos-local.repo` — a ISO é desmontada depois do reboot, então o primeiro
-  boot precisa da cópia local; o helper apaga no fim (falha preserva para o retry).
-  `assets/iso/product/` é a **identidade visual** do instalador (`.buildstamp` com `Product=msbos`,
-  `anaconda.conf` com `hidden_spokes = SoftwareSelectionSpoke`, o `fedora.css` e os 4 PNGs da
-  sidebar): vira `images/product.img`, que o dracut procura em `$repodir/images` — na raiz da ISO
-  ele é ignorado.
+  `install.sh` (sem `git`); aceita as mesmas flags e `MSBOS_REF`/`REPO`/`URL`/`KEEP`.
 - `lib/common.sh` — carregado (`source`) por toda etapa. Fornece: `log/ok/warn/err`,
   `run_cmd`/`run_sh` (respeitam `DRY_RUN`), `exige_ok` (portão de operações destrutivas),
   `require_fedora`, `resolve_target_user`, `user_home`, `install_file` (com backup `.msbos-bak`),
@@ -230,17 +210,8 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `niri validate` e incluídos pelo config —,
   `msbos-seapplet` — cópia do applet do setroubleshoot com patch do GLib.GError —,
   `msbos-doctor` — diagnóstico somente-leitura do sistema instalado —,
-  `msbos-greeter-sync` — sync da aparência com o greeter no primeiro login —,
-  `msbos-firstboot` — instalação desatendida no primeiro boot, só habilitada pelo
-  `bootstrap.sh --firstboot`/kickstart: escreve os marcos na splash do plymouth
-  (`plymouth update --status`) e a unit roda `Before=getty@tty1.service plymouth-quit.service`,
-  então o login de texto nem aparece durante a instalação; o `%post` grava um
-  `/etc/issue` de aviso e, ao concluir, ele restaura o issue e **reinicia sozinho** (falha não
-  reinicia: troca o issue por um aviso e mantém o log na tela) —) e units systemd
-  (`msbos-cpu-governor.service`, `msbos-firstboot.service`).
-  O `%packages` da ISO é **gerado** por `iso/build.sh` a partir das listas das etapas
-  (`CORE`/`UTILS`/`APPS_GNOME`/`TERM_PKGS`/`DEV_CLI`), então o primeiro boot cuida só do que é de
-  terceiro + configuração.
+  `msbos-greeter-sync` — sync da aparência com o greeter no primeiro login —) e units systemd
+  (`msbos-cpu-governor.service`).
   `assets/selinux/` não é copiado: contém módulos CIL instalados via `semodule` (ex.:
   `msbos-loadkeys-dontaudit`, que suprime o AVC benigno do `loadkeys` no VT da sessão).
 - Segurança de sessão: nada é parado durante a instalação e **nada é removido** — a base mínima

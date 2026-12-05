@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Instalação · msbos</title>
-<meta name="description" content="Fedora mínimo, VM com 3D, bootstrap, opções e kickstart.">
+<meta name="description" content="Fedora mínimo, VM com 3D, bootstrap e opções.">
 <meta name="color-scheme" content="dark light">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Instalação · msbos">
-<meta property="og:description" content="Fedora mínimo, VM com 3D, bootstrap, opções e kickstart.">
+<meta property="og:description" content="Fedora mínimo, VM com 3D, bootstrap e opções.">
 <meta property="og:image" content="https://marcos2872.github.io/msbos/assets/img/msbos-logo.png">
 <meta property="og:url" content="https://marcos2872.github.io/msbos/docs/instalacao.html">
 <link rel="icon" href="../assets/img/favicon.png" type="image/png">
@@ -38,24 +38,23 @@
   <div class="doc-shell">
     <nav class="doc-side" aria-label="Documentação">
       <h2>Todos os documentos</h2>
-      <ul><li><a href="index.html">Índice</a></li><li><a href="instalacao.html" aria-current="page">Instalação</a></li><li><a href="iso.html">ISO</a></li><li><a href="uso.html">Uso diário</a></li><li><a href="arquitetura.html">Arquitetura</a></li><li><a href="solucao-de-problemas.html">Solução de problemas</a></li><li><a href="migracao-msbos.html">Migração</a></li><li><a href="historico.html">Histórico de nomes</a></li><li><a href="creditos.html">Créditos</a></li><li><a href="tecnico.html">Técnico</a></li><li><a href="tecnico-configuracoes.html">Técnico · assets</a></li></ul>
+      <ul><li><a href="index.html">Índice</a></li><li><a href="instalacao.html" aria-current="page">Instalação</a></li><li><a href="uso.html">Uso diário</a></li><li><a href="arquitetura.html">Arquitetura</a></li><li><a href="solucao-de-problemas.html">Solução de problemas</a></li><li><a href="migracao-msbos.html">Migração</a></li><li><a href="historico.html">Histórico de nomes</a></li><li><a href="creditos.html">Créditos</a></li><li><a href="tecnico.html">Técnico</a></li><li><a href="tecnico-configuracoes.html">Técnico · assets</a></li></ul>
     </nav>
     <article class="doc-main">
       <header class="doc-head">
         <span class="eyebrow">msbos · Instalação</span>
         <h1>Instalação</h1>
-        <p>Fedora mínimo, VM com 3D, bootstrap, opções e kickstart.</p>
-        <div class="doc-meta"><span>8 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/instalacao.md" rel="noopener">Ver no GitHub</a></div>
+        <p>Fedora mínimo, VM com 3D, bootstrap e opções.</p>
+        <div class="doc-meta"><span>6 min de leitura</span><a href="https://github.com/marcos2872/msbos/blob/main/docs/instalacao.md" rel="noopener">Ver no GitHub</a></div>
       </header>
       <div class="prose">
 
-<p>O msbos é instalado <strong>sobre um Fedora já existente</strong> (rota C). Existe também uma <a href="iso.html">ISO de instalação</a> opcional, que instala a base e deixa o msbos para o primeiro boot. O <code>install.sh</code> roda sete etapas base idempotentes (+ a etapa opt-in de zoom e duas de migração, no-op em instalação nova), instala os pacotes, configura os serviços e aplica os ajustes. A troca para o niri/Noctalia vale a partir do reboot.</p>
+<p>O msbos é instalado <strong>sobre um Fedora já existente</strong> (rota C). O <code>install.sh</code> roda sete etapas base idempotentes (+ a etapa opt-in de zoom e duas de migração, no-op em instalação nova), instala os pacotes, configura os serviços e aplica os ajustes. A troca para o niri/Noctalia vale a partir do reboot.</p>
 <h2 id="antes-de-começar">Antes de começar</h2>
 <ul><li><strong>Fedora 44 ou 45</strong>, x86_64, já instalado e com a rede funcionando. No Minimal Install o Wi-Fi pode não funcionar antes do msbos (sem <code>NetworkManager-wifi</code> nem firmware Intel): use <strong>cabo</strong> ou a <strong>ancoragem USB</strong> do celular na instalação — o Wi-Fi passa a valer no reboot.</li><li>Acesso a <code>sudo</code> e o usuário que vai receber a configuração (padrão: quem chamou o sudo).</li><li>Espaço em disco e tempo proporcionais à quantidade de pacotes (a primeira instalação baixa bastante coisa; as etapas seguintes são incrementais).</li><li>Faça backup do que importa. O instalador cria backups <code>.msbos-bak</code> dos arquivos que sobrescreve, mas isso não substitui um backup seu.</li></ul>
 <p>A base recomendada é o <strong>Fedora Everything</strong> (netinstall) com <strong>“Minimal Install”</strong>: o script instala por cima o desktop completo (niri, Noctalia, apps GNOME, ghostty) e não remove nada. Uma instalação já existente também funciona — o msbos só adiciona.</p>
 <h2 id="escolha-a-base">Escolha a base</h2>
 <div class="table-wrap"><table><thead><tr><th>Imagem</th><th>Para quê</th><th>Onde baixar</th></tr></thead><tbody><tr><td><strong>Fedora Everything</strong> (netinstall)</td><td>Base recomendada — escolha <strong>“Minimal Install”</strong> no Anaconda</td><td><a href="https://fedoraproject.org/misc" rel="noopener">https://fedoraproject.org/misc</a></td></tr></tbody></table></div>
-<p>Se não quiser escolher a base à mão, gere a <a href="iso.html">ISO de instalação</a>: é esse mesmo netinst com o kickstart do msbos embutido, e o Anaconda já vem com idioma, teclado, fuso e rede preenchidos.</p>
 <p>Espelhos diretos (troque <code>44</code> pela versão desejada; a lista completa está em <a href="https://mirrors.fedoraproject.org" rel="noopener">https://mirrors.fedoraproject.org</a>):</p>
 <ul><li>Everything: <a href="https://download.fedoraproject.org/pub/fedora/linux/releases/44/Everything/x86_64/iso/" rel="noopener">https://download.fedoraproject.org/pub/fedora/linux/releases/44/Everything/x86_64/iso/</a></li></ul>
 <p>Confira o checksum com os arquivos <code>-CHECKSUM</code> e, se possível, a assinatura OpenPGP do Fedora antes de instalar.</p>
@@ -111,20 +110,6 @@ cd msbos
 cat /usr/local/share/msbos/niri-zoom.commit</code></pre></div>
 <p>Os atalhos estão em <a href="uso.html#zoom-do-niri-opcional">Uso diário</a>. Para remover o fork e voltar ao niri do pacote:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo msbos-niri-zoom-remove</code></pre></div>
-<h2 id="instalação-desatendida-kickstart--primeiro-boot">Instalação desatendida (kickstart + primeiro boot)</h2>
-<p><strong>Não execute o <code>install.sh</code> diretamente no <code>%post</code>.</strong> O <code>%post</code> roda no chroot do sistema instalado, sem systemd como PID 1, e o msbos precisa de um sistema já inicializado (<code>systemctl daemon-reload</code>, <code>runuser</code>, dconf/gsettings). O caminho certo é um serviço de primeiro boot que rode o bootstrap depois que o sistema subir — é o que o modo <code>--firstboot</code> prepara (no <code>%post</code>, como root):</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>bash bootstrap.sh --firstboot --user NOME --with none --agents none</code></pre></div>
-<p>Esse comando instala três arquivos e <strong>não</strong> instala o desktop agora:</p>
-<div class="table-wrap"><table><thead><tr><th>Arquivo</th><th>Papel</th></tr></thead><tbody><tr><td><code>/usr/local/libexec/msbos-firstboot</code></td><td>helper que roda o bootstrap com <code>--yes --user NOME</code></td></tr><tr><td><code>/etc/systemd/system/msbos-firstboot.service</code></td><td>oneshot habilitada para o primeiro boot</td></tr><tr><td><code>/etc/msbos/firstboot.conf</code></td><td>usuário/ref/repo e opções persistidas da instalação (abaixo)</td></tr></tbody></table></div>
-<p>O firstboot também persiste estas flags; o arquivo existente é mantido, então edite-o para mudar uma preparação anterior. Sem <code>--with</code>, continuam valendo os padrões do catálogo (dev).</p>
-<div class="table-wrap"><table><thead><tr><th>Flag no bootstrap</th><th>Chave em firstboot.conf</th><th>Padrão</th></tr></thead><tbody><tr><td><code>--with LISTA</code></td><td><code>MSBOS_WITH</code></td><td>vazio: catálogo; <code>none</code>: sem opcionais</td></tr><tr><td><code>--agents PERFIL</code></td><td><code>AGENTS</code></td><td><code>none</code></td></tr><tr><td><code>--gpu-profile PERFIL</code></td><td><code>GPU_PROFILE</code></td><td><code>auto</code></td></tr><tr><td><code>--no-greeter</code></td><td><code>NO_GREETER</code></td><td><code>0</code>; flag grava <code>1</code></td></tr><tr><td><code>--with-niri-zoom</code></td><td><code>WITH_NIRI_ZOOM</code></td><td><code>0</code>; flag grava <code>1</code></td></tr></tbody></table></div>
-<p><code>TARGET_USER</code> é obrigatório; <code>MSBOS_REF</code>/<code>MSBOS_REPO</code> escolhem a origem. Opções inválidas são recusadas antes de preparar o serviço. <code>--firstboot --dry-run</code> não é suportado e é recusado antes do download; simule com o <code>install.sh --dry-run</code> no sistema iniciado.</p>
-<p>No primeiro boot a unit baixa e executa o <code>install.sh</code> (teto de 2 h). Se der certo, grava o marcador <code>/var/lib/msbos/firstboot.done</code> e se desabilita — o login seguinte já é o desktop do msbos, pronto para o greetd/niri. Se falhar, ela tenta de novo nos próximos boots e desiste depois de 3 tentativas (contador em <code>/var/lib/msbos/firstboot.attempts</code>). Ela <strong>nunca reinicia</strong> a máquina.</p>
-<p>Acompanhe e confira:</p>
-<div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>journalctl -u msbos-firstboot -b        # esta tentativa
-journalctl -u msbos-firstboot -b -1     # tentativa anterior, se a atual falhou
-ls /var/lib/msbos/steps/                # etapas concluídas pelo install.sh</code></pre></div>
-<p><code>kickstart/msbos-firstboot.ks</code> traz um <code>%post</code> pronto para colar no seu kickstart (ajuste o usuário). Em instalação normal, com o sistema já no ar, não use <code>--firstboot</code>: rode o bootstrap com <code>--yes</code> como sempre.</p>
 <h2 id="depois-de-instalar">Depois de instalar</h2>
 <p>Reinicie:</p>
 <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">bash</span></div><pre><code>sudo reboot</code></pre></div>
@@ -149,9 +134,9 @@ DRY_RUN=1 bash scripts/40-tuning.sh  # simular uma etapa sem root</code></pre></
 <h2 id="próximos-passos">Próximos passos</h2>
 <ul><li><a href="uso.html">Uso diário</a> — atalhos, Noctalia, tema e configs.</li><li><a href="arquitetura.html">Arquitetura e etapas</a> — como o instalador funciona por dentro.</li><li><a href="solucao-de-problemas.html">Solução de problemas</a> — se algo falhar.</li></ul>
       </div>
-      <nav class="doc-pager" aria-label="Paginação"><a href="index.html" class="prev"><span>Anterior</span>Índice</a><a href="iso.html" class="next"><span>Próximo</span>ISO</a></nav>
+      <nav class="doc-pager" aria-label="Paginação"><a href="index.html" class="prev"><span>Anterior</span>Índice</a><a href="uso.html" class="next"><span>Próximo</span>Uso diário</a></nav>
     </article>
-    <aside class="toc" aria-label="Nesta página"><h2>Nesta página</h2><ul><li class="depth-2"><a href="#antes-de-começar">Antes de começar</a></li><li class="depth-2"><a href="#escolha-a-base">Escolha a base</a></li><li class="depth-2"><a href="#testar-em-uma-vm">Testar em uma VM</a></li><li class="depth-2"><a href="#instalar-sem-clonar-o-repositório">Instalar sem clonar o repositório</a></li><li class="depth-2"><a href="#instalar-com-clone-desenvolvimento">Instalar com clone (desenvolvimento)</a></li><li class="depth-2"><a href="#opções-do-installsh">Opções do install.sh</a></li><li class="depth-2"><a href="#o-que-acontece-durante-a-instalação">O que acontece durante a instalação</a></li><li class="depth-2"><a href="#zoom-do-niri-opcional">Zoom do niri (opcional)</a></li><li class="depth-2"><a href="#instalação-desatendida-kickstart--primeiro-boot">Instalação desatendida (kickstart + primeiro boot)</a></li><li class="depth-2"><a href="#depois-de-instalar">Depois de instalar</a></li><li class="depth-2"><a href="#reexecutar-ou-retomar">Reexecutar ou retomar</a></li><li class="depth-2"><a href="#próximos-passos">Próximos passos</a></li></ul></aside>
+    <aside class="toc" aria-label="Nesta página"><h2>Nesta página</h2><ul><li class="depth-2"><a href="#antes-de-começar">Antes de começar</a></li><li class="depth-2"><a href="#escolha-a-base">Escolha a base</a></li><li class="depth-2"><a href="#testar-em-uma-vm">Testar em uma VM</a></li><li class="depth-2"><a href="#instalar-sem-clonar-o-repositório">Instalar sem clonar o repositório</a></li><li class="depth-2"><a href="#instalar-com-clone-desenvolvimento">Instalar com clone (desenvolvimento)</a></li><li class="depth-2"><a href="#opções-do-installsh">Opções do install.sh</a></li><li class="depth-2"><a href="#o-que-acontece-durante-a-instalação">O que acontece durante a instalação</a></li><li class="depth-2"><a href="#zoom-do-niri-opcional">Zoom do niri (opcional)</a></li><li class="depth-2"><a href="#depois-de-instalar">Depois de instalar</a></li><li class="depth-2"><a href="#reexecutar-ou-retomar">Reexecutar ou retomar</a></li><li class="depth-2"><a href="#próximos-passos">Próximos passos</a></li></ul></aside>
   </div>
 </div>
 </main>

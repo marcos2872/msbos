@@ -6,6 +6,10 @@
 // que spawna (Super+E, launcher, terminal). O REPL em arquivos .py não depende dela.
 environment {
     LOCAL_NOTEBOOK_DEV "1"
+    // GTK 4.20 parou de montar acentos mortos (`~`, `^`, `´`) no Wayland e delega
+    // ao compositor; o niri não implementa text-input, então no ghostty o acento
+    // morre. "simple" devolve a montagem ao GTK (ver niri wiki, Application Issues).
+    GTK_IM_MODULE "simple"
 }
 
 input {
@@ -20,7 +24,7 @@ input {
 }
 
 layout {
-    gaps 2
+    gaps 4
     // Noctalia (Option 2): wallpaper estacionário no backdrop
     background-color "transparent"
     // Anel de foco fino. A cor ativa fica no padrão do niri (azul #7fc8ff)

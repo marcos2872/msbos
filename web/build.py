@@ -820,6 +820,8 @@ def shell(page: str, lang: str, title: str, description: str, body: str,
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}">
 <meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0c0c0f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbfbf9" media="(prefers-color-scheme: light)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(description)}">
@@ -1029,6 +1031,11 @@ def landing(lang: str) -> str:
         f"<li><code>{e['script']}</code><span><strong>{esc(e['title'])}</strong> — {e['text']}</span></li>"
         for e in c["etapas"]["items"]
     )
+    run_rows = "".join(
+        f'<li><span class="run__ok">[OK ]</span><code>{esc(r["script"])}</code>'
+        f'<span class="run__what">{esc(r["did"])}</span></li>'
+        for r in c["run"]
+    )
     keys = "".join(
         "<li><span>" + " ".join(f"<kbd>{k.strip()}</kbd>" for k in a["combo"].split("+"))
         + f"</span><span>{esc(a['label'])}</span></li>"
@@ -1054,11 +1061,16 @@ def landing(lang: str) -> str:
         <p class="hero__body">{c['body']}</p>
         <p class="lede__links">{links}</p>
       </div>
-      <figure class="hero__shot">
-        <div class="shot-frame"><img src="{root}/assets/img/desktop.webp" alt="{esc(c['shot_alt'])}" width="1366" height="768" fetchpriority="high"></div>
-        <figcaption>{c['shot_caption']}</figcaption>
-      </figure>
+      <div class="run" role="group" aria-label="{esc(c['run_label'])}">
+        <p class="run__cmd"><span aria-hidden="true">$</span>{esc(c['run_cmd'])}</p>
+        <ol class="run__lines">{run_rows}</ol>
+        <p class="run__end">{esc(c['run_end'])}</p>
+      </div>
     </div>
+    <figure class="hero__shot">
+      <div class="shot-frame"><img src="{root}/assets/img/desktop.webp" alt="{esc(c['shot_alt'])}" width="1366" height="768" loading="lazy"></div>
+      <figcaption>{c['shot_caption']}</figcaption>
+    </figure>
   </div>
 </section>
 

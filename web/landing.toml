@@ -19,6 +19,21 @@ links = [
   { label = "GitHub", href = "github" },
 ]
 
+# O herói: a execução do install.sh, etapa por etapa (as etapas que rodam numa
+# instalação nova; 00 e 99 são no-op). Os textos dizem o que cada uma fez.
+run_label = "Etapas do install.sh numa instalação nova"
+run_cmd = "sudo bash /tmp/msbos.sh"
+run = [
+  { script = "10-gpu.sh", did = "Intel híbrida · VA-API" },
+  { script = "20-stack.sh", did = "niri · Noctalia · greetd" },
+  { script = "25-devtools.sh", did = "kit CLI · Rust · Node · Python" },
+  { script = "30-services.sh", did = "greetd no boot · daemons fora" },
+  { script = "40-tuning.sh", did = "zram zstd · oomd · energia" },
+  { script = "50-configs.sh", did = "tema escuro · zsh · greetd" },
+  { script = "60-agent-skill.sh", did = "helper polkit · skill msbos" },
+]
+run_end = "msbos: instalação concluída. Reinicie para entrar no niri."
+
 [pt.install]
 eyebrow = "01 / Instalação"
 title = "Em três passos"
@@ -107,6 +122,19 @@ links = [
   { label = "Architecture", href = "docs/arquitetura.html" },
   { label = "GitHub", href = "github" },
 ]
+
+run_label = "install.sh steps on a fresh install"
+run_cmd = "sudo bash /tmp/msbos.sh"
+run = [
+  { script = "10-gpu.sh", did = "Hybrid Intel · VA-API" },
+  { script = "20-stack.sh", did = "niri · Noctalia · greetd" },
+  { script = "25-devtools.sh", did = "CLI kit · Rust · Node · Python" },
+  { script = "30-services.sh", did = "greetd at boot · daemons off" },
+  { script = "40-tuning.sh", did = "zram zstd · oomd · power" },
+  { script = "50-configs.sh", did = "dark theme · zsh · greetd" },
+  { script = "60-agent-skill.sh", did = "polkit helper · msbos skill" },
+]
+run_end = "msbos: install complete. Reboot to enter niri."
 
 [en.install]
 eyebrow = "01 / Install"

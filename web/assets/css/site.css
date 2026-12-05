@@ -88,6 +88,8 @@ a {
 }
 a:hover { color: var(--fg); text-decoration-color: currentColor; }
 
+a, button, summary, [role="button"] { touch-action: manipulation; }
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -375,7 +377,68 @@ tbody tr:hover > td, tbody tr:hover > th { background: var(--surface-2); }
 .hero__body { color: var(--fg-soft); font-size: 0.98rem; max-width: 34rem; }
 .hero__body strong { color: var(--fg); font-weight: 500; }
 
-.hero__shot { margin: 0; min-width: 0; }
+/* a execução do install.sh, etapa por etapa: o que o herói mostra primeiro */
+.run {
+  min-width: 0;
+  background: var(--code-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.run__cmd {
+  display: flex;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.7rem 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  color: var(--fg-soft);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  /* sem rolagem horizontal: um comando longo quebra em vez de sumir */
+  overflow-wrap: anywhere;
+}
+.run__cmd span { color: var(--muted); }
+.run__lines {
+  margin: 0;
+  padding: 0.35rem 1rem;
+  list-style: none;
+}
+.run__lines li {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: baseline;
+  margin: 0;
+  padding: 0.5rem 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+.run__lines li + li { border-top: 1px solid var(--line); }
+.run__ok {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+}
+.run__lines code {
+  color: var(--fg);
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.run__what { color: var(--fg-soft); }
+.run__end {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border-top: 1px solid var(--line-strong);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.hero__shot { margin: 3.5rem 0 0; min-width: 0; }
 .shot-frame {
   overflow: hidden;
   border: 1px solid var(--line-strong);
@@ -416,6 +479,8 @@ tbody tr:hover > td, tbody tr:hover > th { background: var(--surface-2); }
   font-weight: 500;
 }
 .lede__links a:first-child:hover { background: var(--fg); border-color: var(--fg); }
+/* o anel de foco padrão é da cor de destaque, que é o próprio fundo do botão */
+.lede__links a:first-child:focus-visible { outline-color: var(--fg); outline-offset: 3px; }
 
 .section {
   padding-block: 4rem;
@@ -740,9 +805,15 @@ tbody tr:hover > td, tbody tr:hover > th { background: var(--surface-2); }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+@media (max-width: 60rem) {
+  /* a coluna do terminal no herói precisa de largura: abaixo disso os dois
+     lados não cabem sem quebrar as linhas do painel */
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; }
+  .hero__shot { margin-top: 2.5rem; }
+}
+
 @media (max-width: 56rem) {
   .lede { padding-block: 3rem 2.5rem; }
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; }
   .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -756,6 +827,10 @@ tbody tr:hover > td, tbody tr:hover > th { background: var(--surface-2); }
   .section { padding-block: 2.75rem; }
   .section > .container > * { max-width: none; }
   .layers li, .pipeline li, .kbd-grid li { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+  /* no celular a linha do instalador quebra: nome da etapa em cima, o que ela
+     fez logo abaixo, alinhados sob o marcador [OK ] */
+  .run__lines li { grid-template-columns: max-content minmax(0, 1fr); gap: 0.15rem 0.7rem; }
+  .run__what { grid-column: 2; }
   .layers li > :first-child, .pipeline li > code { line-height: 1.5; }
   .doc-shell { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
   .doc-side { position: static; }

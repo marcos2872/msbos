@@ -6,13 +6,15 @@
 <title>msbos — a minimal Fedora with niri + Noctalia</title>
 <meta name="description" content="A personal distro on top of Fedora Everything 45 (Minimal Install): niri + Noctalia v5, GNOME apps, ghostty, zram and a trimmed service list.">
 <meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0c0c0f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbfbf9" media="(prefers-color-scheme: light)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="msbos — a minimal Fedora with niri + Noctalia">
 <meta property="og:description" content="A personal distro on top of Fedora Everything 45 (Minimal Install): niri + Noctalia v5, GNOME apps, ghostty, zram and a trimmed service list.">
 <meta property="og:image" content="https://marcos2872.github.io/msbos/assets/img/msbos-logo.png">
 <meta property="og:url" content="https://marcos2872.github.io/msbos/en/index.html">
 <link rel="icon" href="../assets/img/favicon.png" type="image/png">
-<link rel="stylesheet" href="../assets/css/site.css?v=568278a6c6">
+<link rel="stylesheet" href="../assets/css/site.css?v=134d0163ca">
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Skip to content</a>
@@ -44,11 +46,16 @@
         <p class="hero__body">Idempotent bash scripts turn a Fedora Everything <strong>Minimal Install</strong> into a complete desktop: niri, Noctalia, GNOME apps and ghostty — removing nothing, only installing what is missing.</p>
         <p class="lede__links"><a href="docs/instalacao.html">Install</a><a href="docs/uso.html">Daily use</a><a href="docs/arquitetura.html">Architecture</a><a href="https://github.com/marcos2872/msbos" rel="noopener">GitHub</a></p>
       </div>
-      <figure class="hero__shot">
-        <div class="shot-frame"><img src="../assets/img/desktop.webp" alt="msbos desktop: ghostty with fastfetch next to System Monitor, the Noctalia bar on top" width="1366" height="768" fetchpriority="high"></div>
-        <figcaption>Test laptop (ThinkPad T460): ghostty and System Monitor side by side — 1.7 GB in use with the session open.</figcaption>
-      </figure>
+      <div class="run" role="group" aria-label="install.sh steps on a fresh install">
+        <p class="run__cmd"><span aria-hidden="true">$</span>sudo bash /tmp/msbos.sh</p>
+        <ol class="run__lines"><li><span class="run__ok">[OK ]</span><code>10-gpu.sh</code><span class="run__what">Hybrid Intel · VA-API</span></li><li><span class="run__ok">[OK ]</span><code>20-stack.sh</code><span class="run__what">niri · Noctalia · greetd</span></li><li><span class="run__ok">[OK ]</span><code>25-devtools.sh</code><span class="run__what">CLI kit · Rust · Node · Python</span></li><li><span class="run__ok">[OK ]</span><code>30-services.sh</code><span class="run__what">greetd at boot · daemons off</span></li><li><span class="run__ok">[OK ]</span><code>40-tuning.sh</code><span class="run__what">zram zstd · oomd · power</span></li><li><span class="run__ok">[OK ]</span><code>50-configs.sh</code><span class="run__what">dark theme · zsh · greetd</span></li><li><span class="run__ok">[OK ]</span><code>60-agent-skill.sh</code><span class="run__what">polkit helper · msbos skill</span></li></ol>
+        <p class="run__end">msbos: install complete. Reboot to enter niri.</p>
+      </div>
     </div>
+    <figure class="hero__shot">
+      <div class="shot-frame"><img src="../assets/img/desktop.webp" alt="msbos desktop: ghostty with fastfetch next to System Monitor, the Noctalia bar on top" width="1366" height="768" loading="lazy"></div>
+      <figcaption>Test laptop (ThinkPad T460): ghostty and System Monitor side by side — 1.7 GB in use with the session open.</figcaption>
+    </figure>
   </div>
 </section>
 

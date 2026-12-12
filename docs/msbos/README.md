@@ -298,6 +298,8 @@ desktop, e nada é retirado do sistema.
 | `flatpak` | LocalSend e a checagem de malcontent |
 | `zram-generator` | o `40-tuning.sh` só escreve a config |
 | `plymouth` + `plymouth-theme-spinner` | tema de boot |
+| `rsync` | o auto-update do Zed aplica a versão nova com ele |
+| `openssl3-libs` (só se falta `/usr/lib64/libssl.so.3`) | o Fedora 45 traz OpenSSL 4 e os binários do Zed pedem `libssl.so.3` |
 | `malcontent` (condicional) | sem ele, todo `flatpak run` falha (flatpak/flatpak#6142) quando o `accounts-daemon` expõe parental controls |
 
 A lista `PROTEGIDOS_BASE` de `assets/libexec/msbos-priv` espelha esse conjunto: o agente de IA não

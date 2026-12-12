@@ -121,6 +121,9 @@ CORE=(
   upower
   tuned
   curl git xdg-utils
+  # rsync: o auto-update do Zed baixa e aplica a versão nova com ele; sem o
+  # pacote o editor avisa a cada checagem e a atualização não é aplicada
+  rsync
   google-noto-sans-fonts google-noto-sans-mono-fonts
   breeze-cursor-theme
   # cofre (Secret Service): gnome-keyring ativa org.freedesktop.secrets no bus;
@@ -153,6 +156,16 @@ ok "núcleo instalado"
 # do sistema; vale no próximo login.
 run_cmd dnf -y "${DNFOPT}" upgrade niri \
   || warn "niri: falha ao atualizar (segue a versão instalada)"
+
+# openssl3-libs: o Fedora 45 passou a trazer o OpenSSL 4 (libssl.so.4) e os
+# binários pré-compilados que o Zed baixa (o package-version-server do
+# package.json) ainda pedem libssl.so.3. No Fedora 44 quem fornece esse .so é o
+# próprio openssl-libs e o pacote de compat não existe — por isso a checagem
+# pelo arquivo, não pela versão do Fedora.
+if [[ ! -e /usr/lib64/libssl.so.3 ]]; then
+  run_cmd dnf -y "${DNFOPT}" install openssl3-libs \
+    || warn "openssl3-libs indisponível — o LSP de package.json do Zed não sobe"
+fi
 
 # perfis de energia: tuned-ppd (a API do power-profiles-daemon servida pelo
 # tuned, padrão do Fedora 41+). O power-profiles-daemon conflita com o tuned na

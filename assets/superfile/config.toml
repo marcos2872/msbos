@@ -1,0 +1,12 @@
+# msbos — config do superfile (spf).
+# Mínima de propósito: as chaves ausentes usam os padrões do superfile, e o
+# ignore_missing_fields cala o aviso sobre elas a cada abertura.
+ignore_missing_fields = true
+
+# Navegação por diretórios frequentes: o modal do spf consulta o zoxide.
+zoxide_support = true
+
+# O msbos instala a JetBrains Mono comum, sem os símbolos de Nerd Font — com
+# ícones ligados o desenho sai desalinhado. Instalou uma Nerd Font? Troque
+# para true (e show_select_icons junto).
+nerdfont = false

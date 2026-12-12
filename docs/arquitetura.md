@@ -38,7 +38,6 @@ scripts/25-devtools.sh  # gcc, Rust, Node/nvm, pnpm/yarn, virtualização
 scripts/30-services.sh  # greetd, daemons, tuned/oomd, podman rootless, SELinux
 scripts/40-tuning.sh    # zram, sysctl, btrfs, governor, oomd
 scripts/50-configs.sh   # niri, Noctalia, tema dark, greetd, wallpapers, Zed, zsh
-scripts/55-niri-zoom.sh # opt-in: compila o fork do niri com zoom por output
 scripts/60-agent-skill.sh # helper privilegiado (polkit), listas de root e skill de agentes
 scripts/99-cleanup-legacy.sh # remove artefatos das gerações anteriores (no-op em instalação nova)
 assets/                 # arquivos instalados (configs, helpers, units, wallpapers)
@@ -101,13 +100,11 @@ Contrato entre `install.sh`, `bootstrap.sh` e as etapas:
 O bootstrap acrescenta `MSBOS_REF`, `MSBOS_REPO`, `MSBOS_URL` e `MSBOS_KEEP`.
 As etapas também leem `FEDORA_VERSION`, exportada por `require_fedora`.
 
-## As sete etapas base + a opt-in de zoom + migração
+## As sete etapas base + migração
 
-Além das sete etapas base abaixo, o `install.sh` roda `55-niri-zoom.sh` quando chamado com
-`--with-niri-zoom` (compila o fork do niri com zoom por output; sem a flag é no-op),
-`00-migrate-names.sh` (prepara uma instalação
-antiga, sem apagar nada) e `99-cleanup-legacy.sh` (remove os artefatos antigos depois que os
-novos já existem). Em uma instalação nova, as duas de migração são no-op.
+Além das sete etapas base abaixo, o `install.sh` roda `00-migrate-names.sh` (prepara uma
+instalação antiga, sem apagar nada) e `99-cleanup-legacy.sh` (remove os artefatos antigos
+depois que os novos já existem). Em uma instalação nova, as duas de migração são no-op.
 
 ### `10-gpu.sh` — detecção e drivers
 
@@ -258,17 +255,6 @@ Tudo é idempotente: detecta o que já existe e pula.
 - **Permissões**: ajusta o dono dos arquivos do usuário e, se houver sessão Noctalia, dispara
   o sync final do greeter.
 
-### `55-niri-zoom.sh` — zoom por output (opt-in)
-
-Só roda com `--with-niri-zoom` (`WITH_NIRI_ZOOM=1`); sem a flag é no-op. Compila o commit
-fixado do PR niri-wm/niri#3246 + o patch local (`assets/niri-zoom/niri-zoom-anchored.patch`)
-em um container Fedora 44 e instala `/usr/local/bin/niri` (o `/usr/bin/niri` do pacote fica
-intacto), com marcador de versão para idempotência. Instala `~/.config/niri/zoom.kdl`
-(`movement-mode "anchored"` + `pan-modifier "super"`, `Mod+Alt+scroll`, reset e trava) e
-adiciona `include "zoom.kdl"` ao config do usuário com backup e validação; se o config ficar
-inválido, restaura o backup. Também instala os helpers `msbos-zoom-reset` e
-`msbos-niri-zoom-remove`. Em `--dry-run` não acessa a rede, não chama podman e não compila.
-
 ### `60-agent-skill.sh` — helper privilegiado e skill de agentes
 
 - **Helper** `/usr/local/libexec/msbos-priv` (root, sem escrita de grupo/outros, rótulo
@@ -348,7 +334,7 @@ skill de agentes). A verificação local é:
 # bash -n com vários arquivos só valida o PRIMEIRO (os demais viram $1, $2...).
 # Por isso o loop, e o filtro de shebang (assets/bin/msbos-seapplet é Python).
 scripts=()
-for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/* assets/niri-zoom/*.sh; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
   first="$(head -n1 "$f")"
   case "$first" in
     *bash*|*'/sh'*|*dash*|*ksh*) scripts+=("$f") ;;
@@ -370,7 +356,7 @@ direto no runner:
 1. **sintaxe** — `bash -n` em todos os arquivos com shebang shell (um por vez).
 2. **lint** — `shellcheck -S warning`.
 3. **dry-run** — cria um usuário `ci` (UID 1000) e roda `./install.sh --dry-run --user ci`,
-   também com `--with-niri-zoom` (a etapa `55` valida os assets sem rede nem compilação).
+   e a rodada que o `99` faz no mesmo dry-run.
 4. **pacotes** — `tests/pacotes-resolvem.sh`: as listas do `20-stack.sh` (com os COPRs do
    ghostty e do linuxtoys) passam por um `dnf install --assumeno`, que acusa nome inexistente ou conflito.
 5. **rebranding** — `tests/rename-guard.sh`: bloqueia os nomes antigos fora dos scripts de

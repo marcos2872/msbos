@@ -18,7 +18,7 @@ desktop ou resolver problemas, veja [docs/index.md](../index.md).
 | Alvo | Fedora 44/45 mínimo (Everything, "Minimal Install") já instalado (rota C) |
 | Resultado | boot pelo `greetd` → sessão `niri` + shell `Noctalia v5`, apps GNOME no dark padrão e terminal `ghostty` |
 | Stack de execução | bash 5 (`set -euo pipefail`), dnf/dnf5, systemd, polkit, SELinux |
-| Código compilado | nenhum — exceto o niri com zoom (opt-in), compilado em podman e instalado em `/usr/local/bin/niri` |
+| Código compilado | nenhum (o niri é o pacote do Fedora, atualizado por `dnf upgrade niri` no `20`) |
 | Entradas | `install.sh` (local), `bootstrap.sh` (sem git) |
 | Ordem das etapas | `scripts/[0-9][0-9]-*.sh` em ordem lexicográfica |
 | Estado de execução | `/var/lib/msbos/steps/<etapa>` (só em modo real) |
@@ -55,7 +55,6 @@ install.sh  ──exporta flags──►  scripts/NN-*.sh  ──usa──►  l
 | `--no-greeter` | `NO_GREETER=1` | Não adiciona o repo Terra nem instala `noctalia-greeter` |
 | `--user NOME` | `TARGET_USER=NOME` | Usuário-alvo (padrão: quem chamou o sudo) |
 | `--gpu-profile P` | `GPU_PROFILE=P` | `auto\|intel\|amd\|nvidia\|hybrid\|none` |
-| `--with-niri-zoom` | `WITH_NIRI_ZOOM=1` | Habilita a etapa opt-in `55-niri-zoom.sh` |
 | `-h`, `--help` | — | `usage()` extrai o cabeçalho de comentários do próprio script |
 
 ### 2.2 `bootstrap.sh`
@@ -96,7 +95,6 @@ Pré-checagens: `/etc/fedora-release` legível, `curl` e `tar` no PATH; avisa se
 | `30-services.sh` | serviços do systemd | greetd assume o boot, DMs mascarados, daemons dispensáveis desligados, `tuned`/`oomd`, socket podman, módulo SELinux |
 | `40-tuning.sh` | memória e desempenho | zram zstd, sysctl, `compress=zstd:1` no btrfs, governor `performance` (sem bateria), oomd, perfil tuned |
 | `50-configs.sh` | configurações finais | niri, Noctalia, dark do GNOME (GTK/dconf), Plymouth/branding, greetd/PAM, wallpapers, apps padrão, zsh/ghostty, autostart, Zed, skills |
-| `55-niri-zoom.sh` | **opt-in** (`--with-niri-zoom`) | compila niri patchado em podman e instala `/usr/local/bin/niri` + `zoom.kdl` |
 | `60-agent-skill.sh` | privilégio para agentes | `msbos-priv` + política polkit + listas em `/etc/msbos` + skills `msbos` e `noctalia-plugin` |
 | `99-cleanup-legacy.sh` | remove artefatos antigos | só remove quando o equivalente novo existe; arquiva backups; exige `--yes` |
 
@@ -109,14 +107,13 @@ sobrescreve config pessoal; `install_file` sobrescreve o que o msbos é dono, se
 
 **Dry-run.** `DRY_RUN=1` faz `run_cmd`/`run_sh` apenas logarem o que fariam, bloqueia
 `_backup_dst`/`install_file`, impede escrita de estado e impede acessos de rede (consulta de versão
-do agente de IA (Pi/OpenCode), download de lazydocker/SSH_Orchestrator, compilação do niri).
+do agente de IA (Pi/OpenCode), download de lazydocker/SSH_Orchestrator, download de lazydocker).
 
 **Fail-fast.** `set -euo pipefail` em todos os scripts; o orquestrador para na primeira etapa que
 falhar e informa como repetir. Etapas são idempotentes, então repetir é seguro.
 
 **Dependências de ordem.** `00` prepara o terreno antes das demais; `99` só roda depois que os
-arquivos novos existem; `50` depende de pacotes instalados em `20`/`25`; `55` depende do config do
-niri criado em `50`.
+arquivos novos existem; `50` depende de pacotes instalados em `20`/`25`.
 
 **Operações destrutivas.** Passam por `exige_ok`: sem `YES=1`, a operação é bloqueada (e em
 dry-run retorna 1 sem perguntar). Remoções em massa nunca são feitas ao vivo.
@@ -131,13 +128,11 @@ boot. A exceção controlada é `systemctl try-restart accounts-daemon` (etapa `
 | `DRY_RUN` | `install.sh`; default em `lib/common.sh` | orquestrador, helpers e todas as etapas | `0\|1` | `1` simula tudo, sem sudo, sem estado e sem rede |
 | `YES` | `install.sh` | `exige_ok` (`20`, `99`) | `0\|1` | autoriza remoções sem perguntar |
 | `NO_GREETER` | `install.sh` | `20`, `50` | `0\|1` | não instala repo Terra/`noctalia-greeter`; usa o greeter padrão |
-| `TARGET_USER` | `install.sh` | `resolve_target_user` (`00`, `20`, `25`, `30`, `50`, `55`, `60`, `99`) | nome de usuário | dono da configuração; vazio → `SUDO_USER` → primeiro UID 1000–64999 |
+| `TARGET_USER` | `install.sh` | `resolve_target_user` (`00`, `20`, `25`, `30`, `50`, `60`, `99`) | nome de usuário | dono da configuração; vazio → `SUDO_USER` → primeiro UID 1000–64999 |
 | `GPU_PROFILE` | `install.sh` | `10` | `auto\|intel\|amd\|nvidia\|hybrid\|none` | força o perfil de GPU |
-| `WITH_NIRI_ZOOM` | `install.sh`, `bootstrap.sh` | `55`, `lib/common.sh` | `0\|1` | habilita o niri com zoom |
 | `MSBOS_ROOT` | `install.sh`, recalculado em `lib/common.sh` | todas as etapas | path absoluto | raiz do repositório |
 | `FEDORA_VERSION` | `require_fedora` | `10`, `20` | `VERSION_ID` | monta as URLs do RPM Fusion |
 | `SUDO_USER` | ambiente | `resolve_target_user` | usuário | fallback do usuário-alvo |
-| `NIRI_ZOOM_IMAGE` | ambiente | `55` | imagem | default `registry.fedoraproject.org/fedora:44` |
 
 ## 6. Privilégios e fronteiras de confiança
 
@@ -148,7 +143,7 @@ boot. A exceção controlada é `systemctl try-restart accounts-daemon` (etapa `
 | Limites do `msbos-priv` | regex `^[A-Za-z0-9][A-Za-z0-9._+-]{0,99}$`, máx. 20 pacotes por instalação, máx. 25 remoções por chamada, `--no-autoremove`, recusa de pacotes/unidades fora das listas, `flock -n` em `/run/msbos-priv.lock`, log em `/var/log/msbos/actions.log` |
 | SELinux | helper em `/usr/local/libexec` recebe `bin_t` via `semanage fcontext` (fallback `chcon`); módulo `msbos-loadkeys-dontaudit` só suprime um AVC benigno do `loadkeys` |
 | Repositórios de terceiros | RPM Fusion (free + nonfree) sempre habilitado pelo `20-stack`, antes de qualquer pacote; Terra com `includepkgs=noctalia-greeter*` + `priority=200`; COPRs `scottames/ghostty` e `psygreg/linuxtoys` com `includepkgs` do próprio pacote; repos oficiais de Brave e ONLYOFFICE; Flathub para LocalSend |
-| Downloads verificados | lazydocker: `checksums.txt` da mesma release + `sha256sum -c`; niri-zoom: commit e patch fixados com SHA-256 conferido |
+| Downloads verificados | lazydocker: `checksums.txt` da mesma release + `sha256sum -c` |
 | Scripts remotos | `zed.dev/install.sh`, `sh.rustup.rs`, instalador do nvm, instalador do agente de IA (`pi.dev/install.sh` ou OpenCode) e clone do `agents-config` executam código de terceiros — decisão consciente do projeto, fora do dry-run; o agente só entra com `--agents`. O **LinuxToys** é a mesma decisão em runtime: ele instala softwares da própria curadoria com root (dnf, Flatpak, AppImage), sob demanda do usuário |
 
 ## 7. Catálogo das etapas
@@ -270,17 +265,7 @@ Decisões relevantes:
 - Configs pessoais (`niri`, `noctalia/config.toml`, `zed`, `ghostty`, `.zshrc`, autostart,
   `~/.face`) usam `install_file_once`: apagar o arquivo restaura o padrão.
 
-### 7.8 `55-niri-zoom.sh` (opt-in)
-
-Sem `--with-niri-zoom` é no-op (apenas avisa se detectar instalação anterior). Com a flag: instala
-`podman`/`jq` se faltarem, baixa o commit fixado de `Atan-D-RP4/niri` e o patch local, confere os
-SHA-256, compila no container (`build-in-container.sh`, `cargo build --release`), valida `ldd` e
-`--version`, instala em `/usr/local/bin/niri` e grava `/usr/local/share/msbos/niri-zoom.commit`.
-O `/usr/bin/niri` do pacote permanece intacto. `msbos-niri-zoom-remove` faz o rollback; o zoom
-(`movement-mode "anchored"`, `pan-modifier "super"`) fica em `~/.config/niri/zoom.kdl`, incluído no
-config do usuário, e `msbos-zoom-reset` restaura 1.0.
-
-### 7.9 `60-agent-skill.sh`
+### 7.8 `60-agent-skill.sh`
 
 Instala `/usr/local/libexec/msbos-priv` (root:root 0755, contexto `bin_t`), a política
 `org.msbos.priv.policy`, as listas `/etc/msbos/allowed-units.list` e `/etc/msbos/protected.list`
@@ -288,13 +273,16 @@ Instala `/usr/local/libexec/msbos-priv` (root:root 0755, contexto `bin_t`), a po
 `noctalia-plugin` (árvore sempre atualizada) em `~/.agents/skills/`. Cria `/var/log/msbos` (0750)
 e valida a política com `pkaction` em modo real.
 
-### 7.10 `99-cleanup-legacy.sh`
+### 7.9 `99-cleanup-legacy.sh`
 
 Remove units, binários, política, temas, ícones, diretórios e arquivos de `omyfedora`/`myos` — cada
 remoção condicionada à existência do equivalente novo. Arquiva backups antigos em
 `/var/backups/msbos-migration/legacy-<ts>` e `~/.local/state/msbos/migration-backups/legacy-<ts>`,
 roda `daemon-reload`/`reset-failed`, remove módulos SELinux antigos, `dconf update` e
 `sysctl --system`. Exige `--yes`; sem isso, a limpeza fica pendente e a instalação continua.
+Antes do portão de legado (independente de haver nomes antigos) tira os restos do niri com zoom
+descontinuado: `/usr/local/bin/niri`, o marcador, `zoom.kdl` e o `include "zoom.kdl"` do config
+do usuário — sem essa linha fora, o niri não carrega o config.
 
 ## 8. Pacotes: o que o msbos instala
 
@@ -333,16 +321,13 @@ Sequência de boot: `greetd` → sessão niri →
 | `/var/lib/msbos/steps/<etapa>` | data/hora da última execução bem-sucedida de cada etapa |
 | `/etc/msbos/{allowed-units.list,protected.list}` | extensões locais das listas do `msbos-priv` |
 | `/var/log/msbos/` | diretório 0750 com `actions.log`: toda ação e recusa do helper privilegiado |
-| `/var/log/msbos/niri-zoom-build.log` | log da compilação do niri patchado |
-| `/usr/local/share/msbos/niri-zoom.commit` | commit/patch/hash do niri instalado (opt-in) |
 | `<arquivo>.msbos-bak` | backup do primeiro arquivo sobrescrito por `install_file` |
 | `/var/backups/msbos-migration/<ts>` e `~/.local/state/msbos/migration-backups/` | backups da migração e dos artefatos legados |
 | `~/.local/state/msbos/greeter-sync.done` | marcador do sync único com o greeter |
 | `~/.local/state/msbos/agent-backups` | backups feitos pelo agente via `msbos-priv` |
 
 Recuperação: repetir a etapa isolada (`sudo bash scripts/NN-*.sh`) é seguro; `msbos-doctor`
-diagnostica o sistema instalado; `msbos-niri-zoom-remove` desfaz o zoom; remover um
-`.msbos-bak` e repetir a etapa restaura o padrão.
+diagnostica o sistema instalado; remover um `.msbos-bak` e repetir a etapa restaura o padrão.
 
 ## 11. Verificação e observabilidade
 
@@ -352,14 +337,14 @@ diagnostica o sistema instalado; `msbos-niri-zoom-remove` desfaz o zoom; remover
 | `shellcheck -S warning` | lint dos scripts shell |
 | `tests/rename-guard.sh` | impede que nomes antigos apareçam fora dos scripts de migração/detecção |
 | `./install.sh --dry-run` | simulação completa, sem rede e sem escrita |
-| `msbos-doctor` | diagnóstico somente-leitura: base, etapas, greetd/PAM/greeter, niri/Noctalia, zoom, apps GNOME, tema dark, zram/sysctl/governor, RAM idle, SELinux, Podman rootless, NVIDIA |
+| `msbos-doctor` | diagnóstico somente-leitura: base, etapas, greetd/PAM/greeter, niri/Noctalia, apps GNOME, tema dark, zram/sysctl/governor, RAM idle, SELinux, Podman rootless, NVIDIA |
 | `/var/lib/msbos/steps/` | até onde a instalação chegou |
 
 ## 12. Tratamento de erros
 
 | Situação | Política |
 |---|---|
-| Pacote **essencial** ausente | `err` + `exit 1` (ex.: núcleo do `20-stack`, `podman`/`jq` no `55`) |
+| Pacote **essencial** ausente | `err` + `exit 1` (ex.: núcleo do `20-stack`) |
 | Pacote **opcional** ausente | `\|\| warn "…"` e segue |
 | Etapa essencial | falha no núcleo do `20-stack` → `exit 1` |
 | Operação destrutiva | `exige_ok` (bloqueia sem `--yes`) |
@@ -404,7 +389,7 @@ sudo bash scripts/40-tuning.sh        # aplica uma etapa isolada
 Verificação local antes de enviar mudanças:
 
 ```bash
-for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/* assets/niri-zoom/*.sh; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
   first="$(head -n1 "$f")"
   case "$first" in *bash*|*'/sh'*|*dash*|*ksh*) bash -n "$f" || exit 1 ;; esac
 done

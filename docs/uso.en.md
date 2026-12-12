@@ -74,39 +74,6 @@ file, your choices are preserved when the installer runs again.
 Everything else (mouse wheel with `Super`, resizing, etc.) follows niri's defaults. The full
 compositor reference is at <https://github.com/YaLTeR/niri/wiki>.
 
-## Niri zoom (optional)
-
-With the installation done with `--with-niri-zoom`, the compositor gains per-monitor
-accessibility zoom. To install it later on a system that already runs msbos, the step-by-step is
-in [installation](instalacao.en.md#niri-zoom-optional).
-
-The installer's selection screen asks this at the end: **standard niri** (the Fedora package,
-already selected) or **niri with zoom** (the msbos fork in `/usr/local/bin/niri`, with the system
-package untouched). Without a terminal the standard applies; the non-interactive path is
-`--with-niri-zoom`.
-
-| Shortcut | Action |
-|---|---|
-| `Super+Alt+scroll` | Adjusts zoom on the focused monitor |
-| `Super+Alt+=` / `Super+Alt+-` | Zoom in/out with the keyboard |
-| `Super+Alt+0` | Unlocks and resets to 1.0 |
-| `Super+Alt+Z` | Locks/unlocks the focal point |
-
-The viewport anchors at the cursor and does **not** follow the mouse by itself. Hold `Super`
-and move the mouse to pan; when you release it, the zoom stays at the last point. Since
-`Super+Alt+scroll` also holds `Super`, the zoom follows the cursor during the gesture and
-stops when you let go.
-
-msbos sets `zoom-filter-threshold 4.0`: up to 4× the magnification is interpolated (smooth, no
-blocks) and only from 4× up to the 6× `max-zoom` does niri use crisp pixels. niri's default is
-2.0, which made the screen blocky as early as 2×. To change it, edit `~/.config/niri/zoom.kdl`.
-
-To remove the fork and return to the package's niri:
-
-```bash
-sudo msbos-niri-zoom-remove
-```
-
 ## Normal-desktop mode (everything floating)
 
 niri is a **scrollable-tiling** compositor: windows become columns and the workspace scrolls
@@ -296,7 +263,7 @@ Everything else is chosen at install time. With a terminal, `install.sh` opens a
 
 The screen is drawn in plain bash (no `dialog`/`newt`): it works over SSH, serial and a VT.
 
-After the 19 apps the same screen makes two single choices, also with `↑↓` and Space:
+After the list of apps the same screen makes two single choices, also with `↑↓` and Space:
 
 - **AI agent**: `pi` (Pi + `agents-config` from the `pi` branch), `opencode` (OpenCode CLI +
   `agents-config` from `main`) or **none** (the default). The chosen one is installed by the
@@ -304,12 +271,12 @@ After the 19 apps the same screen makes two single choices, also with `↑↓` a
   `agents-config` checkout registered in pi (say `~/Projetos/agents-config`), the installer uses
   that one — it does not create a second copy — and only runs `sync` when it is already on the
   right branch: your working branch is never switched.
-- **Niri**: **standard** (the Fedora package, already selected) or **with zoom** (the msbos fork
-  in `/usr/local/bin/niri`, built in a container — see [niri zoom](#optional-niri-zoom)).
 
-What comes checked is the developer profile: CLI kit, compilers, Rust, Node, Python (with `uv`),
-GitHub CLI, PostgreSQL client (`psql`, `pg_dump`, `pg_restore`), Azure CLI, AWS CLI v2,
-containers (podman + lazydocker) and virtualization (QEMU/KVM + libvirt + virt-manager).
+What comes checked is the developer profile: CLI kit (with `zoxide`), lazygit, superfile (`spf`),
+compilers, Rust,
+Node, Python (with `uv`), GitHub CLI, PostgreSQL client (`psql`, `pg_dump`, `pg_restore`), Azure
+CLI, AWS CLI v2, containers (podman + lazydocker) and virtualization (QEMU/KVM + libvirt +
+virt-manager).
 **Editors** (Zed, VS Code) and **DataGrip** start unchecked: they are your call.
 
 Without a terminal (CI, `--yes`) the screen does not appear and those same defaults
@@ -322,8 +289,20 @@ sudo ./install.sh --with none                         # system only
 ```
 
 The ids are: `brave`, `office`, `localsend`, `sshorch`, `print`,
-`kitcli`, `gcc`, `rust`, `node`, `python`, `gh`, `postgres`, `azcli`, `awscli`, `containers`,
-`virt`, `zed`, `vscode`, `datagrip`. A wrong id is rejected before anything is installed.
+`kitcli`, `lazygit`, `superfile`, `gcc`, `rust`, `node`, `python`, `gh`, `postgres`, `azcli`,
+`awscli`, `containers`, `terraform`, `virt`, `zed`, `vscode`, `datagrip`. A wrong id is rejected
+before anything is installed.
+
+`lazygit` comes from the Fedora package; `superfile` (`spf`) is not packaged, so the installer
+downloads the official release tarball and puts the binary in `/usr/local/bin`. The config
+installed at `~/.config/superfile/config.toml` (first run only — yours is never overwritten)
+turns on `spf`'s **zoxide** navigation and off the Nerd Font icons, which the msbos base does not
+ship: with them on the UI looks misaligned. Installed a Nerd Font (e.g. `cascadia-code-nf-fonts`,
+changing the ghostty font)? Set `nerdfont` to `true`.
+
+`zoxide` is also pulled in on its own when only `superfile` is checked (its modal needs the
+binary). In zsh it becomes `z`: `z project` jumps to the most used directory matching the
+pattern.
 
 To add an app later, run the dev step with what you want (it is idempotent):
 

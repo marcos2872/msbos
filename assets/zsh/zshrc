@@ -44,6 +44,12 @@ if command -v direnv >/dev/null 2>&1; then
   eval "$(direnv hook zsh)"
 fi
 
+# ─── zoxide: `z` pula para os diretórios mais usados ────────────────────────
+# O superfile lê o mesmo banco no modal de zoxide dele.
+if command -v zoxide >/dev/null 2>&1; then
+  eval "$(zoxide init zsh)"
+fi
+
 # ─── Sugestões inline do histórico ──────────────────────────────────────────
 if [[ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
   # fg=8 = "bright black" (cinza apagado): segue a paleta do terminal em vez

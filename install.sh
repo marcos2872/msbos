@@ -16,10 +16,6 @@
 #                          valem os padrões do catálogo em lib/common.sh.
 #   --agents PERFIL        Agente de IA do usuário: ask|pi|opencode|none (padrão: ask).
 #                          Instala a CLI e o agents-config (branch pi ou main) + sync.
-#   --with-niri-zoom       Instala o niri com zoom por output (fork opt-in do PR
-#                          niri#3246; compila em podman e usa /usr/local/bin/niri).
-#                          Com terminal a tela de seleção já pergunta isso — a flag
-#                          é o caminho não interativo (CI, --yes)
 #   -h, --help             Esta ajuda
 #
 # Imagem base:
@@ -51,7 +47,6 @@ source "${MSBOS_ROOT}/lib/common.sh"
 : "${NO_GREETER:=0}"
 : "${TARGET_USER:=}"
 : "${GPU_PROFILE:=auto}"
-: "${WITH_NIRI_ZOOM:=0}"
 : "${MSBOS_WITH:=}"
 : "${AGENTS:=ask}"
 
@@ -66,14 +61,13 @@ while (($#)); do
     --gpu-profile)  shift; GPU_PROFILE="${1:?--gpu-profile requer um valor}" ;;
     --with)         shift; MSBOS_WITH="${1:?--with requer uma lista, all ou none}" ;;
     --agents)       shift; AGENTS="${1:?--agents requer ask|pi|opencode|none}" ;;
-    --with-niri-zoom) WITH_NIRI_ZOOM=1 ;;
     -h|--help)      usage; exit 0 ;;
     *) echo "opção desconhecida: $1" >&2; usage; exit 1 ;;
   esac
   shift
 done
 
-export DRY_RUN YES NO_GREETER TARGET_USER GPU_PROFILE WITH_NIRI_ZOOM AGENTS
+export DRY_RUN YES NO_GREETER TARGET_USER GPU_PROFILE AGENTS
 
 # Valida tudo antes de executar qualquer etapa (inclusive a migração).
 valida_opcoes || exit 1
@@ -91,7 +85,7 @@ if [[ ${EUID} -ne 0 && ${DRY_RUN} -eq 0 ]]; then
   exec sudo env \
     "DRY_RUN=${DRY_RUN}" "YES=${YES}" "NO_GREETER=${NO_GREETER}" \
     "TARGET_USER=${TARGET_USER}" "GPU_PROFILE=${GPU_PROFILE}" \
-    "WITH_NIRI_ZOOM=${WITH_NIRI_ZOOM}" "AGENTS=${AGENTS}" "MSBOS_WITH=${MSBOS_WITH}" \
+    "AGENTS=${AGENTS}" "MSBOS_WITH=${MSBOS_WITH}" \
     bash "${MSBOS_ROOT}/install.sh"
 fi
 

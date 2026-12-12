@@ -64,7 +64,7 @@ cards = [
 [pt.selecao]
 eyebrow = "03 / Seleção"
 title = "O resto você marca"
-intro = "Com terminal, o instalador abre uma tela em bash puro (funciona em SSH, serial e VT) com {total} itens opcionais: navegador, escritório, impressão e o kit de desenvolvimento. Setas navegam, Espaço marca, <code>a</code> marca tudo, <code>n</code> limpa e Enter confirma. Depois a mesma tela escolhe o agente de IA (pi, opencode ou nenhum) e o niri (pacote do Fedora ou fork com zoom)."
+intro = "Com terminal, o instalador abre uma tela em bash puro (funciona em SSH, serial e VT) com {total} itens opcionais: navegador, escritório, impressão e o kit de desenvolvimento. Setas navegam, Espaço marca, <code>a</code> marca tudo, <code>n</code> limpa e Enter confirma. Depois a mesma tela escolhe o agente de IA (pi, opencode ou nenhum)."
 outro = "Vêm marcados {marcados} itens — o perfil de dev: kit CLI, gcc, Rust, Node, Python com uv, GitHub CLI, cliente PostgreSQL, Azure e AWS CLI, contêineres e virtualização. Sem terminal valem esses padrões; para escolher sem interação, use <code>--with zed,brave</code>, <code>--with all</code> ou <code>--with none</code> (só o sistema)."
 
 [pt.etapas]
@@ -78,7 +78,6 @@ items = [
   { script = "30-services.sh", title = "Serviços", text = "Boot em <code>graphical.target</code> com o greetd, Bluetooth e tuned ligados, daemons dispensáveis desligados. Nada é parado na sessão atual." },
   { script = "40-tuning.sh", title = "Memória e energia", text = "zram zstd, sysctl, <code>compress=zstd:1</code> no btrfs, oomd e o perfil de energia." },
   { script = "50-configs.sh", title = "Configuração", text = "niri, Noctalia, tema escuro (GTK e libadwaita), greetd, apps padrão, zsh, ghostty e a identidade do sistema." },
-  { script = "55-niri-zoom.sh", title = "Zoom por monitor", text = "Opcional (<code>--with-niri-zoom</code>): compila o fork do niri com zoom em <code>/usr/local/bin/niri</code>." },
   { script = "60-agent-skill.sh", title = "Agentes de IA", text = "Helper polkit com listas de root, trilha de auditoria e as skills do msbos em <code>~/.agents/skills/</code>." },
 ]
 
@@ -166,7 +165,7 @@ cards = [
 [en.selecao]
 eyebrow = "03 / Selection"
 title = "The rest is up to you"
-intro = "With a terminal, the installer opens a plain-bash screen (works over SSH, serial and VT) with {total} optional items: browser, office, printing and the development kit. Arrows navigate, Space toggles, <code>a</code> selects all, <code>n</code> clears and Enter confirms. The same screen then picks the AI agent (pi, opencode or none) and niri (Fedora package or the zoom fork). The screen is in Portuguese."
+intro = "With a terminal, the installer opens a plain-bash screen (works over SSH, serial and VT) with {total} optional items: browser, office, printing and the development kit. Arrows navigate, Space toggles, <code>a</code> selects all, <code>n</code> clears and Enter confirms. The same screen then picks the AI agent (pi, opencode or none). The screen is in Portuguese."
 outro = "{marcados} items come checked — the dev profile: CLI kit, gcc, Rust, Node, Python with uv, GitHub CLI, PostgreSQL client, Azure and AWS CLI, containers and virtualization. Without a terminal those defaults apply; to choose non-interactively use <code>--with zed,brave</code>, <code>--with all</code> or <code>--with none</code> (system only)."
 
 [en.etapas]
@@ -180,7 +179,6 @@ items = [
   { script = "30-services.sh", title = "Services", text = "Boot into <code>graphical.target</code> with greetd, Bluetooth and tuned on, dispensable daemons off. Nothing is stopped in the running session." },
   { script = "40-tuning.sh", title = "Memory and power", text = "zram zstd, sysctl, <code>compress=zstd:1</code> on btrfs, oomd and the power profile." },
   { script = "50-configs.sh", title = "Configuration", text = "niri, Noctalia, dark theme (GTK and libadwaita), greetd, default apps, zsh, ghostty and the system identity." },
-  { script = "55-niri-zoom.sh", title = "Per-monitor zoom", text = "Optional (<code>--with-niri-zoom</code>): builds the niri fork with zoom into <code>/usr/local/bin/niri</code>." },
   { script = "60-agent-skill.sh", title = "AI agents", text = "polkit helper with root lists, an audit trail and the msbos skills in <code>~/.agents/skills/</code>." },
 ]
 

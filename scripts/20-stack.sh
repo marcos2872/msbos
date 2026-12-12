@@ -147,6 +147,13 @@ if ! run_cmd dnf -y "${DNFOPT}" install "${CORE[@]}"; then
 fi
 ok "núcleo instalado"
 
+# niri: o CORE instala se faltar, mas 'dnf install' não sobe a versão de um
+# pacote já instalado — sem isso o compositor fica congelado na versão da
+# instalação original. É um upgrade SÓ do niri (e das dependências dele), não
+# do sistema; vale no próximo login.
+run_cmd dnf -y "${DNFOPT}" upgrade niri \
+  || warn "niri: falha ao atualizar (segue a versão instalada)"
+
 # perfis de energia: tuned-ppd (a API do power-profiles-daemon servida pelo
 # tuned, padrão do Fedora 41+). O power-profiles-daemon conflita com o tuned na
 # unit (Conflicts=tuned.service) e no pacote (ppd-service): com os dois, o PPD

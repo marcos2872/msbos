@@ -5,7 +5,6 @@
 - **Config do usuário:** `~/.config/niri/config.kdl` (instalada uma vez pelo msbos; é do usuário).
 - **Trechos incluídos** (o `config.kdl` termina com `include "..."`):
   - `float-all.kdl` — gerado por `msbos-niri-float`; **não edite à mão**.
-  - `zoom.kdl` — vem da etapa opt-in do zoom (fork do niri); **não edite** (é do projeto).
   - `msbos-displays.kdl` — layout dos monitores, escrito pelo plugin Niri Displays.
 - **Fallback do projeto:** `/etc/niri/config.kdl` (sobrescrito na atualização; **não edite**).
 - O niri **recarrega a config ao salvar**. Não é preciso reiniciar a sessão.

@@ -3,6 +3,11 @@
 #   • compiladores básicos (gcc/g++/make) — necessários p/ linkar crates Rust
 #   • kit CLI do dia a dia (rg, fd, bat, jq, delta, btop, direnv, strace,
 #     hyperfine, shellcheck, tig, tmux, toolbox, uv)
+#   • lazygit (TUI do git) — pacote do Fedora
+#   • superfile (spf, gerenciador de arquivos no terminal) — release oficial
+#     em /usr/local/bin
+#   • zoxide (`z`) — navegação por diretórios frequentes; o superfile usa o
+#     modal dele
 #   • GitHub CLI (gh) — PRs, issues e releases pelo terminal
 #   • Python do REPL (python3-ipykernel + python3-matplotlib)
 #   • Rust via rustup (script oficial → ~/.cargo)
@@ -71,7 +76,7 @@ fi  # python
 # toolbox: ambiente Fedora isolado em contêiner, sem sujar o sistema.
 # (uv fica no item "python"; pg_dump/pg_restore no item "postgres".)
 if selecao_contem kitcli; then
-DEV_CLI=(ripgrep fd-find bat jq git-delta btop direnv strace hyperfine
+DEV_CLI=(ripgrep fd-find bat jq git-delta btop direnv zoxide strace hyperfine
   shellcheck tig tmux toolbox)
 DEV_FALHAS=()
 for p in "${DEV_CLI[@]}"; do
@@ -87,6 +92,62 @@ else
   ok "kit CLI pronto (rg, fd, bat, jq, delta, btop, direnv, strace, hyperfine, shellcheck, tig, tmux, toolbox, uv)"
 fi
 fi  # kitcli
+
+# ─── 1e. Lazygit (TUI do git) ───────────────────────────────────────────────
+if selecao_contem lazygit; then
+  if rpm -q lazygit >/dev/null 2>&1; then
+    ok "lazygit já instalado — pulando"
+  else
+    run_cmd dnf -y "${DNFOPT}" install lazygit \
+      || warn "dev: 'lazygit' indisponível — ignorado"
+  fi
+fi  # lazygit
+
+# ─── 1f. Superfile (spf) ────────────────────────────────────────────────────
+# Não está nos repos do Fedora: vem do tarball da release oficial, o mesmo que
+# o install.sh do site baixa (aquele script chama sudo; aqui o binário é
+# instalado direto em /usr/local/bin). Sem checksum publicado — a garantia é o
+# HTTPS do GitHub, mesmo critério do instalador oficial.
+# shortcut: só x86_64/aarch64 (é o que o projeto publica), revisar se mudar.
+if selecao_contem superfile; then
+  if command -v spf >/dev/null 2>&1; then
+    ok "superfile (spf) já instalado — pulando"
+  elif [[ ${DRY_RUN} == 1 ]]; then
+    log "dry-run: baixaria a release do superfile (yorukot/superfile) e instalaria /usr/local/bin/spf"
+  else
+    case $(uname -m) in
+      aarch64|arm64) SPF_ARCH=arm64 ;;
+      *) SPF_ARCH=amd64 ;;
+    esac
+    SPF_VER="$(curl -fsSL --retry 2 --max-time 15 https://api.github.com/repos/yorukot/superfile/releases/latest 2>/dev/null \
+      | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p' | head -n1 || true)"
+    [[ -n ${SPF_VER} ]] || SPF_VER='1.6.1'   # fallback (última conhecida)
+    SPF_TMP="$(mktemp -d)"
+    log "dev: superfile v${SPF_VER} (release oficial, linux-${SPF_ARCH})"
+    if curl -fsSL --retry 2 --max-time 300 \
+         "https://github.com/yorukot/superfile/releases/download/v${SPF_VER}/superfile-linux-v${SPF_VER}-${SPF_ARCH}.tar.gz" \
+         -o "${SPF_TMP}/spf.tar.gz" \
+       && tar -xzf "${SPF_TMP}/spf.tar.gz" -C "${SPF_TMP}"; then
+      run_cmd install -m 0755 "${SPF_TMP}/dist/superfile-linux-v${SPF_VER}-${SPF_ARCH}/spf" /usr/local/bin/spf \
+        || warn "superfile: falha ao instalar o binário em /usr/local/bin"
+    else
+      warn "superfile: falha no download do tarball oficial"
+    fi
+    rm -rf "${SPF_TMP}"
+  fi
+fi  # superfile
+
+# ─── 1g. zoxide (navegação por diretórios frequentes) ───────────────────────
+# Já vem no kit CLI; aqui é o caso de quem desmarcou o kit e ficou com o
+# superfile (o modal de zoxide dele depende do binário).
+if selecao_contem kitcli || selecao_contem superfile; then
+  if command -v zoxide >/dev/null 2>&1; then
+    ok "zoxide já instalado — pulando"
+  else
+    run_cmd dnf -y "${DNFOPT}" install zoxide \
+      || warn "dev: 'zoxide' indisponível — ignorado"
+  fi
+fi  # zoxide
 
 # ─── 2. Rust (rustup) ───────────────────────────────────────────────────────
 if selecao_contem rust; then

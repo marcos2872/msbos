@@ -80,11 +80,6 @@ cd msbos
 sudo reboot
 ```
 
-Niri's per-output zoom is **optional**: without `--with-niri-zoom`, msbos installs the package's
-niri, which has no zoom. To build the fork with per-monitor zoom, run the install with
-`--with-niri-zoom` — step by step, requirements and how to remove it later in
-[installation](docs/instalacao.en.md#niri-zoom-optional).
-
 The installer stops and replaces nothing in the current session: it only installs and
 configures; the switch to greetd/niri takes effect on the **next boot**. Do **not** run
 `install.sh` inside an installer chroot (`%post`): it needs a booted system — see
@@ -101,7 +96,7 @@ the next logout/reboot (to repeat: `noctalia msg greeter-sync`). Basic shortcuts
 |---|---|
 | [Installation](docs/instalacao.en.md) | Base, downloads, VM, bootstrap, options and first steps |
 | [Daily use](docs/uso.en.md) | niri/Noctalia shortcuts, wallpapers, default apps, theme and personal configs |
-| [Architecture and steps](docs/arquitetura.en.md) | Script flow, the 7 base steps + migration (and the opt-in zoom), `lib/common.sh`, assets and verification |
+| [Architecture and steps](docs/arquitetura.en.md) | Script flow, the 7 base steps + migration, `lib/common.sh`, assets and verification |
 | [Troubleshooting](docs/solucao-de-problemas.en.md) | dnf, VM/GPU, flatpak, Noctalia, greeter and recovery |
 | [Credits](docs/creditos.en.md) | Projects and people that make msbos possible |
 | [Index](docs/index.en.md) | Entry point for all documentation |

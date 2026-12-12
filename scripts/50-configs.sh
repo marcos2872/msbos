@@ -550,6 +550,12 @@ fi
 install_file_once "ghostty/config" "${TU_HOME}/.config/ghostty/config"
 install_file_once "zsh/zshrc" "${TU_HOME}/.zshrc"
 install_file_once "fastfetch/config.jsonc" "${TU_HOME}/.config/fastfetch/config.jsonc"
+# superfile: config mínima do msbos (liga o zoxide e desliga os ícones de Nerd
+# Font, que a base não traz). install_file_once: personalização nunca é
+# sobrescrita.
+if selecao_contem superfile; then
+  install_file_once "superfile/config.toml" "${TU_HOME}/.config/superfile/config.toml"
+fi
 
 # shell do usuário → zsh (caminho canônico /usr/bin/zsh)
 if command -v zsh >/dev/null 2>&1 || [[ ${DRY_RUN} == 1 ]]; then
@@ -614,7 +620,8 @@ fi
 # ─── 9. Permissões dos arquivos do usuário ──────────────────────────────────
 # Só o que existe: zed/jupyter/applications dependem da seleção, e chown num
 # caminho ausente derrubaria a etapa (set -e) numa instalação limpa.
-for d in .config/niri .config/noctalia .config/ghostty .config/fastfetch .config/autostart \
+for d in .config/niri .config/noctalia .config/ghostty .config/fastfetch .config/superfile \
+  .config/autostart \
   .config/gtk-3.0 .config/gtk-4.0 .config/xdg-desktop-portal .config/zed \
   .local/state/noctalia .local/share/noctalia .local/share/jupyter \
   .local/share/msbos .local/share/applications .zshrc; do

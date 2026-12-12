@@ -47,8 +47,6 @@ Regras gerais:
 | `bin/msbos-cpu-governor` | `/usr/local/bin/msbos-cpu-governor` | `40` | `install_file` + `chmod 755` |
 | `bin/msbos-greeter-sync` | `/usr/local/bin/msbos-greeter-sync` | `50` | `install_file` (só com `GREETER_SYNC_READY=1`) |
 | `bin/msbos-seapplet` | `/usr/local/bin/msbos-seapplet` | `50` | `install_file` (se existe o `.desktop` do setroubleshoot) |
-| `bin/msbos-zoom-reset` | `/usr/local/bin/msbos-zoom-reset` | `55` | `install_file` (opt-in) |
-| `bin/msbos-niri-zoom-remove` | `/usr/local/bin/msbos-niri-zoom-remove` | `55` | `install_file` (opt-in) |
 | `wallpapers/*` | `/usr/share/msbos-walls/<arquivo>` | `50` | `install_file` (loop) |
 | `plymouth/msbos/msbos.plymouth` | `/usr/share/plymouth/themes/msbos/msbos.plymouth` | `50` | `install_file` (se existe o tema `spinner`) |
 | `plymouth/msbos/watermark.png` | `/usr/share/plymouth/themes/msbos/watermark.png` | `50` | `install_file` |
@@ -57,7 +55,6 @@ Regras gerais:
 | `branding/msbos-logo.png` | `~/.local/share/msbos/msbos-logo.png` | `50` | `install_file` |
 | `branding/msbos-mascot.svg` | `/usr/share/msbos/greeter-assets/noctalia.svg` | `50` | `install_file` (bundle do greeter) |
 | `selinux/msbos-loadkeys-dontaudit.cil` | — | `30` | `semodule -i` direto do repo (não é copiado) |
-| `niri-zoom/*` | — | `55` | lido do repo em tempo de build (não é copiado) |
 
 ## 3. Origem → destino no home do usuário-alvo
 
@@ -65,8 +62,7 @@ Regras gerais:
 
 | Asset | Destino | Etapa | Modo |
 |---|---|---|---|
-| `niri/config.kdl` | `~/.config/niri/config.kdl` | `50`, `55` | `install_file_once` |
-| `niri/zoom.kdl` | `~/.config/niri/zoom.kdl` | `55` | `install_file_once` |
+| `niri/config.kdl` | `~/.config/niri/config.kdl` | `50` | `install_file_once` |
 | `xdg-desktop-portal/niri-portals.conf` | `~/.config/xdg-desktop-portal/niri-portals.conf` | `50` | `install_file` |
 | `noctalia/config.toml` | `~/.config/noctalia/config.toml` | `50` | `install_file_once` |
 | `noctalia/90-greeter-sync.toml` | `~/.config/noctalia/90-greeter-sync.toml` | `50` | `install_file` |
@@ -116,10 +112,7 @@ Todas são units **de sistema**, sem units de usuário em `assets/`.
 | `msbos-greeter-sync` | bash | sync único da aparência com o greeter no primeiro login (espera o IPC, roda `noctalia msg greeter-sync`) | —; marcador `~/.local/state/msbos/greeter-sync.done` | autostart `msbos-greeter-sync.desktop` |
 | `msbos-cpu-governor` | bash | grava `performance` em todos os `scaling_governor` graváveis | — | `msbos-cpu-governor.service` |
 | `msbos-seapplet` | Python 3 (`#!/usr/bin/python3 -Es`) | cópia do `seapplet` com patch em `_close_notifications` (captura `GLib.GError` “NotFound”) | applet GUI | `sealertauto.desktop` |
-| `msbos-zoom-reset` | bash | destrava e volta o zoom do niri para 1.0 (`niri msg zoom-state`); exige `jq` | `[OUTPUT]`, `--all`, `-h` | bind `Mod+Alt+0` em `niri/zoom.kdl` |
-| `msbos-niri-zoom-remove` | bash | remove `/usr/local/bin/niri`, o marcador e o include do zoom; nunca toca `/usr/bin/niri` | `--user NOME`, `--purge`, `--force`, `-h` | `sudo msbos-niri-zoom-remove` |
 | `msbos-priv` | bash (341 linhas) | helper root via `pkexec` com listas permitidas, limites e trilha de auditoria | `--dry-run`, `dnf-install`, `dnf-simulate-remove`, `dnf-remove`, `dnf-upgrade`, `svc-enable`, `svc-disable`, `svc-restart`, `version`, `help` | skill `msbos` |
-| `build-in-container.sh` | bash | build do niri patchado dentro do container (`dnf`, `patch`, `cargo build --release`) | dependências de build como argumentos | **não instalado** — lido do repo pela etapa `55` |
 
 ## 6. Polkit e `msbos-priv`
 
@@ -213,15 +206,12 @@ Nenhum outro asset usa `__VAR__`; os demais são instalados literalmente.
 | bundle do greeter | só com `noctalia-greeter-session` presente e `tabler.ttf` + `tabler.json` + `noctalia.svg` no bundle |
 | sync do greeter (`bin` + autostart) | só se `noctalia-greeter passwordless-sync enable` funcionou (`GREETER_SYNC_READY=1`) |
 | `msbos-seapplet` | só se `/etc/xdg/autostart/sealertauto.desktop` existe |
-| helpers do zoom | só com `--with-niri-zoom` |
 
 ## 11. Assets que não são instalados
 
 | Arquivo | Situação |
 |---|---|
 | `assets/selinux/msbos-loadkeys-dontaudit.cil` | aplicado via `semodule -i` direto do repo |
-| `assets/niri-zoom/niri-zoom-anchored.patch` | enviado ao container de build pela etapa `55` (SHA-256 fixo) |
-| `assets/niri-zoom/build-in-container.sh` | executado dentro do container pela etapa `55` |
 | `assets/branding/msbos-mascot.jpg` | **sem referência** em scripts, README ou docs — resíduo, não instalado |
 
 ## 12. Origens de terceiros
@@ -238,7 +228,6 @@ Nenhum outro asset usa `__VAR__`; os demais são instalados literalmente.
 | Flathub | `org.localsend.localsend_app` | flatpak assinado |
 | `zed.dev/install.sh`, `sh.rustup.rs`, `pi.dev/install.sh`, `opencode.ai/v2/install`, `github.com/marcos2872/agents-config` | Zed, Rust, agente de IA (opcional), config de agentes | execução de código de terceiros (fora do dry-run) |
 | O próprio `linuxtoys` (catálogo dele) | apps de sua curadoria, com root, sob demanda | decisão do usuário em runtime; o msbos só instala o app |
-| `Atan-D-RP4/niri` (commit fixado) | niri com zoom (opt-in) | commit + SHA-256 do tarball e do patch; build isolado em podman |
 
 ## 13. Propriedade: o que o msbos sobrescreve e o que o usuário controla
 

@@ -51,6 +51,41 @@ CHECK_PATHS=(
   "${TU_HOME}/.config/autostart/omyfedora-greeter-sync.desktop"
 )
 
+# ─── 0. niri com zoom: recurso descontinuado ───────────────────────────────
+# A antiga etapa 55 compilava um fork em /usr/local/bin/niri (que sombreia o
+# niri da distro no PATH, travando a versão) e acrescentava
+# `include "zoom.kdl"` ao config do usuário. Isso roda SEMPRE, antes do
+# portão de legado: com o zoom.kdl fora do repositório, o include deixa o
+# config inválido e o niri não sobe.
+ZOOM_BIN='/usr/local/bin/niri'
+ZOOM_MARKER='/usr/local/share/msbos/niri-zoom.commit'
+ZOOM_CFG="${TU_HOME}/.config/niri/zoom.kdl"
+NIRI_CFG="${TU_HOME}/.config/niri/config.kdl"
+ZOOM_INC='^[[:space:]]*include[[:space:]]*"zoom\.kdl"'
+zoom_left=0
+if [[ -e ${ZOOM_BIN} || -e ${ZOOM_MARKER} || -e ${ZOOM_CFG} ]]; then zoom_left=1; fi
+if grep -qE "${ZOOM_INC}" "${NIRI_CFG}" 2>/dev/null; then zoom_left=1; fi
+if ((zoom_left)); then
+  if [[ ${DRY_RUN} == 1 ]]; then
+    log "dry-run: removeria o niri com zoom e o include \"zoom.kdl\""
+  elif exige_ok "remover o niri com zoom (recurso descontinuado) e o include \"zoom.kdl\" do config?" ; then
+    if grep -qE "${ZOOM_INC}" "${NIRI_CFG}" 2>/dev/null; then
+      _backup_dst "${NIRI_CFG}"
+      run_cmd runuser -u "${TU}" -- sed -i \
+        -e '/^\/\/ msbos: zoom do niri$/d' -e "/${ZOOM_INC}/d" "${NIRI_CFG}"
+      log "limpeza: include do zoom removido de ${NIRI_CFG} (backup .msbos-bak)"
+    fi
+    for p in "${ZOOM_BIN}" /usr/local/bin/msbos-zoom-reset \
+      /usr/local/bin/msbos-niri-zoom-remove "${ZOOM_MARKER}" "${ZOOM_CFG}"; do
+      [[ -e ${p} ]] || continue
+      run_cmd rm -f -- "${p}"
+      log "limpeza: removido ${p}"
+    done
+  else
+    warn "limpeza: niri com zoom mantido — tire o include \"zoom.kdl\" de ${NIRI_CFG} à mão (senão o niri não sobe)"
+  fi
+fi
+
 LEGACY=0
 for p in "${CHECK_PATHS[@]}"; do
   if [[ -e ${p} ]]; then

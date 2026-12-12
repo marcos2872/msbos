@@ -38,7 +38,6 @@ scripts/25-devtools.sh  # gcc, Rust, Node/nvm, pnpm/yarn, virtualization
 scripts/30-services.sh  # greetd, daemons, tuned/oomd, rootless podman, SELinux
 scripts/40-tuning.sh    # zram, sysctls, btrfs, governor, oomd
 scripts/50-configs.sh   # niri, Noctalia, dark theme, greetd, wallpapers, Zed, zsh
-scripts/55-niri-zoom.sh # opt-in: builds the niri fork with per-output zoom
 scripts/60-agent-skill.sh # privileged helper (polkit), root lists and agent skill
 scripts/99-cleanup-legacy.sh # removes artifacts from earlier generations (no-op on a fresh install)
 assets/                 # installed files (configs, helpers, units, wallpapers)
@@ -102,13 +101,11 @@ Contract between `install.sh`, `bootstrap.sh` and the steps:
 The bootstrap adds `MSBOS_REF`, `MSBOS_REPO`, `MSBOS_URL` and `MSBOS_KEEP`.
 Steps also read `FEDORA_VERSION`, exported by `require_fedora`.
 
-## The seven base steps + the opt-in zoom + migration
+## The seven base steps + migration
 
-Besides the seven base steps below, `install.sh` runs `55-niri-zoom.sh` when called with
-`--with-niri-zoom` (builds the per-output zoom fork; a no-op without the flag),
-`00-migrate-names.sh` (prepares an old installation without deleting anything) and
-`99-cleanup-legacy.sh` (removes old artifacts after the new ones exist). On a fresh
-installation the two migration steps are no-ops.
+Besides the seven base steps below, `install.sh` runs `00-migrate-names.sh` (prepares an old
+installation without deleting anything) and `99-cleanup-legacy.sh` (removes old artifacts
+after the new ones exist). On a fresh installation the two migration steps are no-ops.
 
 ### `10-gpu.sh` — detection and drivers
 
@@ -261,18 +258,6 @@ Everything is idempotent: it detects what already exists and skips it.
 - **Permissions**: adjusts ownership of the user's files and, when a Noctalia session exists,
   triggers the final greeter sync.
 
-### `55-niri-zoom.sh` — per-output zoom (opt-in)
-
-Only runs with `--with-niri-zoom` (`WITH_NIRI_ZOOM=1`); without the flag it is a no-op. It
-builds the pinned commit of PR niri-wm/niri#3246 plus the local patch
-(`assets/niri-zoom/niri-zoom-anchored.patch`) in a Fedora 44 container and installs
-`/usr/local/bin/niri` (the package's `/usr/bin/niri` stays intact), with a version marker for
-idempotency. It installs `~/.config/niri/zoom.kdl` (`movement-mode "anchored"` +
-`pan-modifier "super"`, `Mod+Alt+scroll`, reset and lock) and appends `include "zoom.kdl"` to
-the user's config with a backup and validation; if the config becomes invalid, it restores
-the backup. It also installs the `msbos-zoom-reset` and `msbos-niri-zoom-remove` helpers.
-Under `--dry-run` it does not access the network, call podman or build anything.
-
 ### `60-agent-skill.sh` — privileged helper and agent skill
 
 - **Helper** `/usr/local/libexec/msbos-priv` (root, not writable by group/others, SELinux
@@ -353,7 +338,7 @@ skill). Local verification is:
 # "bash -n f1 f2 f3" only validates the FIRST file (the others become $1, $2...).
 # Hence the loop and the shebang filter (assets/bin/msbos-seapplet is Python).
 scripts=()
-for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/* assets/niri-zoom/*.sh; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
   first="$(head -n1 "$f")"
   case "$first" in
     *bash*|*'/sh'*|*dash*|*ksh*) scripts+=("$f") ;;
@@ -375,7 +360,7 @@ directly on the runner:
 1. **syntax** — `bash -n` on every file with a shell shebang (one file at a time).
 2. **lint** — `shellcheck -S warning`.
 3. **dry-run** — creates a `ci` user (UID 1000) and runs `./install.sh --dry-run --user ci`,
-   also with `--with-niri-zoom` (step `55` validates the assets without network or builds).
+   plus the `99` run inside the same dry-run.
 4. **pacotes** — `tests/pacotes-resolvem.sh`: the `20-stack.sh` lists (with the ghostty and
    linuxtoys COPRs) go through a `dnf install --assumeno`, which flags a missing name or a conflict.
 5. **rebranding** — `tests/rename-guard.sh`: blocks the old names outside the

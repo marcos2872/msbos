@@ -83,7 +83,7 @@ sudo bash /tmp/msbos.sh             # instala</code></pre></div></li><li><h3>Rei
   <div class="container">
     <span class="eyebrow">03 / Seleção</span>
     <h2>O resto você marca</h2>
-    <p class="section-intro">Com terminal, o instalador abre uma tela em bash puro (funciona em SSH, serial e VT) com 20 itens opcionais: navegador, escritório, impressão e o kit de desenvolvimento. Setas navegam, Espaço marca, <code>a</code> marca tudo, <code>n</code> limpa e Enter confirma. Depois a mesma tela escolhe o agente de IA (pi, opencode ou nenhum) e o niri (pacote do Fedora ou fork com zoom).</p>
+    <p class="section-intro">Com terminal, o instalador abre uma tela em bash puro (funciona em SSH, serial e VT) com 22 itens opcionais: navegador, escritório, impressão e o kit de desenvolvimento. Setas navegam, Espaço marca, <code>a</code> marca tudo, <code>n</code> limpa e Enter confirma. Depois a mesma tela escolhe o agente de IA (pi, opencode ou nenhum).</p>
     <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">instalador</span></div><pre><code>── Apps opcionais ──
 
   Escritório, navegador e extras
@@ -93,11 +93,11 @@ sudo bash /tmp/msbos.sh             # instala</code></pre></div></li><li><h3>Rei
 
   Desenvolvimento
    [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
-   [x] Compiladores C/C++ (gcc, g++, make)
-   … +13
+   [x] Lazygit (TUI do git no terminal)
+   … +15
 
-  11 de 20 marcados · ↑↓ navegam · Espaço marca ·
-  a = todos · n = nenhum · Enter confirma</code></pre></div><p class="section-intro">Vêm marcados 11 itens — o perfil de dev: kit CLI, gcc, Rust, Node, Python com uv, GitHub CLI, cliente PostgreSQL, Azure e AWS CLI, contêineres e virtualização. Sem terminal valem esses padrões; para escolher sem interação, use <code>--with zed,brave</code>, <code>--with all</code> ou <code>--with none</code> (só o sistema).</p>
+  13 de 22 marcados · ↑↓ navegam · Espaço marca ·
+  a = todos · n = nenhum · Enter confirma</code></pre></div><p class="section-intro">Vêm marcados 13 itens — o perfil de dev: kit CLI, gcc, Rust, Node, Python com uv, GitHub CLI, cliente PostgreSQL, Azure e AWS CLI, contêineres e virtualização. Sem terminal valem esses padrões; para escolher sem interação, use <code>--with zed,brave</code>, <code>--with all</code> ou <code>--with none</code> (só o sistema).</p>
   </div>
 </section>
 
@@ -106,7 +106,7 @@ sudo bash /tmp/msbos.sh             # instala</code></pre></div></li><li><h3>Rei
     <span class="eyebrow">04 / Etapas</span>
     <h2>Como funciona</h2>
     <p class="section-intro">O <code>install.sh</code> roda <code>scripts/NN-*.sh</code> em ordem e para na primeira falha. O <code>--dry-run</code> mostra cada comando sem alterar nada.</p>
-    <ul class="pipeline"><li><code>10-gpu.sh</code><span><strong>GPU</strong> — Detecta Intel, AMD e NVIDIA (inclusive híbrida), instala o microcódigo, o VA-API da Intel e, na NVIDIA, o driver do RPM Fusion.</span></li><li><code>20-stack.sh</code><span><strong>Núcleo e apps</strong> — Sessão, áudio, rede, portais, apps GNOME, ghostty, firmware Intel e os apps opcionais que você marcou.</span></li><li><code>25-devtools.sh</code><span><strong>Desenvolvimento</strong> — Kit CLI, gcc, Rust, Node, Python (uv), gh, PostgreSQL, Azure/AWS CLI, contêineres, virtualização, editores e o agente de IA — cada um opcional.</span></li><li><code>30-services.sh</code><span><strong>Serviços</strong> — Boot em <code>graphical.target</code> com o greetd, Bluetooth e tuned ligados, daemons dispensáveis desligados. Nada é parado na sessão atual.</span></li><li><code>40-tuning.sh</code><span><strong>Memória e energia</strong> — zram zstd, sysctl, <code>compress=zstd:1</code> no btrfs, oomd e o perfil de energia.</span></li><li><code>50-configs.sh</code><span><strong>Configuração</strong> — niri, Noctalia, tema escuro (GTK e libadwaita), greetd, apps padrão, zsh, ghostty e a identidade do sistema.</span></li><li><code>55-niri-zoom.sh</code><span><strong>Zoom por monitor</strong> — Opcional (<code>--with-niri-zoom</code>): compila o fork do niri com zoom em <code>/usr/local/bin/niri</code>.</span></li><li><code>60-agent-skill.sh</code><span><strong>Agentes de IA</strong> — Helper polkit com listas de root, trilha de auditoria e as skills do msbos em <code>~/.agents/skills/</code>.</span></li></ul>
+    <ul class="pipeline"><li><code>10-gpu.sh</code><span><strong>GPU</strong> — Detecta Intel, AMD e NVIDIA (inclusive híbrida), instala o microcódigo, o VA-API da Intel e, na NVIDIA, o driver do RPM Fusion.</span></li><li><code>20-stack.sh</code><span><strong>Núcleo e apps</strong> — Sessão, áudio, rede, portais, apps GNOME, ghostty, firmware Intel e os apps opcionais que você marcou.</span></li><li><code>25-devtools.sh</code><span><strong>Desenvolvimento</strong> — Kit CLI, gcc, Rust, Node, Python (uv), gh, PostgreSQL, Azure/AWS CLI, contêineres, virtualização, editores e o agente de IA — cada um opcional.</span></li><li><code>30-services.sh</code><span><strong>Serviços</strong> — Boot em <code>graphical.target</code> com o greetd, Bluetooth e tuned ligados, daemons dispensáveis desligados. Nada é parado na sessão atual.</span></li><li><code>40-tuning.sh</code><span><strong>Memória e energia</strong> — zram zstd, sysctl, <code>compress=zstd:1</code> no btrfs, oomd e o perfil de energia.</span></li><li><code>50-configs.sh</code><span><strong>Configuração</strong> — niri, Noctalia, tema escuro (GTK e libadwaita), greetd, apps padrão, zsh, ghostty e a identidade do sistema.</span></li><li><code>60-agent-skill.sh</code><span><strong>Agentes de IA</strong> — Helper polkit com listas de root, trilha de auditoria e as skills do msbos em <code>~/.agents/skills/</code>.</span></li></ul>
   </div>
 </section>
 

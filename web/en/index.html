@@ -83,7 +83,7 @@ sudo bash /tmp/msbos.sh             # install</code></pre></div></li><li><h3>Reb
   <div class="container">
     <span class="eyebrow">03 / Selection</span>
     <h2>The rest is up to you</h2>
-    <p class="section-intro">With a terminal, the installer opens a plain-bash screen (works over SSH, serial and VT) with 20 optional items: browser, office, printing and the development kit. Arrows navigate, Space toggles, <code>a</code> selects all, <code>n</code> clears and Enter confirms. The same screen then picks the AI agent (pi, opencode or none) and niri (Fedora package or the zoom fork). The screen is in Portuguese.</p>
+    <p class="section-intro">With a terminal, the installer opens a plain-bash screen (works over SSH, serial and VT) with 22 optional items: browser, office, printing and the development kit. Arrows navigate, Space toggles, <code>a</code> selects all, <code>n</code> clears and Enter confirms. The same screen then picks the AI agent (pi, opencode or none). The screen is in Portuguese.</p>
     <div class="codeblock"><div class="codeblock__head"><span class="codeblock__lang">instalador</span></div><pre><code>── Apps opcionais ──
 
   Escritório, navegador e extras
@@ -93,11 +93,11 @@ sudo bash /tmp/msbos.sh             # install</code></pre></div></li><li><h3>Reb
 
   Desenvolvimento
    [x] Kit CLI (rg, fd, bat, jq, delta, btop, direnv, strace…)
-   [x] Compiladores C/C++ (gcc, g++, make)
-   … +13
+   [x] Lazygit (TUI do git no terminal)
+   … +15
 
-  11 de 20 marcados · ↑↓ navegam · Espaço marca ·
-  a = todos · n = nenhum · Enter confirma</code></pre></div><p class="section-intro">11 items come checked — the dev profile: CLI kit, gcc, Rust, Node, Python with uv, GitHub CLI, PostgreSQL client, Azure and AWS CLI, containers and virtualization. Without a terminal those defaults apply; to choose non-interactively use <code>--with zed,brave</code>, <code>--with all</code> or <code>--with none</code> (system only).</p>
+  13 de 22 marcados · ↑↓ navegam · Espaço marca ·
+  a = todos · n = nenhum · Enter confirma</code></pre></div><p class="section-intro">13 items come checked — the dev profile: CLI kit, gcc, Rust, Node, Python with uv, GitHub CLI, PostgreSQL client, Azure and AWS CLI, containers and virtualization. Without a terminal those defaults apply; to choose non-interactively use <code>--with zed,brave</code>, <code>--with all</code> or <code>--with none</code> (system only).</p>
   </div>
 </section>
 
@@ -106,7 +106,7 @@ sudo bash /tmp/msbos.sh             # install</code></pre></div></li><li><h3>Reb
     <span class="eyebrow">04 / Steps</span>
     <h2>How it works</h2>
     <p class="section-intro"><code>install.sh</code> runs <code>scripts/NN-*.sh</code> in order and stops at the first failure. <code>--dry-run</code> prints every command without changing anything.</p>
-    <ul class="pipeline"><li><code>10-gpu.sh</code><span><strong>GPU</strong> — Detects Intel, AMD and NVIDIA (including hybrid), installs microcode, Intel's VA-API driver and, on NVIDIA, the RPM Fusion driver.</span></li><li><code>20-stack.sh</code><span><strong>Core and apps</strong> — Session, audio, network, portals, GNOME apps, ghostty, Intel firmware and the optional apps you picked.</span></li><li><code>25-devtools.sh</code><span><strong>Development</strong> — CLI kit, gcc, Rust, Node, Python (uv), gh, PostgreSQL, Azure/AWS CLI, containers, virtualization, editors and the AI agent — each one optional.</span></li><li><code>30-services.sh</code><span><strong>Services</strong> — Boot into <code>graphical.target</code> with greetd, Bluetooth and tuned on, dispensable daemons off. Nothing is stopped in the running session.</span></li><li><code>40-tuning.sh</code><span><strong>Memory and power</strong> — zram zstd, sysctl, <code>compress=zstd:1</code> on btrfs, oomd and the power profile.</span></li><li><code>50-configs.sh</code><span><strong>Configuration</strong> — niri, Noctalia, dark theme (GTK and libadwaita), greetd, default apps, zsh, ghostty and the system identity.</span></li><li><code>55-niri-zoom.sh</code><span><strong>Per-monitor zoom</strong> — Optional (<code>--with-niri-zoom</code>): builds the niri fork with zoom into <code>/usr/local/bin/niri</code>.</span></li><li><code>60-agent-skill.sh</code><span><strong>AI agents</strong> — polkit helper with root lists, an audit trail and the msbos skills in <code>~/.agents/skills/</code>.</span></li></ul>
+    <ul class="pipeline"><li><code>10-gpu.sh</code><span><strong>GPU</strong> — Detects Intel, AMD and NVIDIA (including hybrid), installs microcode, Intel's VA-API driver and, on NVIDIA, the RPM Fusion driver.</span></li><li><code>20-stack.sh</code><span><strong>Core and apps</strong> — Session, audio, network, portals, GNOME apps, ghostty, Intel firmware and the optional apps you picked.</span></li><li><code>25-devtools.sh</code><span><strong>Development</strong> — CLI kit, gcc, Rust, Node, Python (uv), gh, PostgreSQL, Azure/AWS CLI, containers, virtualization, editors and the AI agent — each one optional.</span></li><li><code>30-services.sh</code><span><strong>Services</strong> — Boot into <code>graphical.target</code> with greetd, Bluetooth and tuned on, dispensable daemons off. Nothing is stopped in the running session.</span></li><li><code>40-tuning.sh</code><span><strong>Memory and power</strong> — zram zstd, sysctl, <code>compress=zstd:1</code> on btrfs, oomd and the power profile.</span></li><li><code>50-configs.sh</code><span><strong>Configuration</strong> — niri, Noctalia, dark theme (GTK and libadwaita), greetd, default apps, zsh, ghostty and the system identity.</span></li><li><code>60-agent-skill.sh</code><span><strong>AI agents</strong> — polkit helper with root lists, an audit trail and the msbos skills in <code>~/.agents/skills/</code>.</span></li></ul>
   </div>
 </section>
 

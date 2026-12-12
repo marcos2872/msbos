@@ -32,7 +32,7 @@ checks pós-instalação.
 
 ```bash
 ./install.sh --help        # ajuda (extraída do cabeçalho do próprio install.sh)
-./install.sh --dry-run     # simula tudo, sem alterar nada (7 etapas base + migração; a 55-niri-zoom.sh é opt-in; 1ª verificação recomendada)
+./install.sh --dry-run     # simula tudo, sem alterar nada (7 etapas base + migração; 1ª verificação recomendada)
 ./install.sh               # instala de verdade (reexecuta com sudo)
 ./install.sh --yes         # sem perguntas (VMs descartáveis / CI)
 ```
@@ -46,7 +46,6 @@ checks pós-instalação.
 | `--gpu-profile P` | Força `auto\|intel\|amd\|nvidia\|hybrid\|none` |
 | `--with LISTA` | Apps opcionais a instalar: csv de ids do catálogo, `all` ou `none`. Sem `--with` e com terminal, abre a tela de seleção |
 | `--agents ask\|pi\|opencode\|none` | Agente de IA do usuário; define a branch do `agents-config` (`pi` → `pi`, `opencode` → `main`) |
-| `--with-niri-zoom` | Instala o niri com zoom por output (fork opt-in do PR niri#3246; compila em podman e usa `/usr/local/bin/niri`) |
 
 Rodar uma etapa isolada (as etapas leem as mesmas variáveis de ambiente do `install.sh`):
 
@@ -60,7 +59,7 @@ Verificação local (os jobs de sintaxe/lint da CI rodam os mesmos comandos):
 ```bash
 # assets/bin/msbos-seapplet é Python: filtre só arquivos com shebang shell.
 scripts=()
-for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/* assets/niri-zoom/*.sh; do
+for f in install.sh bootstrap.sh lib/common.sh scripts/*.sh assets/bin/* assets/libexec/*; do
   first="$(head -n1 "$f")"
   case "$first" in
     *bash*|*'/sh'*|*dash*|*ksh*) scripts+=("$f") ;;
@@ -81,7 +80,7 @@ use `./install.sh --dry-run` (ou `--user NOME`). Depende de `shellcheck`
 Fedora.
 
 Variáveis de ambiente — contrato entre `install.sh` e as etapas: `DRY_RUN`, `YES`, `NO_GREETER`,
-`TARGET_USER`, `GPU_PROFILE`, `WITH_NIRI_ZOOM`, `MSBOS_WITH` (csv da seleção) e
+`TARGET_USER`, `GPU_PROFILE`, `MSBOS_WITH` (csv da seleção) e
 `AGENTS` (`ask|pi|opencode|none`), todas exportadas pelo orquestrador. As perguntas são feitas
 pelos helpers `exige_ok` (operações destrutivas) e `pergunta_escolha` (menu) de `lib/common.sh`, que não
 perguntam quando não há terminal ou com `--yes` — nesse caso valem os **padrões do catálogo** (o
@@ -99,8 +98,8 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
 - `lib/common.sh` também guarda o **catálogo de apps opcionais** (`MSBOS_CATALOGO`:
   `id|grupo|padrão|rótulo`), a **tela de seleção** (`tela_selecao`, checklist navegável em bash
   puro — setas movem, Espaço marca, `a`/`n`/Enter, sem `dialog`/`newt`; funciona em SSH/serial/VT)
-  e `escolha_radio` (escolha única com o mesmo teclado, usada para o **agente de IA** e para o
-  **niri** — padrão ou fork com zoom). A tela define `MSBOS_WITH`, `AGENTS` e `WITH_NIRI_ZOOM`. O `install.sh` mostra a tela quando há
+  e `escolha_radio` (escolha única com o mesmo teclado, usada para o **agente de IA**).
+  A tela define `MSBOS_WITH` e `AGENTS`. O `install.sh` mostra a tela quando há
   terminal e não veio `--with`/`--yes`; as etapas só consultam `selecao_contem <id>`. Sem
   `MSBOS_WITH` (etapa rodada avulsa), valem os padrões do catálogo; `MSBOS_WITH=none` desliga
   tudo.
@@ -131,10 +130,15 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     `assets/yum.repos.d/copr-linuxtoys.repo`) e **apps opcionais da seleção** (`MSBOS_WITH`: Brave,
     ONLYOFFICE, SSH_Orchestrator, LocalSend, impressão/CUPS). Não há nada para remover: a base mínima não traz
     shell nem apps.
-  - `25-devtools.sh` — todos os itens abaixo são **da seleção** (`gcc`, `kitcli`, `python`,
+  - `25-devtools.sh` — todos os itens abaixo são **da seleção** (`gcc`, `kitcli`, `lazygit`,
+    `superfile`, `python`,
     `gh`, `rust`, `node`, `postgres`, `azcli`, `awscli`, `containers`, `terraform`, `virt`, `zed`, `vscode`,
-    `datagrip`): gcc/make, **kit CLI** (ripgrep, fd, bat, jq, git-delta, btop, direnv, strace,
-    hyperfine, shellcheck, tig, tmux, toolbox), o **Python** (uv + ipykernel/matplotlib), gh,
+    `datagrip`): gcc/make, **kit CLI** (ripgrep, fd, bat, jq, git-delta, btop, direnv, zoxide,
+    strace, hyperfine, shellcheck, tig, tmux, toolbox), **lazygit** (pacote do Fedora) e
+    **superfile**
+    (`spf`, tarball da release oficial em `/usr/local/bin` — não é empacotado; o zoxide também
+    entra sozinho se só ele estiver marcado), o **Python**
+    (uv + ipykernel/matplotlib), gh,
     cliente PostgreSQL (psql/pg_dump/pg_restore), Azure CLI (repo do Fedora), AWS CLI v2 (zip
     oficial), Rust (rustup), Node LTS via nvm, pnpm/yarn, QEMU/KVM + libvirt + virt-manager,
     DataGrip (`/opt/datagrip`, tarball do JetBrains), **config base do git** (só preenche chaves vazias),
@@ -161,7 +165,9 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     tema dark do GNOME (GTK/dconf/gsettings: `color-scheme=prefer-dark`, cursor `breeze_cursors`),
     greetd/PAM e
     sync do greeter, Plymouth/branding, wallpapers, apps padrão
-    (Nautilus/Editor de Texto/Loupe/Papers/Showtime/File Roller/Decibels), ghostty/zsh/fastfetch,
+    (Nautilus/Editor de Texto/Loupe/Papers/Showtime/File Roller/Decibels), ghostty/zsh/fastfetch/
+    superfile (`superfile/config.toml` uma vez: liga o zoxide do `spf` e desliga os ícones de
+    Nerd Font),
     **autostart do usuário**
     (seapplet com patch e sync do greeter no primeiro login), a **identidade do sistema** em `/etc/os-release`
     (arquivo real derivado de `/usr/lib/os-release`, mexendo só em `NAME`/`PRETTY_NAME` — `ID`,
@@ -169,12 +175,6 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     plugins de chat/agente saíram do msbos: um
     `agent-usage` já instalado é arquivado em `plugin-archives/` e os ids saem do `settings.toml`
     (com backup).
-  - `55-niri-zoom.sh` — **opt-in** (`--with-niri-zoom`): compila o commit fixado do PR
-    niri-wm/niri#3246 + patch local (`assets/niri-zoom/niri-zoom-anchored.patch`) em um
-    container Fedora 44 e instala `/usr/local/bin/niri` (o `/usr/bin/niri` do pacote fica
-    intacto). Instala `assets/niri/zoom.kdl` e o include no config do usuário, além dos
-    helpers `msbos-zoom-reset`/`msbos-niri-zoom-remove`. Sem a flag é no-op; em `--dry-run`
-    não acessa rede nem compila.
   - `60-agent-skill.sh` — helper privilegiado `/usr/local/libexec/msbos-priv`
     (root, `bin_t`), política polkit `org.msbos.priv.policy`, listas de root em
     `/etc/msbos/`, trilha em `/var/log/msbos/actions.log` e a skill `msbos`
@@ -182,13 +182,16 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     `noctalia-plugin` em `~/.agents/skills/noctalia-plugin` (sempre atualizada).
   - `99-cleanup-legacy.sh` — depois que os arquivos novos existem, remove binários, units,
     políticas e temas das gerações anteriores; arquiva backups e exige `--yes`.
-    É no-op em instalação nova.
+    Antes do portão de legado remove os restos do antigo niri com zoom
+    (`/usr/local/bin/niri`, marcador, `zoom.kdl` e o `include "zoom.kdl"` do config do
+    usuário, que sem o fork impede o niri de subir). É no-op em instalação nova.
 - Documentação do usuário: `README.md`/`README.en.md` e `docs/*.md`/`*.en.md`; não participa da
   instalação. O README é enxuto (o que é + instalação básica + créditos); os detalhes ficam em
   `docs/`.
 - `assets/` espelha os caminhos de destino e é instalado via `install_file`/`render_file`:
-  `niri/` (config.kdl + zoom.kdl), `greetd/`, `pam.d/` (não sobrescrever o pam_selinux do pacote!),
-  `ghostty/`, `zsh/`, `fastfetch/` (config.jsonc: só o que descreve o msbos — niri, zram, monitores),
+  `niri/` (config.kdl), `greetd/`, `pam.d/` (não sobrescrever o pam_selinux do pacote!),
+  `ghostty/`, `zsh/` (zshrc: autocomplete, fzf, direnv, zoxide), `fastfetch/` (config.jsonc: só o que descreve o msbos — niri, zram, monitores),
+  `superfile/` (config.toml: zoxide ligado, ícones de Nerd Font desligados),
   `gtk-3.0/` + `gtk-4.0/` (settings.ini com Adwaita dark), `dconf/db/local.d/00-msbos-dark`,
   `sysctl.d/`, `oomd.conf`, `zram-generator.conf`, `yum.repos.d/{terra,copr-ghostty,copr-linuxtoys,hashicorp}.repo`,
   `tmpfiles.d/` (→ `/etc/tmpfiles.d/`; hoje só o dono do home do greeter, que o pacote
@@ -199,8 +202,6 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
   `autostart/` (→ `~/.config/autostart/`),
   `applications/` (→ `~/.local/share/applications/`),
   `xdg-desktop-portal/` (→ `~/.config/xdg-desktop-portal/`).
-  `assets/niri-zoom/` não é copiado para o sistema: guarda o patch do fork e o
-  `build-in-container.sh` usados só pela etapa `55-niri-zoom.sh`.
   `assets/bin/` e `assets/libexec/` trazem helpers (`msbos-wallpaper`, `msbos-niri-float` —
   alterna o niri entre tiling e tudo flutuante reescrevendo `~/.config/niri/float-all.kdl`,
   incluído pelo config, com `niri msg action load-config-file` para valer na hora e conversão das

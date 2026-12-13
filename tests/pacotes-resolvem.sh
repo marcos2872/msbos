@@ -40,8 +40,9 @@ pkgs+=(bluez cups cups-filters avahi tuned-ppd foot podman-docker docker-compose
   iwlwifi-mvm-firmware iwlwifi-mld-firmware iwlwifi-dvm-firmware iwlbluetooth-firmware
   mesa-dri-drivers microcode_ctl amd-ucode-firmware libva-intel-media-driver
   gcc gcc-c++ make pkgconf-pkg-config
-  fontconfig-devel freetype-devel wayland-devel libxkbcommon-devel
-  libxkbcommon-x11-devel vulkan-loader-devel libX11-devel alsa-lib-devel
+  gtk3-devel fontconfig-devel freetype-devel wayland-devel libxkbcommon-devel
+  libxkbcommon-x11-devel vulkan-loader-devel libX11-devel libXcursor-devel
+  libXi-devel libxdo-devel alsa-lib-devel
   gh lazygit python3-ipykernel python3-matplotlib
   postgresql postgresql-contrib azure-cli qemu-kvm qemu-img virt-manager)
 

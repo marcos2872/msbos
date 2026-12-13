@@ -39,7 +39,7 @@ for p in gcc gcc-c++ make pkgconf-pkg-config \
   gtk3-devel fontconfig-devel freetype-devel wayland-devel \
   libxkbcommon-devel libxkbcommon-x11-devel vulkan-loader-devel \
   libX11-devel libXcursor-devel libXi-devel libxdo-devel alsa-lib-devel \
-  pipewire-devel clang-libs; do
+  pipewire-devel clang clang-devel clang-libs; do
   run_cmd dnf -y "${DNFOPT}" install "${p}" || warn "dev: '${p}' indisponível — ignorado"
 done
 fi  # gcc

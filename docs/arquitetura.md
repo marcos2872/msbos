@@ -171,8 +171,8 @@ O driver efetivo só vale depois do reboot.
 - `gcc`, `gcc-c++`, `make`, `pkgconf-pkg-config` e os headers de GUI (`gtk3-devel`,
   `fontconfig-devel`, `freetype-devel`, `wayland-devel`, `libxkbcommon-devel`,
   `libxkbcommon-x11-devel`, `vulkan-loader-devel`, `libX11-devel`, `libXcursor-devel`,
-  `libXi-devel`, `libxdo-devel`, `alsa-lib-devel`, `pipewire-devel`) e `clang-libs` — sem os
-  headers nada que abre janela compila; o `clang-libs` entra no lugar do compilador inteiro.
+  `libXi-devel`, `libxdo-devel`, `alsa-lib-devel`, `pipewire-devel`) e o clang inteiro
+  (`clang`, `clang-devel`, `clang-libs`) — sem os headers nada que abre janela compila.
 - GitHub CLI (`gh`), `python3-ipykernel` e `python3-matplotlib` (REPL/gráficos do Zed).
 - **Rust** via `rustup` em `~/.cargo`.
 - **nvm** (última release; fallback fixo) e **Node.js LTS**, com `pnpm` e `yarn` globais.

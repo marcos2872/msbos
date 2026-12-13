@@ -69,7 +69,9 @@ install_nvidia_driver() {
     err "driver NVIDIA: RPM Fusion indisponível — instale o akmod-nvidia manualmente"
     return 1
   fi
-  if ! run_cmd dnf -y "${DNFOPT}" install akmod-nvidia; then
+  # O akmod-nvidia traz o módulo e as libs; o nvidia-smi (diagnóstico e
+  # consulta de consumo) vem no -cuda, que não é dependência dele.
+  if ! run_cmd dnf -y "${DNFOPT}" install akmod-nvidia xorg-x11-drv-nvidia-cuda; then
     err "falha ao instalar o akmod-nvidia"
     return 1
   fi

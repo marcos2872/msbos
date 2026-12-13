@@ -89,7 +89,7 @@ Pré-checagens: `/etc/fedora-release` legível, `curl` e `tar` no PATH; avisa se
 | Etapa | Papel | Efeitos principais |
 |---|---|---|
 | `00-migrate-names.sh` | migra instalação antiga (nomes/paths/estado) | move diretórios, desabilita units antigas, faz backup; no-op em instalação nova |
-| `10-gpu.sh` | detecta GPU e instala driver | `akmod-nvidia` + `nvidia-drm.modeset=1` (exige o RPM Fusion, habilitado pelo `20`), microcode, `profile.d/msbos-nvidia.sh` |
+| `10-gpu.sh` | detecta GPU e instala driver | `akmod-nvidia` + `xorg-x11-drv-nvidia-cuda` (`nvidia-smi`) + `nvidia-drm.modeset=1` (exige o RPM Fusion, habilitado pelo `20`), microcode, `profile.d/msbos-nvidia.sh` |
 | `20-stack.sh` | stack base, apps e terminal | RPM Fusion (free + nonfree) sempre habilitado, núcleo niri/Noctalia/greetd/áudio/portais, apps GNOME fixos, ghostty e LinuxToys (COPRs), apps opcionais da tela de seleção (Brave/ONLYOFFICE/LocalSend/SSH_Orchestrator); sem remoção |
 | `25-devtools.sh` | ferramentas de desenvolvimento | gcc/make, `gh`, ipykernel/matplotlib, Rust (rustup), Node (nvm), pnpm/yarn, `@virtualization` + libvirtd |
 | `30-services.sh` | serviços do systemd | greetd assume o boot, DMs mascarados, daemons dispensáveis desligados, `tuned`/`oomd`, socket podman, módulo SELinux |

@@ -112,7 +112,7 @@ depois que os novos já existem). Em uma instalação nova, as duas de migraçã
   `i915`/`xe`).
 - Perfis: `auto` (detecta), `intel`, `amd`, `nvidia`, `hybrid`, `none`.
 - **NVIDIA**: exige o RPM Fusion (free + nonfree, pré-requisito fatal no caminho NVIDIA),
-  instala o `akmod-nvidia`
+  instala o `akmod-nvidia` e o `xorg-x11-drv-nvidia-cuda` (é ele que traz o `nvidia-smi`)
   e compila o módulo antes do reboot. Adiciona `nvidia-drm.modeset=1` ao kernel via `grubby`
   e instala o `profile.d/msbos-nvidia.sh` com offload GLX. Em híbrido, mantém a iGPU com
   Mesa e microcódigo. Com Secure Boot ativo, avisa que a chave do akmod precisa ser enrolada.

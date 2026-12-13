@@ -113,7 +113,7 @@ after the new ones exist). On a fresh installation the two migration steps are n
   `i915`/`xe`).
 - Profiles: `auto` (detect), `intel`, `amd`, `nvidia`, `hybrid`, `none`.
 - **NVIDIA**: requires RPM Fusion (free + nonfree, a fatal prerequisite on the NVIDIA path),
-  installs `akmod-nvidia`
+  installs `akmod-nvidia` and `xorg-x11-drv-nvidia-cuda` (that is what ships `nvidia-smi`)
   and builds the module before reboot. Adds `nvidia-drm.modeset=1` to the kernel through
   `grubby` and installs `profile.d/msbos-nvidia.sh` with GLX offload. On hybrid setups,
   keeps the iGPU on Mesa and microcode. With Secure Boot enabled, warns that the akmod key

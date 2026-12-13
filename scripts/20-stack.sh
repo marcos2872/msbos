@@ -285,7 +285,7 @@ instala_tolerante terminal "${TERM_PKGS[@]}"
 # ─── 4. Contêineres: lazydocker (TUI) + compat docker/podman ────────────────
 # Item "containers" da seleção. Idempotente: se o binário já existe, não faz nada.
 if ! selecao_contem containers; then
-  log "stack: contêineres fora da seleção — lazydocker/podman-docker ignorados"
+  log "stack: contêineres fora da seleção — lazydocker/podman-docker/docker-compose ignorados"
 elif command -v lazydocker >/dev/null 2>&1; then
   ok "lazydocker já instalado"
 else
@@ -299,8 +299,10 @@ else
   fi
 fi
 if selecao_contem containers; then
-  run_cmd dnf -y "${DNFOPT}" install podman-docker \
-    || warn "contêineres: 'podman-docker' indisponível — ignorado"
+  # docker-compose é o provider que o `podman compose` procura em
+  # /usr/libexec/docker/cli-plugins; sem ele o comando só falha.
+  run_cmd dnf -y "${DNFOPT}" install podman-docker docker-compose \
+    || warn "contêineres: 'podman-docker'/'docker-compose' indisponível — ignorado"
 fi
 
 # ─── 5. Bluetooth ───────────────────────────────────────────────────────────

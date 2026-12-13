@@ -42,7 +42,7 @@ MSBOS_CATALOGO=(
   'azcli|2|1|Azure CLI (az)'
   'awscli|2|1|AWS CLI v2 (aws)'
   'terraform|2|0|Terraform (HashiCorp; repo oficial, licença BUSL)'
-  'containers|2|1|Contêineres (podman-docker, lazydocker)'
+  'containers|2|1|Contêineres (podman-docker, docker-compose, lazydocker)'
   'virt|2|1|Virtualização (QEMU/KVM + libvirt + virt-manager)'
   'zed|2|0|Editor Zed'
   'vscode|2|0|Editor VS Code'

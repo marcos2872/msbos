@@ -36,7 +36,7 @@ read -ra itens <<<"$(lista DEV_CLI "${ROOT}/scripts/25-devtools.sh")"
 pkgs+=("${itens[@]}")
 # Literais fora dos arrays: cobertura independente do hardware do runner.
 # Terceiros ficam fora; lazydocker tem fallback de release e não existe no Fedora.
-pkgs+=(bluez cups cups-filters avahi tuned-ppd foot podman-docker malcontent
+pkgs+=(bluez cups cups-filters avahi tuned-ppd foot podman-docker docker-compose malcontent
   iwlwifi-mvm-firmware iwlwifi-mld-firmware iwlwifi-dvm-firmware iwlbluetooth-firmware
   mesa-dri-drivers microcode_ctl amd-ucode-firmware libva-intel-media-driver
   gcc gcc-c++ make pkgconf-pkg-config gh lazygit python3-ipykernel python3-matplotlib

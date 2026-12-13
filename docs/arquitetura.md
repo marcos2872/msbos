@@ -153,8 +153,9 @@ O driver efetivo só vale depois do reboot.
 - **Galeria de apps**: o `linuxtoys` (COPR `psygreg`, asset `yum.repos.d/copr-linuxtoys.repo`),
   sempre instalado. É um app GTK3 que instala software da própria curadoria com root e registra
   handlers MIME de `.rpm`/`.deb`/AppImage; se o COPR cair, sai aviso.
-- **Contêineres**: `lazydocker` (repo do Fedora ou binário da release com sha256 verificado) e
-  `podman-docker`.
+- **Contêineres**: `lazydocker` (repo do Fedora ou binário da release com sha256 verificado),
+  `podman-docker` e `docker-compose` (o provider que o `podman compose` procura em
+  `/usr/libexec/docker/cli-plugins`).
 - **Bluetooth**: instala `bluez` sempre; o serviço só sobe quando existe adaptador (um dongle
   plugado depois funciona sem reinstalar).
 - **Greeter**: sem `--no-greeter`, adiciona o repo Terra e instala `noctalia-greeter`; se

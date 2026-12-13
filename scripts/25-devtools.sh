@@ -32,8 +32,13 @@ log "dev: usuário-alvo: ${TU} (${TU_HOME})"
 DNFOPT='--setopt=install_weak_deps=0'
 
 # ─── 1. Compiladores básicos ────────────────────────────────────────────────
+# Os -devel de GUI (fontconfig, freetype, wayland, xkbcommon, vulkan, X11, ALSA)
+# entram aqui: sem eles nada que abre janela compila (winit, gtk-rs, wgpu).
 if selecao_contem gcc; then
-for p in gcc gcc-c++ make pkgconf-pkg-config; do
+for p in gcc gcc-c++ make pkgconf-pkg-config \
+  fontconfig-devel freetype-devel wayland-devel \
+  libxkbcommon-devel libxkbcommon-x11-devel vulkan-loader-devel libX11-devel \
+  alsa-lib-devel; do
   run_cmd dnf -y "${DNFOPT}" install "${p}" || warn "dev: '${p}' indisponível — ignorado"
 done
 fi  # gcc

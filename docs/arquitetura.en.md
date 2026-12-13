@@ -170,7 +170,10 @@ The effective driver only applies after reboot.
 
 ### `25-devtools.sh` — development tools
 
-- `gcc`, `gcc-c++`, `make`, `pkgconf-pkg-config`.
+- `gcc`, `gcc-c++`, `make`, `pkgconf-pkg-config` and the GUI headers (`fontconfig-devel`,
+  `freetype-devel`, `wayland-devel`, `libxkbcommon-devel`, `libxkbcommon-x11-devel`,
+  `vulkan-loader-devel`, `libX11-devel`, `alsa-lib-devel`) — without them nothing that opens a
+  window builds.
 - GitHub CLI (`gh`), `python3-ipykernel` and `python3-matplotlib` (Zed REPL/plots).
 - **Rust** through `rustup` in `~/.cargo`.
 - **nvm** (latest release; fixed fallback) and **Node.js LTS**, with global `pnpm` and `yarn`.

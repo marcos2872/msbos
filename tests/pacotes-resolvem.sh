@@ -42,7 +42,7 @@ pkgs+=(bluez cups cups-filters avahi tuned-ppd foot podman-docker docker-compose
   gcc gcc-c++ make pkgconf-pkg-config
   gtk3-devel fontconfig-devel freetype-devel wayland-devel libxkbcommon-devel
   libxkbcommon-x11-devel vulkan-loader-devel libX11-devel libXcursor-devel
-  libXi-devel libxdo-devel alsa-lib-devel clang-libs
+  libXi-devel libxdo-devel alsa-lib-devel pipewire-devel clang-libs
   gh lazygit python3-ipykernel python3-matplotlib
   postgresql postgresql-contrib azure-cli qemu-kvm qemu-img virt-manager)
 

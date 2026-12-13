@@ -173,6 +173,10 @@ O driver efetivo só vale depois do reboot.
   `libxkbcommon-x11-devel`, `vulkan-loader-devel`, `libX11-devel`, `libXcursor-devel`,
   `libXi-devel`, `libxdo-devel`, `alsa-lib-devel`, `pipewire-devel`) e o clang inteiro
   (`clang`, `clang-devel`, `clang-libs`) — sem os headers nada que abre janela compila.
+- **CUDA** (item `cuda`): habilita o repo oficial da NVIDIA (asset `yum.repos.d/cuda.repo`) e
+  instala o `cuda-toolkit` (~4 GiB). O asset aponta para o repo `fedora44`: o `fedora45`
+  publica só o DCGM e os pacotes do toolkit não dependem da versão do Fedora. O `nvcc` fica em
+  `/usr/local/cuda/bin`, que o `profile.d/msbos-nvidia.sh` põe no `PATH`.
 - GitHub CLI (`gh`), `python3-ipykernel` e `python3-matplotlib` (REPL/gráficos do Zed).
 - **Rust** via `rustup` em `~/.cargo`.
 - **nvm** (última release; fallback fixo) e **Node.js LTS**, com `pnpm` e `yarn` globais.

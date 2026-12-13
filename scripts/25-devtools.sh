@@ -44,6 +44,15 @@ for p in gcc gcc-c++ make pkgconf-pkg-config \
 done
 fi  # gcc
 
+# ─── 1a. CUDA toolkit ───────────────────────────────────────────────────────
+# O asset aponta para o repo fedora44 da NVIDIA: o fedora45 existe mas publica
+# só o DCGM, e os pacotes do toolkit não dependem da versão do Fedora.
+if selecao_contem cuda; then
+  install_file "yum.repos.d/cuda.repo" "/etc/yum.repos.d/msbos-cuda.repo"
+  run_cmd dnf -y "${DNFOPT}" install cuda-toolkit \
+    || warn "cuda: falha ao instalar o toolkit (repo da NVIDIA fora do ar?)"
+fi  # cuda
+
 # ─── 1b. GitHub CLI ─────────────────────────────────────────────────────────
 # Idempotente: se já existe, pula.
 if selecao_contem gh; then

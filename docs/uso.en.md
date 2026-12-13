@@ -289,9 +289,17 @@ sudo ./install.sh --with none                         # system only
 ```
 
 The ids are: `brave`, `office`, `localsend`, `sshorch`, `print`,
-`kitcli`, `lazygit`, `superfile`, `gcc`, `rust`, `node`, `python`, `gh`, `postgres`, `azcli`,
+`kitcli`, `lazygit`, `superfile`, `gcc`, `cuda`, `rust`, `node`, `python`, `gh`, `postgres`, `azcli`,
 `awscli`, `containers`, `terraform`, `virt`, `zed`, `vscode`, `datagrip`. A wrong id is rejected
 before anything is installed.
+
+`cuda` is the heaviest id in the catalogue (~4 GiB): it brings the **CUDA toolkit 13** (`nvcc`,
+cuBLAS, cuFFT, nsight) from NVIDIA's official repo, added to the system repos during the install
+(the asset points at the `fedora44` repo, where the toolkit is published — `fedora45` only has
+DCGM). `nvcc` lives in `/usr/local/cuda/bin` and reaches `PATH` through the NVIDIA `profile.d`,
+so it applies on the next login (or `source /etc/profile.d/msbos-nvidia.sh`). For running
+already-built binaries only, the runtime libs are enough (`xorg-x11-drv-nvidia-cuda` ships with
+the driver).
 
 `lazygit` comes from the Fedora package; `superfile` (`spf`) is not packaged, so the installer
 downloads the official release tarball and puts the binary in `/usr/local/bin`. The config

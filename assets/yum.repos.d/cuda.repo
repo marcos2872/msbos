@@ -1,0 +1,15 @@
+# msbos — repo oficial da NVIDIA (CUDA toolkit / nvcc)
+# Procedência: https://developer.download.nvidia.com/compute/cuda/repos
+# O repo fedora45 existe mas publica só o DCGM; o toolkit 13.5 está no fedora44
+# (pacotes estáticos, sem dependência de versão do Fedora). Ao subir de CUDA ou
+# quando a NVIDIA publicar o toolkit no fedora45, troque a baseurl abaixo.
+# Metadata não é assinada (sem repomd.xml.asc), então vale só gpgcheck nos RPMs.
+[msbos-cuda]
+name=CUDA (msbos — NVIDIA, repo fedora44)
+baseurl=https://developer.download.nvidia.com/compute/cuda/repos/fedora44/x86_64
+enabled=1
+gpgcheck=1
+skip_if_unavailable=1
+priority=200
+metadata_expire=4h
+gpgkey=https://developer.download.nvidia.com/compute/cuda/repos/fedora44/x86_64/73CD9B30.pub

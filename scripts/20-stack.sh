@@ -258,7 +258,7 @@ APPS_GNOME=(
   nautilus gnome-text-editor papers loupe file-roller
   gnome-calculator baobab gnome-disk-utility
   gnome-system-monitor seahorse
-  decibels showtime mate-polkit ghostty
+  decibels gjs showtime mate-polkit ghostty  # gjs: o decibels do F45 não declara o interpretador (script gjs)
   gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly-free gstreamer1-plugin-openh264
   glycin-thumbnailer gst-thumbnailers
 )

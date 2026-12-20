@@ -136,6 +136,9 @@ CORE=(
   zram-generator
   # plymouth: o tema de boot msbos (50-configs) reaproveita o spinner
   plymouth plymouth-theme-spinner
+  # fuse-libs (FUSE 2): o Fedora só traz a libfuse3, e AppImage precisa de
+  # libfuse.so.2 — sem ela o mouse duplo no arquivo só mostra "dlopen()"
+  fuse-libs
 )
 log "stack: instalando núcleo: ${CORE[*]}"
 if ! run_cmd dnf -y "${DNFOPT}" install "${CORE[@]}"; then

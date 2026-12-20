@@ -178,7 +178,7 @@ nas etapas 10 e 25):
 - **Núcleo obrigatório** (`greetd niri noctalia jemalloc pipewire pipewire-pulseaudio…`, portais,
   `polkit udisks2 gvfs gvfs-mtp gvfs-smb gvfs-fuse NetworkManager NetworkManager-wifi upower tuned curl git
   xdg-utils`, fontes Noto, `breeze-cursor-theme`, `gnome-keyring` + `gnome-keyring-pam` (destranca o
-  cofre no login), `flatpak`, `zram-generator`, `plymouth` + tema spinner), com uma retentativa
+  cofre no login), `flatpak`, `zram-generator`, `plymouth` + tema spinner, `fuse-libs` (AppImage precisa do FUSE 2)), com uma retentativa
   após `dnf clean all`. Falha aqui aborta a instalação. O `NetworkManager-wifi` entra sempre: um
   dongle USB plugado depois também funciona.
 - **Energia**: `tuned-ppd`; um `power-profiles-daemon` já presente é trocado por `dnf swap`

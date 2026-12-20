@@ -15,7 +15,8 @@
 #                          terminal, abre a tela de seleção; sem terminal (CI)
 #                          valem os padrões do catálogo em lib/common.sh.
 #   --agents PERFIL        Agente de IA do usuário: ask|pi|opencode|none (padrão: ask).
-#                          Instala a CLI e o agents-config (branch pi ou main) + sync.
+#                          Instala a CLI e o pacote do agente (pi-code-harness no pi;
+#                          agents-config na branch main no opencode) + sync.
 #   -h, --help             Esta ajuda
 #
 # Imagem base:

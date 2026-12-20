@@ -8,7 +8,7 @@
 #   NO_GREETER 1 = não adiciona o repo do greeter Noctalia
 #   TARGET_USER usuário-alvo para configuração (opcional)
 #   GPU_PROFILE auto|intel|amd|nvidia|hybrid|none
-#   AGENTS      pi|opencode|none|ask — agente de IA instalado (CLI + agents-config)
+#   AGENTS      pi|opencode|none|ask — agente de IA instalado (CLI + pacote do agente)
 #   MSBOS_WITH  lista csv dos itens opcionais escolhidos (tela de seleção), ou
 #               "none"; vazio = padrões do catálogo (MSBOS_CATALOGO)
 
@@ -300,7 +300,7 @@ tela_selecao() {
     *) RADIO_DICA=2 ;;
   esac
   escolha_radio 'Agente de IA' \
-    'pi        — Pi + agents-config (branch pi) + sync' \
+    'pi        — Pi + pi-code-harness + sync' \
     'opencode  — CLI do OpenCode + agents-config (branch main) + sync' \
     'nenhum    — não instala agente (depois: --agents)'
   case "${RADIO_ESCOLHA}" in

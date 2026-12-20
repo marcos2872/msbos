@@ -14,7 +14,7 @@
 #   • Node.js via nvm (Node Version Manager → ~/.nvm) + npm
 #   • pnpm e yarn (globais do Node)
 #   • Git: configuração base (só preenche chaves ainda vazias)
-#   • Agente de IA (--agents=pi|opencode|none) — opcional, com o agents-config
+#   • Agente de IA (--agents=pi|opencode|none) — opcional, com o pi-code-harness (pi) ou o agents-config (opencode)
 #   • Virtualização: grupo @virtualization (KVM/QEMU + libvirt + virt-manager),
 #     libvirtd no boot e o usuário no grupo libvirt (acesso sem senha)
 # Idempotente: detecta o que já existe e pula.
@@ -279,11 +279,12 @@ fi
 
 # ─── 7. Agente de IA (opcional) ─────────────────────────────────────────────
 # Nenhum agente é instalado sem escolha explícita (--agents) ou resposta na
-# instalação. A escolha define a BRANCH do agents-config: o repo instala o
-# Pi na branch `pi` (pacote + skills + MCP) e o OpenCode na `main`
-# (~/.config/opencode) — o sync.sh de cada branch faz o trabalho.
-AGENTS_REPO="https://github.com/marcos2872/agents-config.git"
-AGENTS_DIR="${TU_HOME}/.local/share/agents-config"
+# instalação. O Pi usa o pi-code-harness (repo próprio); o OpenCode usa o
+# agents-config na branch `main` (~/.config/opencode) — o sync.sh de cada repo
+# faz o trabalho.
+AGENTS_REPO=''
+AGENTS_DIR=''
+AGENTS_BRANCH=''
 # Diretório do agente pi (o pacote do usuário é registrado no settings.json dele).
 AGENT_DIR="${PI_CODING_AGENT_DIR:-${TU_HOME}/.pi/agent}"
 AGENTS_CHOICE="${AGENTS}"
@@ -292,7 +293,9 @@ if [[ ${AGENTS_CHOICE} == ask ]]; then
 fi
 case "${AGENTS_CHOICE}" in
   pi)
-    AGENTS_BRANCH=pi
+    AGENTS_REPO="https://github.com/marcos2872/pi-code-harness.git"
+    AGENTS_DIR="${TU_HOME}/.local/share/pi-code-harness"
+    AGENTS_BRANCH=main
     if [[ -x ${TU_HOME}/.pi/agent/bin/pi ]] || command -v pi >/dev/null 2>&1; then
       ok "pi já instalado — pulando a instalação"
     else
@@ -317,6 +320,8 @@ case "${AGENTS_CHOICE}" in
     fi
     ;;
   opencode)
+    AGENTS_REPO="https://github.com/marcos2872/agents-config.git"
+    AGENTS_DIR="${TU_HOME}/.local/share/agents-config"
     AGENTS_BRANCH=main
     OC_LOCAL="$(runuser -u "${TU}" -- env "HOME=${TU_HOME}" bash -lc 'command -v opencode' 2>/dev/null || true)"
     if [[ -n ${OC_LOCAL} ]]; then
@@ -337,22 +342,21 @@ case "${AGENTS_CHOICE}" in
     ;;
   *)
     log "dev: nenhum agente de IA instalado (use --agents=pi|opencode)"
-    AGENTS_BRANCH=''
     ;;
 esac
 
-# agents-config: mesmo repo, branch conforme o agente (pi → `pi`, opencode →
-# `main`). Idempotente: se já está clonado, atualiza e troca para a branch; se
-# não, clona.
+# Repo do agente: o Pi usa o pi-code-harness (clone + npm install +
+# scripts/sync.sh local); o OpenCode usa o agents-config (clone + sync.sh na
+# raiz). Idempotente: se já está clonado, atualiza; se não, clona.
 #
 # Duas armadilhas do ambiente:
 #   • o sync roda como o usuário-alvo com o PATH do root, que não tem os
 #     binários dele — o `pi` mora em ~/.local/bin e em ~/.pi/agent/bin, e o
-#     `sync.sh` da branch `pi` aborta sem `pi` (ou sem `node`, que é o
-#     interpretador dele: "env: 'node': Arquivo ou diretório inexistente");
-#   • se o pi JÁ tem este repo registrado como pacote, o checkout dele é o dono.
-#     Clonar uma segunda cópia registra dois pacotes iguais e o startup do pi
-#     vira uma lista de colisões de skill/prompt/extensão.
+#     `sync.sh` aborta sem `pi` (ou sem `node`, que é o interpretador dele:
+#     "env: 'node': Arquivo ou diretório inexistente");
+#   • se o pi JÁ tem o repo do harness registrado como pacote, o checkout dele
+#     é o dono. Clonar uma segunda cópia registra dois pacotes iguais e o
+#     startup do pi vira uma lista de colisões de skill/prompt/extensão.
 NODE_BIN=''
 for _d in "${TU_HOME}"/.nvm/versions/node/*/bin; do
   [[ -d ${_d} ]] && NODE_BIN="${_d}"
@@ -387,18 +391,21 @@ pacotes_pi() {
   ' "${AGENT_DIR}/settings.json"
 }
 
-# checkout_do_agents_config <entrada> — caminho absoluto, se a entrada do
-# settings.json for um checkout deste repo.
-checkout_do_agents_config() {
+# checkout_do_agente <entrada> — caminho absoluto, se a entrada do
+# settings.json for um checkout do repo do agente escolhido.
+checkout_do_agente() {
   local entrada="$1" cam url
-  case "${entrada}" in npm:*|'') return 1 ;; esac
+  case "${entrada}" in npm:*|git:*|'') return 1 ;; esac
   cam="${entrada}"
   [[ ${cam} == /* ]] || cam="${AGENT_DIR}/${cam}"
   cam="$(cd "${cam}" 2>/dev/null && pwd -P)" || return 1
   [[ -d ${cam}/.git ]] || return 1
   url="$(git -C "${cam}" remote get-url origin 2>/dev/null || true)"
   case "${url}" in
-    *marcos2872/agents-config*) echo "${cam}" ;;
+    *marcos2872/pi-code-harness*)
+      [[ ${AGENTS_CHOICE} == pi ]] && echo "${cam}" ;;
+    *marcos2872/agents-config*)
+      [[ ${AGENTS_CHOICE} == opencode ]] && echo "${cam}" ;;
     *) return 1 ;;
   esac
 }
@@ -408,7 +415,7 @@ if [[ -n ${AGENTS_BRANCH} ]]; then
   AGENTS_CHECKOUT=''
   DUPLICATA_NOSSA=0
   while IFS= read -r _entrada; do
-    _cam="$(checkout_do_agents_config "${_entrada}")" || continue
+    _cam="$(checkout_do_agente "${_entrada}")" || continue
     if [[ ${_cam} == "${AGENTS_DIR}" ]]; then
       DUPLICATA_NOSSA=1
       continue
@@ -418,17 +425,23 @@ if [[ -n ${AGENTS_BRANCH} ]]; then
   done < <(pacotes_pi)
 
   if [[ -n ${AGENTS_CHECKOUT} ]]; then
-    log "dev: agents-config já registrado no pi em ${AGENTS_CHECKOUT} — não instalo uma segunda cópia"
+    log "dev: ${AGENTS_CHOICE} já registrado no pi em ${AGENTS_CHECKOUT} — não instalo uma segunda cópia"
     # Cópia nossa registrada junto com a do usuário = colisão no startup do pi.
     # Só o REGISTRO sai; o clone continua no disco (serve de cache).
     if ((DUPLICATA_NOSSA)); then
-      if [[ ${DRY_RUN} == 1 ]]; then
-        log "dry-run: removeria o registro duplicado '../../.local/share/agents-config' do pi"
-      elif run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "PATH=${AGENTS_PATH}" \
-             pi remove '../../.local/share/agents-config' >/dev/null 2>&1; then
-        ok 'pi: registro duplicado do agents-config removido (o clone fica como cache)'
+      _rel="${AGENTS_DIR#"${TU_HOME}"/}"
+      if [[ ${_rel} == "${AGENTS_DIR}" ]]; then
+        _dup="${AGENTS_DIR}"
       else
-        warn 'pi: não consegui remover o registro duplicado — rode: pi remove ../../.local/share/agents-config'
+        _dup="../../${_rel}"
+      fi
+      if [[ ${DRY_RUN} == 1 ]]; then
+        log "dry-run: removeria o registro duplicado '${_dup}' do pi"
+      elif run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "PATH=${AGENTS_PATH}" \
+             pi remove "${_dup}" >/dev/null 2>&1; then
+        ok "pi: registro duplicado do ${AGENTS_CHOICE} removido (o clone fica como cache)"
+      else
+        warn "pi: não consegui remover o registro duplicado — rode: pi remove ${_dup}"
       fi
     fi
     # Não trocamos a branch de um checkout de trabalho do usuário: só usamos a
@@ -443,30 +456,47 @@ if [[ -n ${AGENTS_BRANCH} ]]; then
   fi
 fi
 
+sincronizar_agente() {
+  if [[ ${AGENTS_CHOICE} == pi ]]; then
+    run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "PATH=${AGENTS_PATH}" \
+      npm --prefix "${AGENTS_DIR}" install --omit=dev --no-audit --no-fund \
+      || warn "dev: falha ao instalar as dependências do pi-code-harness"
+    run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "PATH=${AGENTS_PATH}" \
+      "AGENT_DIR=${AGENT_DIR}" "PI_BIN=pi" \
+      bash "${AGENTS_DIR}/scripts/sync.sh" local \
+      || warn "dev: falha ao aplicar o scripts/sync.sh do pi-code-harness"
+  else
+    run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "PATH=${AGENTS_PATH}" \
+      bash "${AGENTS_DIR}/sync.sh" \
+      || warn "dev: falha ao aplicar o sync.sh do agents-config"
+  fi
+}
+
 if [[ -n ${AGENTS_BRANCH} ]]; then
-  log "dev: agents-config (branch ${AGENTS_BRANCH})"
+  log "dev: ${AGENTS_CHOICE} (${AGENTS_REPO}, branch ${AGENTS_BRANCH})"
   if [[ ${DRY_RUN} == 1 ]]; then
-    log "dry-run: clonaria/atualizaria ${AGENTS_REPO} (${AGENTS_BRANCH}) em ${AGENTS_DIR} e rodaria ./sync.sh"
+    if [[ ${AGENTS_CHOICE} == pi ]]; then
+      log "dry-run: clonaria/atualizaria ${AGENTS_REPO} em ${AGENTS_DIR}, rodaria npm install e scripts/sync.sh local"
+    else
+      log "dry-run: clonaria/atualizaria ${AGENTS_REPO} (${AGENTS_BRANCH}) em ${AGENTS_DIR} e rodaria ./sync.sh"
+    fi
   elif [[ -d ${AGENTS_DIR}/.git ]]; then
     run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" git -C "${AGENTS_DIR}" fetch origin \
-      || warn "dev: falha no git fetch do agents-config"
+      || warn "dev: falha no git fetch do ${AGENTS_CHOICE}"
     if ! runuser -u "${TU}" -- env "HOME=${TU_HOME}" \
          git -C "${AGENTS_DIR}" rev-parse --verify --quiet "origin/${AGENTS_BRANCH}" >/dev/null 2>&1; then
       warn "dev: a branch '${AGENTS_BRANCH}' não existe em ${AGENTS_REPO} — usando a cópia local"
     fi
     run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" git -C "${AGENTS_DIR}" checkout "${AGENTS_BRANCH}" \
-      || warn "dev: falha ao trocar o agents-config para a branch ${AGENTS_BRANCH}"
+      || warn "dev: falha ao trocar o ${AGENTS_CHOICE} para a branch ${AGENTS_BRANCH}"
     run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" git -C "${AGENTS_DIR}" pull --ff-only \
-      || warn "dev: falha no git pull do agents-config (seguindo com a cópia local)"
-    run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "PATH=${AGENTS_PATH}" \
-      bash "${AGENTS_DIR}/sync.sh" \
-      || warn "dev: falha ao aplicar o sync.sh do agents-config"
+      || warn "dev: falha no git pull do ${AGENTS_CHOICE} (seguindo com a cópia local)"
+    sincronizar_agente
+  elif run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" git clone \
+         --branch "${AGENTS_BRANCH}" "${AGENTS_REPO}" "${AGENTS_DIR}"; then
+    sincronizar_agente
   else
-    run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" git clone \
-      --branch "${AGENTS_BRANCH}" "${AGENTS_REPO}" "${AGENTS_DIR}" \
-      && run_cmd runuser -u "${TU}" -- env "HOME=${TU_HOME}" "PATH=${AGENTS_PATH}" \
-        bash "${AGENTS_DIR}/sync.sh" \
-      || warn "dev: falha ao instalar o agents-config (clone/sync)"
+    warn "dev: falha ao instalar o ${AGENTS_CHOICE} (clone)"
   fi
 fi
 

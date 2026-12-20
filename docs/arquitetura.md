@@ -251,9 +251,9 @@ Tudo é idempotente: detecta o que já existe e pula.
   Polkit e dispara o Sync Now (se já houver uma sessão Noctalia; em instalação limpa, o
   autostart `msbos-greeter-sync` faz o primeiro sync no login).
 - **Zed**: instala `assets/zed/` uma vez e o kernelspec `zed-python` do REPL.
-- **Agente de IA** (`--agents`, opcional): `pi` instala o Pi (`pi.dev/install.sh`) e clona o
-  `agents-config` na branch `pi`; `opencode` instala a CLI v2 e clona a branch `main`. Nos dois
-  casos roda o `sync.sh` do repo.
+- **Agente de IA** (`--agents`, opcional): `pi` instala o Pi (`pi.dev/install.sh`), clona o
+  `pi-code-harness`, roda `npm install` e `scripts/sync.sh local`; `opencode` instala a CLI v2 e
+  clona o `agents-config` na branch `main`, rodando o `sync.sh` do repo.
 - **Padrões**: Brave como navegador; Nautilus, Editor de Texto, Loupe, Papers, Showtime, File
   Roller e Decibels por `xdg-mime`.
 - **Terminal**: ghostty e `.zshrc` uma vez; define zsh como shell e garante o caminho em

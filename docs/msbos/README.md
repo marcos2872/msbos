@@ -144,7 +144,7 @@ boot. A exceção controlada é `systemctl try-restart accounts-daemon` (etapa `
 | SELinux | helper em `/usr/local/libexec` recebe `bin_t` via `semanage fcontext` (fallback `chcon`); módulo `msbos-loadkeys-dontaudit` só suprime um AVC benigno do `loadkeys` |
 | Repositórios de terceiros | RPM Fusion (free + nonfree) sempre habilitado pelo `20-stack`, antes de qualquer pacote; Terra com `includepkgs=noctalia-greeter*` + `priority=200`; COPRs `scottames/ghostty` e `psygreg/linuxtoys` com `includepkgs` do próprio pacote; repos oficiais de Brave e ONLYOFFICE; Flathub para LocalSend |
 | Downloads verificados | lazydocker: `checksums.txt` da mesma release + `sha256sum -c` |
-| Scripts remotos | `zed.dev/install.sh`, `sh.rustup.rs`, instalador do nvm, instalador do agente de IA (`pi.dev/install.sh` ou OpenCode) e clone do `agents-config` executam código de terceiros — decisão consciente do projeto, fora do dry-run; o agente só entra com `--agents`. O **LinuxToys** é a mesma decisão em runtime: ele instala softwares da própria curadoria com root (dnf, Flatpak, AppImage), sob demanda do usuário |
+| Scripts remotos | `zed.dev/install.sh`, `sh.rustup.rs`, instalador do nvm, instalador do agente de IA (`pi.dev/install.sh` ou OpenCode) e clone do `pi-code-harness` ou `agents-config` executam código de terceiros — decisão consciente do projeto, fora do dry-run; o agente só entra com `--agents`. O **LinuxToys** é a mesma decisão em runtime: ele instala softwares da própria curadoria com root (dnf, Flatpak, AppImage), sob demanda do usuário |
 
 ## 7. Catálogo das etapas
 

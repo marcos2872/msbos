@@ -45,7 +45,7 @@ checks pós-instalação.
 | `--user NOME` | Usuário-alvo da configuração (padrão: quem chamou o sudo) |
 | `--gpu-profile P` | Força `auto\|intel\|amd\|nvidia\|hybrid\|none` |
 | `--with LISTA` | Apps opcionais a instalar: csv de ids do catálogo, `all` ou `none`. Sem `--with` e com terminal, abre a tela de seleção |
-| `--agents ask\|pi\|opencode\|none` | Agente de IA do usuário; define a branch do `agents-config` (`pi` → `pi`, `opencode` → `main`) |
+| `--agents ask\|pi\|opencode\|none` | Agente de IA do usuário (`pi` → `pi-code-harness`; `opencode` → `agents-config` na branch `main`) |
 
 Rodar uma etapa isolada (as etapas leem as mesmas variáveis de ambiente do `install.sh`):
 
@@ -143,11 +143,11 @@ Fluxo: `install.sh` (orquestrador) → `lib/common.sh` (helpers) → `scripts/NN
     oficial), Rust (rustup), Node LTS via nvm, pnpm/yarn, QEMU/KVM + libvirt + virt-manager,
     DataGrip (`/opt/datagrip`, tarball do JetBrains), **config base do git** (só preenche chaves vazias),
     **agente de IA opcional** (`--agents`: pergunta na instalação; `pi` instala o Pi pela
-    `pi.dev/install.sh` + `agents-config` na branch `pi`, `opencode` instala a CLI v2 + branch
-    `main`, e ambos rodam o `sync.sh` do repo). Se o pi **já** tem esse repo registrado como
-    pacote, o msbos reaproveita aquele checkout em vez de clonar uma segunda cópia (duas cópias
-    registradas = colisão de skills/prompts no startup do pi) e nunca troca a branch de um
-    checkout de trabalho do usuário. Mais virtualização (@virtualization + libvirtd no boot +
+    `pi.dev/install.sh` + o pacote `pi-code-harness`, `opencode` instala a CLI v2 + `agents-config`
+    na branch `main`, e ambos rodam o `sync.sh` do repo). Se o pi **já** tem o `pi-code-harness`
+    registrado como pacote, o msbos reaproveita aquele checkout em vez de clonar uma segunda cópia
+    (duas cópias registradas = colisão de skills/prompts no startup do pi) e nunca troca a branch
+    de um checkout de trabalho do usuário. Mais virtualização (@virtualization + libvirtd no boot +
     usuário no grupo libvirt) — idempotente.
   - `30-services.sh` — greetd assume o boot (gdm/sddm mascarados, se existirem), desativa daemons
     dispensáveis (`abrt*` mascarado, rsyslog, atd, mcelog, stratisd, systemd-homed, smartd sem

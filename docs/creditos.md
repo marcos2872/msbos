@@ -48,7 +48,8 @@ projetos abertos e documentados.
 | **Zed** | Editor de código e REPL/Jupyter | <https://zed.dev> |
 | **Pi** | Agente de IA no terminal (opcional, `--agents=pi`) | <https://pi.dev> |
 | **OpenCode** | Agente de IA no terminal (opcional, `--agents=opencode`) | <https://opencode.ai> |
-| **agents-config** | Agentes, skills, commands e plugins do agente escolhido (branches `pi` e `main`) | <https://github.com/marcos2872/agents-config> |
+| **pi-code-harness** | Harness do Pi (pacote, skills, extensões e sync) | <https://github.com/marcos2872/pi-code-harness> |
+| **agents-config** | Agentes, skills, commands e plugins do OpenCode (branch `main`) | <https://github.com/marcos2872/agents-config> |
 | **Brave** | Navegador padrão | <https://brave.com> |
 | **ONLYOFFICE** | Suíte de escritório | <https://www.onlyoffice.com> |
 | **LocalSend** | Compartilhamento de arquivos na LAN (flatpak) | <https://localsend.org> |

@@ -115,7 +115,7 @@ variáveis da instalação.
 | `--user NOME` | Usuário-alvo da configuração (padrão: quem chamou o sudo) |
 | `--gpu-profile P` | Força `auto`, `intel`, `amd`, `nvidia`, `hybrid` ou `none` |
 | `--with LISTA` | Apps opcionais a instalar: ids do catálogo separados por vírgula (`--with zed,brave,node`), `all` ou `none`. Sem `--with` e com terminal, o instalador abre a **tela de seleção** |
-| `--agents ask\|pi\|opencode\|none` | Agente de IA do usuário: instala a CLI e o `agents-config` (branch `pi` ou `main`) + `sync.sh`. `ask` (padrão) pergunta quando há terminal |
+| `--agents ask\|pi\|opencode\|none` | Agente de IA do usuário: `pi` instala a CLI e o `pi-code-harness`; `opencode` instala a CLI e o `agents-config` (branch `main`); ambos rodam o `sync.sh`. `ask` (padrão) pergunta quando há terminal |
 | `-h`, `--help` | Mostra a ajuda extraída do cabeçalho do `install.sh` |
 
 As mesmas opções valem para o bootstrap, por exemplo

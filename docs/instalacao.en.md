@@ -117,7 +117,7 @@ preserving the installation variables.
 | `--user NAME` | Target user for the configuration (default: whoever invoked sudo) |
 | `--gpu-profile P` | Forces `auto`, `intel`, `amd`, `nvidia`, `hybrid` or `none` |
 | `--with LIST` | Optional apps to install: catalog ids separated by commas (`--with zed,brave,node`), `all` or `none`. Without `--with` and with a terminal, the installer opens the **selection screen** |
-| `--agents ask\|pi\|opencode\|none` | User's AI agent: installs the CLI and `agents-config` (branch `pi` or `main`) + `sync.sh`. `ask` (default) prompts when a terminal is available |
+| `--agents ask\|pi\|opencode\|none` | User's AI agent: `pi` installs the CLI and `pi-code-harness`; `opencode` installs the CLI and `agents-config` (branch `main`); both run `sync.sh`. `ask` (default) prompts when a terminal is available |
 | `-h`, `--help` | Shows the help extracted from the `install.sh` header |
 
 The same options work with the bootstrap, for example

@@ -272,12 +272,12 @@ A tela é desenhada em bash puro (sem `dialog`/`newt`): funciona em SSH, serial 
 
 Depois da lista de apps a mesma tela faz duas escolhas únicas, também com `↑↓` e Espaço:
 
-- **Agente de IA**: `pi` (Pi + `agents-config` na branch `pi`), `opencode` (CLI do OpenCode +
+- **Agente de IA**: `pi` (Pi + `pi-code-harness`), `opencode` (CLI do OpenCode +
   `agents-config` na branch `main`) ou **nenhum** (o padrão). O escolhido é instalado na etapa
   `25-devtools.sh`, junto do `sync` do repositório de configurações. Se você já tem um checkout
-  do `agents-config` registrado no pi (por exemplo `~/Projetos/agents-config`), o instalador usa
-  esse — não cria uma segunda cópia — e só roda o `sync` se ele já estiver na branch certa: sua
-  branch de trabalho nunca é trocada.
+  do `pi-code-harness` registrado no pi (por exemplo `~/Projetos/pi-code-harness`), o instalador
+  usa esse — não cria uma segunda cópia — e só roda o `sync` se ele já estiver na branch certa:
+  sua branch de trabalho nunca é trocada.
 
 O que já vem marcado é o perfil de desenvolvedor: kit CLI (com `zoxide`), lazygit, superfile
 (`spf`), compiladores,

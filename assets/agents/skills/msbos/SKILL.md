@@ -138,7 +138,7 @@ sudo — e a regra do root continua: só pelo helper do polkit. Para um item só
 | Flag | Para quê |
 |---|---|
 | `--with LISTA\|all\|none` | apps opcionais por id (ex.: `--with zed,brave,postgres`) |
-| `--agents pi\|opencode\|none` | agente de IA (define a branch do `agents-config`) |
+| `--agents pi\|opencode\|none` | agente de IA (`pi` usa o `pi-code-harness`; `opencode` usa o `agents-config` na branch `main`) |
 | `--dry-run` | simula tudo, sem rede e sem escrever |
 
 ## Helpers que existem neste sistema

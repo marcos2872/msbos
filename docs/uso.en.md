@@ -265,12 +265,12 @@ The screen is drawn in plain bash (no `dialog`/`newt`): it works over SSH, seria
 
 After the list of apps the same screen makes two single choices, also with `↑↓` and Space:
 
-- **AI agent**: `pi` (Pi + `agents-config` from the `pi` branch), `opencode` (OpenCode CLI +
+- **AI agent**: `pi` (Pi + `pi-code-harness`), `opencode` (OpenCode CLI +
   `agents-config` from `main`) or **none** (the default). The chosen one is installed by the
-  `25-devtools.sh` step, together with the config repo's `sync`. If you already have an
-  `agents-config` checkout registered in pi (say `~/Projetos/agents-config`), the installer uses
-  that one — it does not create a second copy — and only runs `sync` when it is already on the
-  right branch: your working branch is never switched.
+  `25-devtools.sh` step, together with the config repo's `sync`. If you already have a
+  `pi-code-harness` checkout registered in pi (say `~/Projetos/pi-code-harness`), the installer
+  uses that one — it does not create a second copy — and only runs `sync` when it is already on
+  the right branch: your working branch is never switched.
 
 What comes checked is the developer profile: CLI kit (with `zoxide`), lazygit, superfile (`spf`),
 compilers, Rust,

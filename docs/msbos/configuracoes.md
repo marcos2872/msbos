@@ -92,7 +92,8 @@ Cópias fora do esquema `assets/`:
 | PNGs de `/usr/share/plymouth/themes/spinner/*.png` | copiados para `/usr/share/plymouth/themes/msbos/` (fundo do tema) |
 | symlink `/usr/share/msbos/greeter-assets/fonts` | aponta para `/usr/share/noctalia-greeter/assets/fonts` |
 | `~/.local/share/noctalia/plugins/{agent-usage,opencode-go}` | arquivados em `~/.local/share/noctalia/plugin-archives/<nome>-<timestamp>` (fora de `plugins/`, senão o Noctalia os redescobre); os ids saem do `settings.toml` com backup |
-| `https://github.com/marcos2872/agents-config.git` | só com `--agents=pi` (branch `pi`) ou `opencode` (branch `main`) — clonado em `~/.local/share/agents-config`; o `sync.sh` da branch instala o pacote do Pi ou copia agentes/skills/commands/plugins para `~/.config/opencode` (com backup) |
+| `https://github.com/marcos2872/pi-code-harness.git` | só com `--agents=pi` — clonado em `~/.local/share/pi-code-harness`; roda `npm install` e `scripts/sync.sh local`, que registra o pacote no Pi e instala/atualiza ai-memory, ponytail e pi-web-access |
+| `https://github.com/marcos2872/agents-config.git` | só com `--agents=opencode` (branch `main`) — clonado em `~/.local/share/agents-config`; o `sync.sh` copia agentes/skills/commands/plugins para `~/.config/opencode` (com backup) |
 | `~/.local/bin/zed`, `~/.opencode/bin/opencode` | symlinks para `/usr/local/bin/{zed,opencode}` quando o binário do usuário existe (opencode só com `--agents=opencode`) |
 
 ## 4. Units systemd
@@ -226,7 +227,7 @@ Nenhum outro asset usa `__VAR__`; os demais são instalados literalmente.
 | GitHub API (SSH_Orchestrator) | RPM `.x86_64.rpm` | release oficial |
 | GitHub releases (lazydocker) e `raw.githubusercontent.com` (nvm) | binário do lazydocker e instalador do nvm | lazydocker: `checksums.txt` + `sha256sum -c`; nvm: tag da release mais recente da API |
 | Flathub | `org.localsend.localsend_app` | flatpak assinado |
-| `zed.dev/install.sh`, `sh.rustup.rs`, `pi.dev/install.sh`, `opencode.ai/v2/install`, `github.com/marcos2872/agents-config` | Zed, Rust, agente de IA (opcional), config de agentes | execução de código de terceiros (fora do dry-run) |
+| `zed.dev/install.sh`, `sh.rustup.rs`, `pi.dev/install.sh`, `opencode.ai/v2/install`, `github.com/marcos2872/pi-code-harness`, `github.com/marcos2872/agents-config` | Zed, Rust, agente de IA (opcional), config de agentes | execução de código de terceiros (fora do dry-run) |
 | O próprio `linuxtoys` (catálogo dele) | apps de sua curadoria, com root, sob demanda | decisão do usuário em runtime; o msbos só instala o app |
 
 ## 13. Propriedade: o que o msbos sobrescreve e o que o usuário controla

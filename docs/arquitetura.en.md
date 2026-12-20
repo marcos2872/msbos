@@ -254,9 +254,9 @@ Everything is idempotent: it detects what already exists and skips it.
   exists; on a clean install, the `msbos-greeter-sync` autostart does the first sync at
   login).
 - **Zed**: installs `assets/zed/` once and the `zed-python` REPL kernelspec.
-- **AI agent** (`--agents`, optional): `pi` installs Pi (`pi.dev/install.sh`) and clones
-  `agents-config` from the `pi` branch; `opencode` installs the v2 CLI and clones `main`. Both run
-  the repo's `sync.sh`.
+- **AI agent** (`--agents`, optional): `pi` installs Pi (`pi.dev/install.sh`), clones
+  `pi-code-harness`, runs `npm install` and `scripts/sync.sh local`; `opencode` installs the v2
+  CLI and clones `agents-config` from `main`, running the repo's `sync.sh`.
 - **Defaults**: Brave as browser; Nautilus, Text Editor, Loupe, Papers, Showtime, File Roller
   and Decibels through `xdg-mime`.
 - **Terminal**: ghostty and `.zshrc` once; sets zsh as the shell and ensures the path is in

@@ -162,6 +162,8 @@ local function normalizeOutputs(rawOutputs, focusedName, revision)
         enabled = logical ~= nil and currentMode ~= nil,
         x = logical and (tonumber(logical.x) or 0) or 0,
         y = logical and (tonumber(logical.y) or 0) or 0,
+        logical_width = logical and (tonumber(logical.width) or 0) or 0,
+        logical_height = logical and (tonumber(logical.height) or 0) or 0,
         scale = logical and (tonumber(logical.scale) or 1) or 1,
         transform = logical and normalizeTransform(logical.transform) or "normal",
         width = currentMode and currentMode.width or 0,
@@ -473,80 +475,99 @@ startPersist = function()
   if persisting then
     return
   end
-
-  local snapshot = noctalia.state.get(STATE_KEY)
-  local displays = type(snapshot) == "table" and snapshot.displays or nil
-  if type(displays) ~= "table" or #displays == 0 then
-    finish_persist(false, tr("persist.no_displays"))
-    return
-  end
-
-  local dir = config_dir()
-  local config_path = dir .. "/" .. CONFIG_FILE
-  local include_path = dir .. "/" .. INCLUDE_FILE
-  local config = read_text(config_path)
-  if config == nil then
-    finish_persist(false, tr("persist.no_config"))
-    return
-  end
-  local previous_include = read_text(include_path)
-
   persisting = true
 
-  if not write_atomic(include_path, managed_content(displays)) then
-    finish_persist(false, tr("persist.write_failed"))
-    return
-  end
-
-  if not has_include(config) then
-    local backup_path = config_path .. ".msbos-bak"
-    if not noctalia.fileExists(backup_path) then
-      noctalia.writeFile(backup_path, config)
+  -- Lê o estado ao vivo do Niri: o snapshot em cache pode estar defasado se o
+  -- usuário clicar em Persist logo depois de uma mudança de layout.
+  local started = noctalia.runAsync("niri msg --json outputs", function(result)
+    local displays = nil
+    if result.exitCode == 0 and not result.stdoutTruncated then
+      local decoded = noctalia.json.decode(result.stdout or "")
+      if type(decoded) == "table" then
+        local live = normalizeOutputs(decoded, nil, 0)
+        displays = live.displays
+      else
+        finish_persist(false, tr("error.parse_outputs"))
+        return
+      end
+    else
+      finish_persist(false, commandError(result, tr("error.outputs")))
+      return
+    end
+    if type(displays) ~= "table" or #displays == 0 then
+      finish_persist(false, tr("persist.no_displays"))
+      return
     end
 
-    local updated = config
-    if updated:sub(-1) ~= "\n" then
-      updated = updated .. "\n"
+    local dir = config_dir()
+    local config_path = dir .. "/" .. CONFIG_FILE
+    local include_path = dir .. "/" .. INCLUDE_FILE
+    local config = read_text(config_path)
+    if config == nil then
+      finish_persist(false, tr("persist.no_config"))
+      return
     end
-    updated = updated .. '\ninclude "' .. INCLUDE_FILE .. '"\n'
+    local previous_include = read_text(include_path)
 
-    if not write_atomic(config_path, updated) then
-      restore_files(config_path, config, include_path, previous_include)
+    if not write_atomic(include_path, managed_content(displays)) then
       finish_persist(false, tr("persist.write_failed"))
       return
     end
-  end
 
-  local validate_command = "niri validate -c " .. quoteShellArgument(config_path)
-  noctalia.log("niri-displays: " .. validate_command)
-  local validate_started = noctalia.runAsync(validate_command, function(result)
-    if result.exitCode ~= 0 then
-      restore_files(config_path, config, include_path, previous_include)
-      local message = noctalia.string.trim(result.stderr or ""):match("^[^\r\n]*") or ""
-      finish_persist(false, tr("persist.invalid", { error = message }))
-      return
-    end
+    if not has_include(config) then
+      local backup_path = config_path .. ".msbos-bak"
+      if not noctalia.fileExists(backup_path) then
+        noctalia.writeFile(backup_path, config)
+      end
 
-    noctalia.log("niri-displays: config valid, reloading")
-    local reload_started = noctalia.runAsync("niri msg action load-config-file", function(reload)
-      noctalia.log("niri-displays: reload exit " .. tostring(reload.exitCode))
-      if reload.exitCode ~= 0 then
-        local message = noctalia.string.trim(reload.stderr or ""):match("^[^\r\n]*") or ""
-        finish_persist(false, tr("persist.reload_failed", { error = message }))
+      local updated = config
+      if updated:sub(-1) ~= "\n" then
+        updated = updated .. "\n"
+      end
+      updated = updated .. '\ninclude "' .. INCLUDE_FILE .. '"\n'
+
+      if not write_atomic(config_path, updated) then
+        restore_files(config_path, config, include_path, previous_include)
+        finish_persist(false, tr("persist.write_failed"))
         return
       end
-      finish_persist(true, tr("persist.ok"))
-      startRefresh()
+    end
+
+    local validate_command = "niri validate -c " .. quoteShellArgument(config_path)
+    noctalia.log("niri-displays: " .. validate_command)
+    local validate_started = noctalia.runAsync(validate_command, function(validate)
+      if validate.exitCode ~= 0 then
+        restore_files(config_path, config, include_path, previous_include)
+        local message = noctalia.string.trim(validate.stderr or ""):match("^[^\r\n]*") or ""
+        finish_persist(false, tr("persist.invalid", { error = message }))
+        return
+      end
+
+      noctalia.log("niri-displays: config valid, reloading")
+      local reload_started = noctalia.runAsync("niri msg action load-config-file", function(reload)
+        noctalia.log("niri-displays: reload exit " .. tostring(reload.exitCode))
+        if reload.exitCode ~= 0 then
+          local message = noctalia.string.trim(reload.stderr or ""):match("^[^\r\n]*") or ""
+          finish_persist(false, tr("persist.reload_failed", { error = message }))
+          return
+        end
+        finish_persist(true, tr("persist.ok"))
+        startRefresh()
+      end, COMMAND_TIMEOUT_MS)
+
+      if not reload_started then
+        finish_persist(false, tr("persist.reload_failed", { error = "" }))
+      end
     end, COMMAND_TIMEOUT_MS)
 
-    if not reload_started then
-      finish_persist(false, tr("persist.reload_failed", { error = "" }))
+    if not validate_started then
+      restore_files(config_path, config, include_path, previous_include)
+      finish_persist(false, tr("persist.write_failed"))
     end
   end, COMMAND_TIMEOUT_MS)
 
-  if not validate_started then
-    restore_files(config_path, config, include_path, previous_include)
-    finish_persist(false, tr("persist.write_failed"))
+  if not started then
+    finish_persist(false, tr("error.command"))
   end
 end
 

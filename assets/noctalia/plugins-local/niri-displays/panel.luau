@@ -35,6 +35,8 @@ local scaleEditing = {}
 local lastEnabledByPort = {}
 local layoutExpanded = false
 local layoutAnchorPort = nil
+local layoutSelection = nil
+local layoutPreview = nil
 local LAYOUT_DRAG_TYPE = "niri-displays/layout"
 
 local render
@@ -45,8 +47,26 @@ local function quoteShellArgument(value)
   return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
 end
 
+local function enabledPortsSignature(displays)
+  local ports = {}
+  for _, display in ipairs(displays or {}) do
+    if display.enabled then
+      table.insert(ports, display.port)
+    end
+  end
+  table.sort(ports)
+  return table.concat(ports, ",")
+end
+
 local function syncFromState()
   snapshot = noctalia.state.get("display_snapshot") or snapshot
+  if snapshot.status ~= "loading" and snapshot.status ~= "refreshing" then
+    layoutPreview = nil
+  end
+  if layoutSelection ~= nil
+    and layoutSelection.signature ~= enabledPortsSignature(snapshot.displays) then
+    layoutSelection = nil
+  end
   local presentPorts = {}
   for _, display in ipairs(snapshot.displays) do
     presentPorts[display.port] = true
@@ -373,13 +393,43 @@ local function pushRect(rect, edge, direction)
   end
 end
 
-local function computeDropLayout(displays, movedPort, direction, anchorPort)
+local function offsetBounds(baseRects, movedPort, anchorPort, direction)
+  local byPort = {}
+  for _, rect in ipairs(baseRects) do
+    byPort[rect.port] = rect
+  end
+  local moved = byPort[movedPort]
+  local anchor = byPort[anchorPort]
+  if moved == nil or anchor == nil then
+    return nil, nil
+  end
+  local diff = 0
+  if direction == "top" or direction == "bottom" then
+    diff = anchor.w - moved.w
+  else
+    diff = anchor.h - moved.h
+  end
+  local centered = math.floor(diff / 2)
+  local alignStart = -centered
+  local alignEnd = diff - centered
+  return math.min(alignStart, alignEnd), math.max(alignStart, alignEnd)
+end
+
+local function computeDropLayout(baseRects, movedPort, direction, anchorPort, offset)
   if direction ~= "top" and direction ~= "bottom" and direction ~= "left" and direction ~= "right" then
     return nil
   end
-  local rects = currentRects(displays)
+  local rects = {}
   local byPort = {}
-  for _, rect in ipairs(rects) do
+  for _, base in ipairs(baseRects) do
+    local rect = {
+      port = base.port,
+      x = base.x,
+      y = base.y,
+      w = base.w,
+      h = base.h,
+    }
+    table.insert(rects, rect)
     byPort[rect.port] = rect
   end
   local moved = byPort[movedPort]
@@ -387,19 +437,20 @@ local function computeDropLayout(displays, movedPort, direction, anchorPort)
   if moved == nil or anchor == nil or moved == anchor or #rects < 2 then
     return nil
   end
+  local shift = tonumber(offset) or 0
 
   if direction == "top" then
-    moved.x = anchor.x + math.floor((anchor.w - moved.w) / 2)
+    moved.x = anchor.x + math.floor((anchor.w - moved.w) / 2) + shift
     moved.y = anchor.y - moved.h
   elseif direction == "bottom" then
-    moved.x = anchor.x + math.floor((anchor.w - moved.w) / 2)
+    moved.x = anchor.x + math.floor((anchor.w - moved.w) / 2) + shift
     moved.y = anchor.y + anchor.h
   elseif direction == "left" then
     moved.x = anchor.x - moved.w
-    moved.y = anchor.y + math.floor((anchor.h - moved.h) / 2)
+    moved.y = anchor.y + math.floor((anchor.h - moved.h) / 2) + shift
   else
     moved.x = anchor.x + anchor.w
-    moved.y = anchor.y + math.floor((anchor.h - moved.h) / 2)
+    moved.y = anchor.y + math.floor((anchor.h - moved.h) / 2) + shift
   end
 
   for _ = 1, 64 do
@@ -451,15 +502,21 @@ local function computeDropLayout(displays, movedPort, direction, anchorPort)
 end
 
 local function layoutMap(displays)
+  local preview = layoutPreview
   local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
   local any = false
   for _, display in ipairs(displays) do
     if display.enabled and display.width > 0 and display.height > 0 then
       local size = displayLogicalSize(display)
-      minX = math.min(minX, display.x)
-      minY = math.min(minY, display.y)
-      maxX = math.max(maxX, display.x + size.width)
-      maxY = math.max(maxY, display.y + size.height)
+      local x, y = display.x, display.y
+      if preview ~= nil and preview[display.port] ~= nil then
+        x = preview[display.port].x
+        y = preview[display.port].y
+      end
+      minX = math.min(minX, x)
+      minY = math.min(minY, y)
+      maxX = math.max(maxX, x + size.width)
+      maxY = math.max(maxY, y + size.height)
       any = true
     end
   end
@@ -474,11 +531,16 @@ local function layoutMap(displays)
   for index, display in ipairs(displays) do
     if display.enabled and display.width > 0 and display.height > 0 then
       local size = displayLogicalSize(display)
+      local x, y = display.x, display.y
+      if preview ~= nil and preview[display.port] ~= nil then
+        x = preview[display.port].x
+        y = preview[display.port].y
+      end
       table.insert(items, {
         index = index,
         label = display.port,
-        x = (display.x - minX) * scale,
-        y = (display.y - minY) * scale,
+        x = (x - minX) * scale,
+        y = (y - minY) * scale,
         w = math.max(44, size.width * scale),
         h = math.max(18, size.height * scale),
       })
@@ -568,6 +630,26 @@ local function layoutMap(displays)
   return ui.column({ gap = 0, align = "center" }, rowNodes)
 end
 
+local function applyPositions(positions)
+  local displays = snapshot.displays or {}
+  local parts = {}
+  for _, display in ipairs(displays) do
+    if display.enabled then
+      local pos = positions[display.port]
+      if pos ~= nil then
+        table.insert(parts, "niri msg output " .. quoteShellArgument(display.port)
+          .. " position set -- " .. tostring(pos.x) .. " " .. tostring(pos.y))
+      end
+    end
+  end
+  if #parts == 0 then
+    return false
+  end
+  layoutPreview = positions
+  runNiri(table.concat(parts, " && "))
+  return true
+end
+
 local function onLayoutDrop(payload, value)
   if actionPending or type(payload) ~= "string" then
     return
@@ -589,26 +671,62 @@ local function onLayoutDrop(payload, value)
     render()
     return
   end
-  local positions = computeDropLayout(displays, payload, direction, anchor.port)
+  local baseRects = currentRects(displays)
+  local minOffset, maxOffset = offsetBounds(baseRects, payload, anchor.port, direction)
+  if minOffset == nil then
+    actionError = tr("error.layout")
+    render()
+    return
+  end
+  local positions = computeDropLayout(baseRects, payload, direction, anchor.port, 0)
   if positions == nil then
     actionError = tr("error.layout")
     render()
     return
   end
-  local parts = {}
-  for _, display in ipairs(displays) do
-    if display.enabled then
-      local pos = positions[display.port]
-      if pos ~= nil then
-        table.insert(parts, "niri msg output " .. quoteShellArgument(display.port)
-          .. " position set -- " .. tostring(pos.x) .. " " .. tostring(pos.y))
-      end
-    end
-  end
-  if #parts == 0 then
+  layoutSelection = {
+    port = payload,
+    anchorPort = anchor.port,
+    direction = direction,
+    offset = 0,
+    minOffset = minOffset,
+    maxOffset = maxOffset,
+    baseRects = baseRects,
+    signature = enabledPortsSignature(displays),
+  }
+  applyPositions(positions)
+end
+
+local function changeLayoutOffset(value)
+  local selection = layoutSelection
+  if selection == nil or actionPending then
     return
   end
-  runNiri(table.concat(parts, " && "))
+  local offset = tonumber(value) or selection.offset
+  offset = math.floor(offset + 0.5)
+  offset = math.max(selection.minOffset, math.min(selection.maxOffset, offset))
+  selection.offset = offset
+  local positions = computeDropLayout(
+    selection.baseRects, selection.port, selection.direction, selection.anchorPort, offset)
+  if positions ~= nil then
+    layoutPreview = positions
+  end
+  render()
+end
+
+local function commitLayoutOffset()
+  local selection = layoutSelection
+  if selection == nil or actionPending then
+    return
+  end
+  local positions = computeDropLayout(
+    selection.baseRects, selection.port, selection.direction, selection.anchorPort, selection.offset)
+  if positions == nil then
+    actionError = tr("error.layout")
+    render()
+    return
+  end
+  applyPositions(positions)
 end
 
 local function directionZone(direction, glyph, labelKey)
@@ -690,6 +808,51 @@ local function layoutSection(displays)
     }),
   }
 
+  if layoutSelection ~= nil then
+    local selection = layoutSelection
+    local horizontal = selection.direction == "top" or selection.direction == "bottom"
+    local axisKey = horizontal and "panel.layout_offset_horizontal" or "panel.layout_offset_vertical"
+    table.insert(children, 2, ui.column({
+      gap = 4,
+      align = "stretch",
+      fill = "surface_variant/0.18",
+      border = "outline/0.34",
+      borderWidth = 1,
+      radius = 8,
+      padding = 8,
+    }, {
+      ui.row({ align = "center", justify = "space_between", gap = 8 }, {
+        ui.label({
+          text = tr("panel.layout_offset_title", { port = selection.port }),
+          fontSize = 11,
+          color = "on_surface_variant",
+        }),
+        ui.label({
+          text = tr(axisKey) .. " · " .. tostring(selection.offset) .. " px",
+          fontSize = 10,
+          color = "on_surface_variant",
+        }),
+      }),
+      ui.slider({
+        min = selection.minOffset,
+        max = selection.maxOffset,
+        step = 1,
+        value = selection.offset,
+        enabled = not actionPending,
+        onChange = function(value)
+          changeLayoutOffset(value)
+        end,
+        onDragEnd = function()
+          commitLayoutOffset()
+        end,
+      }),
+      ui.row({ align = "center", justify = "space_between" }, {
+        ui.label({ text = tostring(selection.minOffset) .. " px", fontSize = 9, color = "outline" }),
+        ui.label({ text = tostring(selection.maxOffset) .. " px", fontSize = 9, color = "outline" }),
+      }),
+    }))
+  end
+
   local enabledDisplays = {}
   for _, display in ipairs(displays) do
     if display.enabled then
@@ -728,6 +891,8 @@ local function layoutSection(displays)
         local display = enabledDisplays[index + 1]
         if display ~= nil then
           layoutAnchorPort = display.port
+          layoutSelection = nil
+          layoutPreview = nil
           render()
         end
       end,
@@ -1070,6 +1235,8 @@ function onClose()
   isOpen = false
   scaleEditing = {}
   layoutExpanded = false
+  layoutSelection = nil
+  layoutPreview = nil
 end
 
 function onConfigChanged()

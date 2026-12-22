@@ -32,12 +32,10 @@ local persistMessage = ""
 local persistError = false
 local scaleDraft = {}
 local scaleEditing = {}
-local positionDraft = {}
 local lastEnabledByPort = {}
 local layoutExpanded = false
-local selectedPort = nil
-local layoutDirection = nil
-local layoutOffset = 0
+local layoutAnchorPort = nil
+local LAYOUT_DRAG_TYPE = "niri-displays/layout"
 
 local render
 
@@ -57,24 +55,16 @@ local function syncFromState()
     if display.enabled and lastEnabledByPort[display.port] == false then
       scaleDraft[display.port] = nil
       scaleEditing[display.port] = nil
-      positionDraft[display.port] = nil
     end
     lastEnabledByPort[display.port] = display.enabled
     if scaleDraft[display.port] == nil or (not actionPending and not scaleEditing[display.port]) then
       scaleDraft[display.port] = display.scale
-    end
-    if positionDraft[display.port] == nil then
-      positionDraft[display.port] = {
-        x = display.x,
-        y = display.y,
-      }
     end
   end
   for port, _ in pairs(scaleDraft) do
     if presentPorts[port] ~= true then
       scaleDraft[port] = nil
       scaleEditing[port] = nil
-      positionDraft[port] = nil
       lastEnabledByPort[port] = nil
     end
   end
@@ -309,36 +299,16 @@ end
 local displayLogicalSize
 local field
 
-local function logicalArea(display)
+local function displayArea(display)
   local size = displayLogicalSize(display)
   return size.width * size.height
-end
-
-local function defaultSelectedPort(displays)
-  if selectedPort ~= nil then
-    for _, display in ipairs(displays) do
-      if display.port == selectedPort and display.enabled then
-        return selectedPort
-      end
-    end
-  end
-  local best = nil
-  for _, display in ipairs(displays) do
-    if display.enabled and display.width > 0 and display.height > 0 then
-      if best == nil or logicalArea(display) < logicalArea(best) then
-        best = display
-      end
-    end
-  end
-  selectedPort = best and best.port or nil
-  return selectedPort
 end
 
 local function referenceDisplay(displays, port)
   local best = nil
   for _, display in ipairs(displays) do
     if display.enabled and display.port ~= port and display.width > 0 and display.height > 0 then
-      if best == nil or logicalArea(display) > logicalArea(best) then
+      if best == nil or displayArea(display) > displayArea(best) then
         best = display
       end
     end
@@ -346,56 +316,9 @@ local function referenceDisplay(displays, port)
   return best
 end
 
-local function snapPosition(display, ref, direction)
-  local size = displayLogicalSize(display)
-  local refSize = displayLogicalSize(ref)
-  if direction == "right" then
-    return ref.x + refSize.width, ref.y + (refSize.height - size.height) / 2
-  elseif direction == "left" then
-    return ref.x - size.width, ref.y + (refSize.height - size.height) / 2
-  elseif direction == "top" then
-    return ref.x + (refSize.width - size.width) / 2, ref.y - size.height
-  elseif direction == "bottom" then
-    return ref.x + (refSize.width - size.width) / 2, ref.y + refSize.height
-  end
-  return ref.x, ref.y
-end
-
-local function setDirection(display, ref, direction)
-  layoutDirection = direction
-  layoutOffset = 0
-  local x, y = snapPosition(display, ref, direction)
-  positionDraft[display.port] = { x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
-  render()
-end
-
-local function changeLayoutOffset(display, ref, value)
-  layoutOffset = value
-  local direction = layoutDirection or "right"
-  local x, y = snapPosition(display, ref, direction)
-  if direction == "right" or direction == "left" then
-    y = y + value
-  else
-    x = x + value
-  end
-  positionDraft[display.port] = { x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
-  render()
-end
-
-local function commitPosition(display)
-  local draft = positionDraft[display.port]
-  if draft == nil then
-    return
-  end
-  local command = "niri msg output " .. quoteShellArgument(display.port)
-    .. " position set -- " .. tostring(draft.x) .. " " .. tostring(draft.y)
-  runNiri(command)
-end
-
 local MAP_WIDTH = 320
 local MAP_HEIGHT = 150
 local MAP_COLORS = { "primary", "tertiary", "secondary", "error" }
-local POSITION_STEP = 10
 
 local function isRotatedSideways(transform)
   return transform == "90" or transform == "270"
@@ -403,6 +326,11 @@ local function isRotatedSideways(transform)
 end
 
 displayLogicalSize = function(display)
+  local logicalWidth = tonumber(display.logical_width) or 0
+  local logicalHeight = tonumber(display.logical_height) or 0
+  if logicalWidth > 0 and logicalHeight > 0 then
+    return { width = logicalWidth, height = logicalHeight }
+  end
   local scale = display.scale > 0 and display.scale or 1
   local width = display.width / scale
   local height = display.height / scale
@@ -412,15 +340,117 @@ displayLogicalSize = function(display)
   return { width = width, height = height }
 end
 
-local function effectivePosition(display)
-  local draft = positionDraft[display.port]
-  if draft ~= nil then
-    return draft.x, draft.y
+local function currentRects(displays)
+  local rects = {}
+  for _, display in ipairs(displays) do
+    if display.enabled and display.width > 0 and display.height > 0 then
+      local size = displayLogicalSize(display)
+      table.insert(rects, {
+        port = display.port,
+        x = math.floor(display.x + 0.5),
+        y = math.floor(display.y + 0.5),
+        w = math.max(1, math.floor(size.width + 0.5)),
+        h = math.max(1, math.floor(size.height + 0.5)),
+      })
+    end
   end
-  return display.x, display.y
+  return rects
 end
 
-local function layoutBounds(displays)
+local function rectsOverlap(a, b)
+  return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
+end
+
+local function pushRect(rect, edge, direction)
+  if direction == "top" then
+    rect.y = edge.y - rect.h
+  elseif direction == "bottom" then
+    rect.y = edge.y + edge.h
+  elseif direction == "left" then
+    rect.x = edge.x - rect.w
+  else
+    rect.x = edge.x + edge.w
+  end
+end
+
+local function computeDropLayout(displays, movedPort, direction, anchorPort)
+  if direction ~= "top" and direction ~= "bottom" and direction ~= "left" and direction ~= "right" then
+    return nil
+  end
+  local rects = currentRects(displays)
+  local byPort = {}
+  for _, rect in ipairs(rects) do
+    byPort[rect.port] = rect
+  end
+  local moved = byPort[movedPort]
+  local anchor = byPort[anchorPort]
+  if moved == nil or anchor == nil or moved == anchor or #rects < 2 then
+    return nil
+  end
+
+  if direction == "top" then
+    moved.x = anchor.x + math.floor((anchor.w - moved.w) / 2)
+    moved.y = anchor.y - moved.h
+  elseif direction == "bottom" then
+    moved.x = anchor.x + math.floor((anchor.w - moved.w) / 2)
+    moved.y = anchor.y + anchor.h
+  elseif direction == "left" then
+    moved.x = anchor.x - moved.w
+    moved.y = anchor.y + math.floor((anchor.h - moved.h) / 2)
+  else
+    moved.x = anchor.x + anchor.w
+    moved.y = anchor.y + math.floor((anchor.h - moved.h) / 2)
+  end
+
+  for _ = 1, 64 do
+    local changed = false
+    for i = 1, #rects do
+      for j = i + 1, #rects do
+        local a, b = rects[i], rects[j]
+        if rectsOverlap(a, b) then
+          changed = true
+          if a == moved then
+            pushRect(b, a, direction)
+          elseif b == moved then
+            pushRect(a, b, direction)
+          elseif direction == "top" then
+            if a.y > b.y then pushRect(a, b, direction) else pushRect(b, a, direction) end
+          elseif direction == "bottom" then
+            if a.y < b.y then pushRect(a, b, direction) else pushRect(b, a, direction) end
+          elseif direction == "left" then
+            if a.x > b.x then pushRect(a, b, direction) else pushRect(b, a, direction) end
+          else
+            if a.x < b.x then pushRect(a, b, direction) else pushRect(b, a, direction) end
+          end
+        end
+      end
+    end
+    if not changed then
+      break
+    end
+  end
+
+  for i = 1, #rects do
+    for j = i + 1, #rects do
+      if rectsOverlap(rects[i], rects[j]) then
+        return nil
+      end
+    end
+  end
+
+  local minX, minY = math.huge, math.huge
+  for _, rect in ipairs(rects) do
+    minX = math.min(minX, rect.x)
+    minY = math.min(minY, rect.y)
+  end
+  local positions = {}
+  for _, rect in ipairs(rects) do
+    positions[rect.port] = { x = rect.x - minX, y = rect.y - minY }
+  end
+  return positions
+end
+
+local function layoutMap(displays)
   local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
   local any = false
   for _, display in ipairs(displays) do
@@ -436,26 +466,6 @@ local function layoutBounds(displays)
   if not any then
     return nil
   end
-  return { minX = minX, minY = minY, maxX = maxX, maxY = maxY }
-end
-
-local function layoutMap(displays)
-  local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
-  local any = false
-  for _, display in ipairs(displays) do
-    if display.enabled and display.width > 0 and display.height > 0 then
-      local size = displayLogicalSize(display)
-      local x, y = effectivePosition(display)
-      minX = math.min(minX, x)
-      minY = math.min(minY, y)
-      maxX = math.max(maxX, x + size.width)
-      maxY = math.max(maxY, y + size.height)
-      any = true
-    end
-  end
-  if not any then
-    return nil
-  end
   local totalW = math.max(1, maxX - minX)
   local totalH = math.max(1, maxY - minY)
   local scale = math.min(MAP_WIDTH / totalW, MAP_HEIGHT / totalH)
@@ -464,12 +474,11 @@ local function layoutMap(displays)
   for index, display in ipairs(displays) do
     if display.enabled and display.width > 0 and display.height > 0 then
       local size = displayLogicalSize(display)
-      local x, y = effectivePosition(display)
       table.insert(items, {
         index = index,
         label = display.port,
-        x = (x - minX) * scale,
-        y = (y - minY) * scale,
+        x = (display.x - minX) * scale,
+        y = (display.y - minY) * scale,
         w = math.max(44, size.width * scale),
         h = math.max(18, size.height * scale),
       })
@@ -515,28 +524,38 @@ local function layoutMap(displays)
         table.insert(cols, ui.spacer({ width = math.floor(offset + 0.5) }))
       end
       local color = MAP_COLORS[item.index % #MAP_COLORS + 1] or "primary"
+      local cellW = math.floor(item.w + 0.5)
+      local cellH = math.floor(item.h + 0.5)
       local cell = {}
       local topPad = item.y - row.top
       if topPad > 1 then
         table.insert(cell, ui.spacer({ height = math.floor(topPad + 0.5) }))
       end
-      table.insert(cell, ui.column({
-        width = math.floor(item.w + 0.5),
-        height = math.floor(item.h + 0.5),
-        fill = color .. "/0.35",
-        border = color .. "/0.6",
-        borderWidth = 1,
-        radius = 4,
-        align = "center",
-        justify = "center",
-        paddingH = 2,
+      table.insert(cell, ui.dragSource({
+        key = "layout-drag-" .. item.label,
+        dragType = LAYOUT_DRAG_TYPE,
+        payload = item.label,
+        width = cellW,
+        height = cellH,
       }, {
-        ui.label({
-          text = item.label,
-          fontSize = 8,
-          fontWeight = "bold",
-          color = "on_surface",
-          maxLines = 1,
+        ui.column({
+          width = cellW,
+          height = cellH,
+          fill = color .. "/0.35",
+          border = color .. "/0.6",
+          borderWidth = 1,
+          radius = 4,
+          align = "center",
+          justify = "center",
+          paddingH = 2,
+        }, {
+          ui.label({
+            text = item.label,
+            fontSize = 8,
+            fontWeight = "bold",
+            color = "on_surface",
+            maxLines = 1,
+          }),
         }),
       }))
       table.insert(cols, ui.column({ gap = 0, align = "start" }, cell))
@@ -549,9 +568,73 @@ local function layoutMap(displays)
   return ui.column({ gap = 0, align = "center" }, rowNodes)
 end
 
+local function onLayoutDrop(payload, value)
+  if actionPending or type(payload) ~= "string" then
+    return
+  end
+  local direction = tostring(value or "")
+  local displays = snapshot.displays or {}
+  local anchor = nil
+  for _, display in ipairs(displays) do
+    if display.enabled and display.port == layoutAnchorPort then
+      anchor = display
+      break
+    end
+  end
+  if anchor == nil or anchor.port == payload then
+    anchor = referenceDisplay(displays, payload)
+  end
+  if anchor == nil then
+    actionError = tr("error.layout")
+    render()
+    return
+  end
+  local positions = computeDropLayout(displays, payload, direction, anchor.port)
+  if positions == nil then
+    actionError = tr("error.layout")
+    render()
+    return
+  end
+  local parts = {}
+  for _, display in ipairs(displays) do
+    if display.enabled then
+      local pos = positions[display.port]
+      if pos ~= nil then
+        table.insert(parts, "niri msg output " .. quoteShellArgument(display.port)
+          .. " position set -- " .. tostring(pos.x) .. " " .. tostring(pos.y))
+      end
+    end
+  end
+  if #parts == 0 then
+    return
+  end
+  runNiri(table.concat(parts, " && "))
+end
+
+local function directionZone(direction, glyph, labelKey)
+  return ui.dropZone({
+    key = "layout-zone-" .. direction,
+    accepts = { LAYOUT_DRAG_TYPE },
+    value = direction,
+    onDrop = onLayoutDrop,
+    width = 92,
+    height = 34,
+    padding = 4,
+    radius = 8,
+    fill = "surface_variant/0.18",
+    border = "outline/0.34",
+    borderWidth = 1,
+  }, {
+    ui.row({ gap = 4, align = "center", justify = "center" }, {
+      ui.glyph({ name = glyph, size = 13, color = "on_surface_variant" }),
+      ui.label({ text = tr(labelKey), fontSize = 10, color = "on_surface_variant" }),
+    }),
+  })
+end
+
 local function layoutSection(displays)
-  local bounds = layoutBounds(displays)
-  if bounds == nil then
+  local map = layoutMap(displays)
+  if map == nil then
     return nil
   end
 
@@ -579,124 +662,78 @@ local function layoutSection(displays)
     return ui.column({ gap = 4, align = "stretch" }, { header })
   end
 
-  local map = layoutMap(displays)
-  local children = {}
+  local mapBox = ui.column({
+    fill = "surface_variant/0.18",
+    border = "outline/0.34",
+    borderWidth = 1,
+    radius = 10,
+    padding = 10,
+    align = "center",
+  }, { map })
 
-  if map ~= nil then
-    table.insert(children, ui.column({
-      fill = "surface_variant/0.18",
-      border = "outline/0.34",
-      borderWidth = 1,
-      radius = 10,
-      padding = 10,
-      align = "center",
-    }, { map }))
-  end
+  local children = {
+    ui.column({ gap = 6, align = "center" }, {
+      directionZone("top", "arrow-up", "panel.layout_above"),
+      ui.row({ gap = 6, align = "center" }, {
+        directionZone("left", "arrow-left", "panel.layout_left"),
+        mapBox,
+        directionZone("right", "arrow-right", "panel.layout_right"),
+      }),
+      directionZone("bottom", "arrow-down", "panel.layout_below"),
+    }),
+    ui.label({
+      text = tr("panel.layout_hint"),
+      fontSize = 10,
+      color = "on_surface_variant",
+      textAlign = "center",
+      maxLines = 2,
+    }),
+  }
 
-  local targetPort = defaultSelectedPort(displays)
-  local selected = nil
-  if targetPort ~= nil then
-    for _, display in ipairs(displays) do
-      if display.port == targetPort and display.enabled then
-        selected = display
-        break
-      end
+  local enabledDisplays = {}
+  for _, display in ipairs(displays) do
+    if display.enabled then
+      table.insert(enabledDisplays, display)
     end
   end
-
-  if selected ~= nil then
-    local ref = referenceDisplay(displays, selected.port)
-    if ref ~= nil then
-      local canMove = not actionPending
-
-      local options = {}
-      local optionPorts = {}
-      local selectedIndex = 0
-      for _, display in ipairs(displays) do
-        if display.enabled then
-          table.insert(optionPorts, display.port)
-          table.insert(options, display.name .. " · " .. display.port)
-          if display.port == selected.port then
-            selectedIndex = #optionPorts - 1
+  if #enabledDisplays > 2 then
+    local selectedIndex = 0
+    local validAnchor = false
+    for index, display in ipairs(enabledDisplays) do
+      if display.port == layoutAnchorPort then
+        selectedIndex = index - 1
+        validAnchor = true
+      end
+    end
+    if not validAnchor then
+      local best = referenceDisplay(displays, nil)
+      if best ~= nil then
+        layoutAnchorPort = best.port
+        for index, display in ipairs(enabledDisplays) do
+          if display.port == layoutAnchorPort then
+            selectedIndex = index - 1
           end
         end
       end
-
-      local refSize = displayLogicalSize(ref)
-      local selectedSize = displayLogicalSize(selected)
-      local offsetMin = 0
-      local offsetMax = 0
-      local hasDirection = layoutDirection ~= nil
-      if hasDirection then
-        if layoutDirection == "right" or layoutDirection == "left" then
-          local half = (refSize.height - selectedSize.height) / 2
-          offsetMin = -math.floor(math.max(0, half))
-          offsetMax = math.floor(math.max(0, half))
-        else
-          local half = (refSize.width - selectedSize.width) / 2
-          offsetMin = -math.floor(math.max(0, half))
-          offsetMax = math.floor(math.max(0, half))
-        end
-      end
-
-      table.insert(children, ui.column({ gap = 8, align = "stretch" }, {
-        ui.row({ gap = 10, align = "center" }, {
-          field(tr("panel.position"), ui.select({
-            options = options,
-            selectedIndex = selectedIndex,
-            enabled = canMove,
-            onChange = function(index)
-              local port = optionPorts[index + 1]
-              if port ~= nil and port ~= selectedPort then
-                selectedPort = port
-                layoutDirection = nil
-                layoutOffset = 0
-                render()
-              end
-            end,
-          })),
-          ui.column({ gap = 4, align = "center" }, {
-            ui.row({ gap = 4, align = "center" }, {
-              ui.spacer({ width = 32 }),
-              ui.button({ glyph = "chevron-up", width = 32, height = 32, enabled = canMove, onClick = function() setDirection(selected, ref, "top") end }),
-              ui.spacer({ width = 32 }),
-            }),
-            ui.row({ gap = 4, align = "center" }, {
-              ui.button({ glyph = "chevron-left", width = 32, height = 32, enabled = canMove, onClick = function() setDirection(selected, ref, "left") end }),
-              ui.spacer({ width = 32 }),
-              ui.button({ glyph = "chevron-right", width = 32, height = 32, enabled = canMove, onClick = function() setDirection(selected, ref, "right") end }),
-            }),
-            ui.row({ gap = 4, align = "center" }, {
-              ui.spacer({ width = 32 }),
-              ui.button({ glyph = "chevron-down", width = 32, height = 32, enabled = canMove, onClick = function() setDirection(selected, ref, "bottom") end }),
-              ui.spacer({ width = 32 }),
-            }),
-          }),
-          ui.column({ gap = 6, align = "stretch", width = 120 }, {
-            ui.label({ text = tr("panel.position_offset"), fontSize = 11, color = "on_surface_variant" }),
-            ui.slider({
-              min = offsetMin,
-              max = offsetMax,
-              step = POSITION_STEP,
-              value = layoutOffset,
-              enabled = canMove and hasDirection,
-              onChange = function(value)
-                changeLayoutOffset(selected, ref, value)
-              end,
-            }),
-          }),
-        }),
-        ui.button({
-          text = tr("panel.apply"),
-          variant = "primary",
-          glyph = "check",
-          enabled = canMove and hasDirection,
-          onClick = function()
-            commitPosition(selected)
-          end,
-        }),
-      }))
     end
+    local options = {}
+    for _, display in ipairs(enabledDisplays) do
+      table.insert(options, display.name .. " · " .. display.port)
+    end
+    table.insert(children, field(tr("panel.layout_reference"), ui.select({
+      options = options,
+      selectedIndex = selectedIndex,
+      enabled = not actionPending,
+      onChange = function(index)
+        local display = enabledDisplays[index + 1]
+        if display ~= nil then
+          layoutAnchorPort = display.port
+          render()
+        end
+      end,
+    })))
+  else
+    layoutAnchorPort = nil
   end
 
   return ui.column({ gap = 8, align = "stretch" }, {

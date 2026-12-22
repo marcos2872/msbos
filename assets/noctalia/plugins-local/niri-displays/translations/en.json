@@ -1,6 +1,7 @@
 {
   "error": {
     "command": "Niri rejected the display change.",
+    "layout": "Could not arrange the displays in that position.",
     "mode_missing": "No refresh rate is available for that resolution.",
     "niri_missing": "The niri executable was not found in PATH.",
     "outputs": "Could not query outputs from Niri.",
@@ -9,18 +10,20 @@
     "title": "Couldn't read Niri displays"
   },
   "panel": {
-    "apply": "Apply",
     "disabled": "Disabled",
     "empty": "Niri reports no connected displays.",
     "enabled": "Enabled",
     "focused": "Focused",
     "last_display": "Only display",
     "layout": "Display layout",
+    "layout_above": "Above",
+    "layout_below": "Below",
+    "layout_hint": "Drag a display block onto a direction zone to place it relative to the reference display. Changes stay temporary until you press Persist.",
+    "layout_left": "Left",
+    "layout_reference": "Reference display",
+    "layout_right": "Right",
     "loading": "Reading displays from Niri…",
     "more_displays": "…and {count} more displays",
-    "position": "Position",
-    "position_auto": "Auto",
-    "position_offset": "Offset",
     "preset_match": "Auto scale for {resolution}: {scale}×",
     "refresh_rate": "Refresh rate",
     "resolution": "Resolution",

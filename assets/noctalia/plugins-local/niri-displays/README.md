@@ -19,7 +19,9 @@ Inspect connected outputs and change display settings directly from Noctalia. Th
 
 Enable `raycursive/niri-displays` in **Settings → Plugins**, then add the `bar` entry from **Settings → Bar → Widgets**. The `displays` service starts automatically, watches Noctalia's output-change hook, and uses slow polling as a recovery fallback.
 
-Click the bar widget to open the `panel` entry. Each connected output shows its connector, make/model, focused state, current mode, refresh rate, scale, rotation, and position. Select a mode, refresh rate, or rotation reported by Niri, adjust the position, or drag the scale slider, to apply a temporary change. Press **Persist** in the footer to write the current state of every connected output to Niri's configuration and reload it.
+Click the bar widget to open the `panel` entry. Each connected output shows its connector, make/model, focused state, current mode, refresh rate, scale, rotation, and position. Select a mode, refresh rate, or rotation reported by Niri, or drag the scale slider, to apply a temporary change.
+
+Expand **Display layout** to rearrange the screens: drag a display block from the mini-map onto the **Above**, **Below**, **Left**, or **Right** zone. The dragged display is placed adjacent to the reference display (the largest other output, or the one chosen in **Reference display** when there are more than two screens) and the remaining displays are pushed away so no rectangles overlap. Every enabled output receives its position in the same batch, which prevents Niri from automatically repositioning displays that had no explicit position. Press **Persist** in the footer to write the current state of every connected output to Niri's configuration and reload it.
 
 The **Enabled** toggle at the top of each card runs `niri msg output <port> on` or `off`. A disabled output stays listed with its controls greyed out, so it can be switched back on at any time. The last enabled output is protected: its toggle is locked and labelled "Only display" so a session can never be left without a screen.
 
@@ -33,7 +35,7 @@ include "msbos-displays.kdl"
 
 Niri includes are positional, so the managed block only overrides the keys it defines (mode, scale, transform, position, or `off`) and leaves the rest of your output config — including per-output `layout` blocks — untouched. The setting survives a restart or config reload.
 
-Before reloading, the service runs `niri validate -c ~/.config/niri/config.kdl`; if validation fails, both files are restored to their previous contents. On the first write, the original `config.kdl` is kept as `config.kdl.msbos-bak`. Requires Niri 25.11 or newer for `include` support.
+Before reloading, the service runs `niri validate -c ~/.config/niri/config.kdl`; if validation fails, both files are restored to their previous contents. On the first write, the original `config.kdl` is kept as `config.kdl.msbos-bak`. Requires Niri 25.11 or newer for `include` support. **Persist** reads the live output state from `niri msg --json outputs` instead of the cached snapshot, so it does not save stale positions right after a layout change.
 
 Open the panel without the bar widget with:
 
@@ -86,7 +88,8 @@ noctalia msg plugin raycursive/niri-displays:displays all dump
 
 ## Notes
 
-- Discovery spawns `niri msg --json outputs` and `niri msg --json focused-output`. Changes spawn `niri msg output <connector> mode ...`, `niri msg output <connector> scale ...`, `niri msg output <connector> transform ...`, or `niri msg output <connector> position ...`.
+- Discovery spawns `niri msg --json outputs` and `niri msg --json focused-output`. Changes spawn `niri msg output <connector> mode ...`, `niri msg output <connector> scale ...`, `niri msg output <connector> transform ...`, or a batch of `niri msg output <connector> position ...` commands covering every enabled output.
+- Layout math uses the logical sizes reported by Niri itself (`logical.width`/`logical.height` in `niri msg --json outputs`), not a recomputation from mode pixels and scale.
 - Niri intentionally does not persist these IPC changes to `config.kdl`; use **Persist** to write them to the managed include file.
 - A matching scale preset can change output scale automatically when the service starts, reloads, detects a resolution change, or receives a settings change.
 - Apart from the managed Niri file written by **Persist**, the plugin does not write files or make network requests. Command errors are shown without discarding the last successful in-memory output snapshot.

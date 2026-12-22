@@ -35,6 +35,7 @@ local scaleEditing = {}
 local lastEnabledByPort = {}
 local layoutExpanded = false
 local layoutAnchorPort = nil
+local layoutOffsetPort = nil
 local layoutSelection = nil
 local layoutPreview = nil
 local LAYOUT_DRAG_TYPE = "niri-displays/layout"
@@ -58,14 +59,49 @@ local function enabledPortsSignature(displays)
   return table.concat(ports, ",")
 end
 
+local function selectionStillValid(selection, displays)
+  if selection == nil or selection.baseRects == nil then
+    return false
+  end
+  if selection.signature ~= enabledPortsSignature(displays) then
+    return false
+  end
+  local enabled = {}
+  for _, display in ipairs(displays or {}) do
+    if display.enabled then
+      enabled[display.port] = display
+    end
+  end
+  for _, rect in ipairs(selection.baseRects) do
+    local display = enabled[rect.port]
+    if display == nil then
+      return false
+    end
+    local logicalWidth = tonumber(display.logical_width) or 0
+    local logicalHeight = tonumber(display.logical_height) or 0
+    if logicalWidth > 0 and logicalHeight > 0 then
+      if math.floor(logicalWidth + 0.5) ~= rect.w or math.floor(logicalHeight + 0.5) ~= rect.h then
+        return false
+      end
+    end
+    local expected = selection.expected and selection.expected[rect.port]
+    if expected == nil then
+      return false
+    end
+    if expected.x ~= math.floor(display.x + 0.5) or expected.y ~= math.floor(display.y + 0.5) then
+      return false
+    end
+  end
+  return true
+end
+
 local function syncFromState()
   snapshot = noctalia.state.get("display_snapshot") or snapshot
   if snapshot.status ~= "loading" and snapshot.status ~= "refreshing" then
     layoutPreview = nil
-  end
-  if layoutSelection ~= nil
-    and layoutSelection.signature ~= enabledPortsSignature(snapshot.displays) then
-    layoutSelection = nil
+    if layoutSelection ~= nil and not selectionStillValid(layoutSelection, snapshot.displays or {}) then
+      layoutSelection = nil
+    end
   end
   local presentPorts = {}
   for _, display in ipairs(snapshot.displays) do
@@ -501,6 +537,112 @@ local function computeDropLayout(baseRects, movedPort, direction, anchorPort, of
   return positions
 end
 
+local function inferDirection(moved, anchor)
+  local movedCx = moved.x + moved.w / 2
+  local movedCy = moved.y + moved.h / 2
+  local anchorCx = anchor.x + anchor.w / 2
+  local anchorCy = anchor.y + anchor.h / 2
+  local dx = movedCx - anchorCx
+  local dy = movedCy - anchorCy
+  if math.abs(dy) >= math.abs(dx) then
+    return dy >= 0 and "bottom" or "top"
+  end
+  return dx >= 0 and "right" or "left"
+end
+
+local function buildLayoutSelection(displays, preferredPort, preferredAnchorPort)
+  local rects = currentRects(displays)
+  if #rects < 2 then
+    return nil
+  end
+  local byPort = {}
+  for _, rect in ipairs(rects) do
+    byPort[rect.port] = rect
+  end
+
+  local moved = byPort[preferredPort]
+  if moved == nil then
+    for _, rect in ipairs(rects) do
+      if rect.port ~= preferredAnchorPort then
+        if moved == nil
+          or rect.w * rect.h < moved.w * moved.h
+          or (rect.w * rect.h == moved.w * moved.h and rect.port < moved.port) then
+          moved = rect
+        end
+      end
+    end
+  end
+  if moved == nil then
+    moved = rects[1]
+  end
+
+  local anchor = byPort[preferredAnchorPort]
+  if anchor == nil or anchor == moved then
+    anchor = nil
+    for _, rect in ipairs(rects) do
+      if rect.port ~= moved.port then
+        if anchor == nil
+          or rect.w * rect.h > anchor.w * anchor.h
+          or (rect.w * rect.h == anchor.w * anchor.h and rect.port < anchor.port) then
+          anchor = rect
+        end
+      end
+    end
+  end
+  if anchor == nil then
+    return nil
+  end
+
+  local direction = inferDirection(moved, anchor)
+  local minOffset, maxOffset = offsetBounds(rects, moved.port, anchor.port, direction)
+  if minOffset == nil then
+    return nil
+  end
+  local rawOffset = 0
+  if direction == "top" or direction == "bottom" then
+    rawOffset = moved.x - (anchor.x + math.floor((anchor.w - moved.w) / 2))
+  else
+    rawOffset = moved.y - (anchor.y + math.floor((anchor.h - moved.h) / 2))
+  end
+  local offset = math.max(minOffset, math.min(maxOffset, rawOffset))
+  local expected = {}
+  for _, rect in ipairs(rects) do
+    expected[rect.port] = { x = rect.x, y = rect.y }
+  end
+
+  layoutOffsetPort = moved.port
+  layoutAnchorPort = anchor.port
+  return {
+    port = moved.port,
+    anchorPort = anchor.port,
+    direction = direction,
+    offset = offset,
+    minOffset = minOffset,
+    maxOffset = maxOffset,
+    baseRects = rects,
+    expected = expected,
+    signature = enabledPortsSignature(displays),
+  }
+end
+
+local function ensureLayoutSelection(displays)
+  if layoutSelection ~= nil then
+    -- Enquanto uma aplicação está em voo ou há preview local, o snapshot
+    -- ainda reflete o estado anterior; não compare posições esperadas agora.
+    if actionPending or layoutPreview ~= nil or selectionStillValid(layoutSelection, displays) then
+      layoutOffsetPort = layoutSelection.port
+      layoutAnchorPort = layoutSelection.anchorPort
+      return layoutSelection
+    end
+  end
+  layoutSelection = buildLayoutSelection(displays, layoutOffsetPort, layoutAnchorPort)
+  if layoutSelection ~= nil then
+    layoutOffsetPort = layoutSelection.port
+    layoutAnchorPort = layoutSelection.anchorPort
+  end
+  return layoutSelection
+end
+
 local function layoutMap(displays)
   local preview = layoutPreview
   local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
@@ -627,7 +769,7 @@ local function layoutMap(displays)
     previousBottom = row.bottom
   end
 
-  return ui.column({ gap = 0, align = "center" }, rowNodes)
+  return ui.column({ gap = 0, align = "start" }, rowNodes)
 end
 
 local function applyPositions(positions)
@@ -644,6 +786,9 @@ local function applyPositions(positions)
   end
   if #parts == 0 then
     return false
+  end
+  if layoutSelection ~= nil then
+    layoutSelection.expected = positions
   end
   layoutPreview = positions
   runNiri(table.concat(parts, " && "))
@@ -692,8 +837,11 @@ local function onLayoutDrop(payload, value)
     minOffset = minOffset,
     maxOffset = maxOffset,
     baseRects = baseRects,
+    expected = positions,
     signature = enabledPortsSignature(displays),
   }
+  layoutOffsetPort = payload
+  layoutAnchorPort = anchor.port
   applyPositions(positions)
 end
 
@@ -780,6 +928,8 @@ local function layoutSection(displays)
     return ui.column({ gap = 4, align = "stretch" }, { header })
   end
 
+  local selection = ensureLayoutSelection(displays)
+
   local mapBox = ui.column({
     fill = "surface_variant/0.18",
     border = "outline/0.34",
@@ -808,8 +958,7 @@ local function layoutSection(displays)
     }),
   }
 
-  if layoutSelection ~= nil then
-    local selection = layoutSelection
+  if selection ~= nil then
     local horizontal = selection.direction == "top" or selection.direction == "bottom"
     local axisKey = horizontal and "panel.layout_offset_horizontal" or "panel.layout_offset_vertical"
     table.insert(children, 2, ui.column({
@@ -859,46 +1008,57 @@ local function layoutSection(displays)
       table.insert(enabledDisplays, display)
     end
   end
-  if #enabledDisplays > 2 then
-    local selectedIndex = 0
-    local validAnchor = false
+  if #enabledDisplays > 2 and selection ~= nil then
+    local targetOptions = {}
+    local targetIndex = 0
+    local anchorOptions = {}
+    local anchorPorts = {}
+    local anchorIndex = 0
     for index, display in ipairs(enabledDisplays) do
-      if display.port == layoutAnchorPort then
-        selectedIndex = index - 1
-        validAnchor = true
+      table.insert(targetOptions, display.name .. " · " .. display.port)
+      if display.port == selection.port then
+        targetIndex = index - 1
+      else
+        table.insert(anchorOptions, display.name .. " · " .. display.port)
+        table.insert(anchorPorts, display.port)
+        if display.port == selection.anchorPort then
+          anchorIndex = #anchorPorts - 1
+        end
       end
     end
-    if not validAnchor then
-      local best = referenceDisplay(displays, nil)
-      if best ~= nil then
-        layoutAnchorPort = best.port
-        for index, display in ipairs(enabledDisplays) do
-          if display.port == layoutAnchorPort then
-            selectedIndex = index - 1
+    table.insert(children, ui.row({ gap = 8, align = "stretch" }, {
+      field(tr("panel.layout_offset_target"), ui.select({
+        options = targetOptions,
+        selectedIndex = targetIndex,
+        enabled = not actionPending,
+        onChange = function(index)
+          local display = enabledDisplays[index + 1]
+          if display ~= nil then
+            layoutOffsetPort = display.port
+            if layoutAnchorPort == display.port then
+              layoutAnchorPort = nil
+            end
+            layoutSelection = nil
+            layoutPreview = nil
+            render()
           end
-        end
-      end
-    end
-    local options = {}
-    for _, display in ipairs(enabledDisplays) do
-      table.insert(options, display.name .. " · " .. display.port)
-    end
-    table.insert(children, field(tr("panel.layout_reference"), ui.select({
-      options = options,
-      selectedIndex = selectedIndex,
-      enabled = not actionPending,
-      onChange = function(index)
-        local display = enabledDisplays[index + 1]
-        if display ~= nil then
-          layoutAnchorPort = display.port
-          layoutSelection = nil
-          layoutPreview = nil
-          render()
-        end
-      end,
-    })))
-  else
-    layoutAnchorPort = nil
+        end,
+      })),
+      field(tr("panel.layout_reference"), ui.select({
+        options = anchorOptions,
+        selectedIndex = anchorIndex,
+        enabled = not actionPending,
+        onChange = function(index)
+          local port = anchorPorts[index + 1]
+          if port ~= nil then
+            layoutAnchorPort = port
+            layoutSelection = nil
+            layoutPreview = nil
+            render()
+          end
+        end,
+      })),
+    }))
   end
 
   return ui.column({ gap = 8, align = "stretch" }, {
@@ -1234,8 +1394,6 @@ end
 function onClose()
   isOpen = false
   scaleEditing = {}
-  layoutExpanded = false
-  layoutSelection = nil
   layoutPreview = nil
 end
 

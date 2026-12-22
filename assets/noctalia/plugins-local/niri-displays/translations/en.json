@@ -21,6 +21,7 @@
     "layout_hint": "Drag a display block onto a direction zone to place it relative to the reference display, then fine-tune its alignment with the offset slider. Changes stay temporary until you press Persist.",
     "layout_left": "Left",
     "layout_offset_horizontal": "Horizontal offset",
+    "layout_offset_target": "Adjust display",
     "layout_offset_title": "Offset · {port}",
     "layout_offset_vertical": "Vertical offset",
     "layout_reference": "Reference display",
